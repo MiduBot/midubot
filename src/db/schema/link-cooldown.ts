@@ -18,12 +18,12 @@ export const linkCooldownChannelsTable = sqliteTable(
       .notNull()
       .default(sql`CURRENT_TIMESTAMP`),
   },
-  (t) => ({
-    guildChannelUniq: uniqueIndex("link_cd_guild_channel_uniq").on(
+  (t) => [
+    uniqueIndex("link_cd_guild_channel_uniq").on(
       t.guildId,
       t.channelId,
     ),
-  }),
+  ],
 );
 
 export const linkCooldownEntriesTable = sqliteTable(
@@ -40,19 +40,19 @@ export const linkCooldownEntriesTable = sqliteTable(
       .notNull()
       .default(sql`CURRENT_TIMESTAMP`),
   },
-  (t) => ({
-    sameLookup: index("link_cd_same_lookup_idx").on(
+  (t) => [
+    index("link_cd_same_lookup_idx").on(
       t.guildId,
       t.channelId,
       t.userId,
       t.urlHash,
       t.createdAt,
     ),
-    anyCount: index("link_cd_any_count_idx").on(
+    index("link_cd_any_count_idx").on(
       t.guildId,
       t.channelId,
       t.userId,
       t.createdAt,
     ),
-  }),
+  ],
 );

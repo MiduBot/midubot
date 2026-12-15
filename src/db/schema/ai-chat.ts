@@ -29,13 +29,13 @@ export const aiChatAllowlistTable = sqliteTable(
       .notNull()
       .default(sql`CURRENT_TIMESTAMP`),
   },
-  (table) => ({
-    guildTypeEntityUnq: uniqueIndex("ai_chat_allowlist_guild_type_entity_unq").on(
+  (table) => [
+    uniqueIndex("ai_chat_allowlist_guild_type_entity_unq").on(
       table.guildId,
       table.type,
       table.entityId,
     ),
-  }),
+  ],
 );
 
 export const aiChatFeedbackTable = sqliteTable(
@@ -58,9 +58,9 @@ export const aiChatFeedbackTable = sqliteTable(
       .notNull()
       .default(sql`CURRENT_TIMESTAMP`),
   },
-  (table) => ({
-    responseMessageUnq: uniqueIndex(
+  (table) => [
+    uniqueIndex(
       "ai_chat_feedback_response_message_unq",
     ).on(table.responseMessageId),
-  }),
+  ],
 );

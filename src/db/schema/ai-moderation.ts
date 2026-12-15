@@ -39,9 +39,9 @@ export const moderationRunsTable = sqliteTable(
       .notNull()
       .default(sql`CURRENT_TIMESTAMP`),
   },
-  (t) => ({
-    guildCreatedIdx: index("moderation_runs_guild_created_idx").on(t.guildId, t.createdAt),
-  }),
+  (t) => [
+    index("moderation_runs_guild_created_idx").on(t.guildId, t.createdAt),
+  ],
 );
 
 export const moderationTargetsTable = sqliteTable(
@@ -67,16 +67,16 @@ export const moderationTargetsTable = sqliteTable(
       .notNull()
       .default(sql`CURRENT_TIMESTAMP`),
   },
-  (t) => ({
-    runCandidateUnq: uniqueIndex("moderation_targets_run_candidate_unq").on(
+  (t) => [
+    uniqueIndex("moderation_targets_run_candidate_unq").on(
       t.runId,
       t.candidateIndex,
     ),
-    guildExpiresIdx: index("moderation_targets_guild_expires_idx").on(
+    index("moderation_targets_guild_expires_idx").on(
       t.guildId,
       t.expiresAt,
     ),
-  }),
+  ],
 );
 
 export const moderationFeedbackTable = sqliteTable(
@@ -96,14 +96,14 @@ export const moderationFeedbackTable = sqliteTable(
       .notNull()
       .default(sql`CURRENT_TIMESTAMP`),
   },
-  (t) => ({
-    targetUnq: uniqueIndex("moderation_feedback_target_unq").on(t.targetId),
-    guildFeatureCreatedIdx: index("moderation_feedback_guild_feature_created_idx").on(
+  (t) => [
+    uniqueIndex("moderation_feedback_target_unq").on(t.targetId),
+    index("moderation_feedback_guild_feature_created_idx").on(
       t.guildId,
       t.feature,
       t.createdAt,
     ),
-  }),
+  ],
 );
 
 export const moderationActionsTable = sqliteTable(
@@ -124,9 +124,9 @@ export const moderationActionsTable = sqliteTable(
       .notNull()
       .default(sql`CURRENT_TIMESTAMP`),
   },
-  (t) => ({
-    keyUnq: uniqueIndex("moderation_actions_key_unq").on(t.idempotencyKey),
-  }),
+  (t) => [
+    uniqueIndex("moderation_actions_key_unq").on(t.idempotencyKey),
+  ],
 );
 
 export const moderationFeatureConfigsTable = sqliteTable(
@@ -142,12 +142,12 @@ export const moderationFeatureConfigsTable = sqliteTable(
       .notNull()
       .default(sql`CURRENT_TIMESTAMP`),
   },
-  (t) => ({
-    guildFeatureUnq: uniqueIndex("moderation_feature_configs_guild_feature_unq").on(
+  (t) => [
+    uniqueIndex("moderation_feature_configs_guild_feature_unq").on(
       t.guildId,
       t.feature,
     ),
-  }),
+  ],
 );
 
 export const moderationDigestStateTable = sqliteTable("moderation_digest_state", {
