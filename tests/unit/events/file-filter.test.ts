@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it, mock, setSystemTime } from "bun:test";
+import { afterEach, beforeEach, describe, expect, it, mock, setSystemTime, vi } from "bun:test";
 import type { Client } from "discord.js";
 import { createMockMember, createMockMessage, mockVoiceChatAccess } from "../../mocks/discord";
 import { createMockDb } from "../../mocks/db";
@@ -20,13 +20,26 @@ const gif = { url: "https://example.org/a.gif", name: "a.GIF", contentType: "ima
 const video = { url: "https://example.org/a.mp4", name: "a.MP4", contentType: "video/mp4" };
 const upload = (guildId = "g1") => createMockMessage({ guildId, attachments: [zip] });
 const client = {} as Client;
+const realSetImmediate = setImmediate;
+const flushLogs = () => new Promise<void>(resolve => realSetImmediate(resolve));
 
-async function grant(manageMessages = true, target = `<@${id}>`) {
+async function grant(
+  manageMessages = true,
+  target = `<@${id}>`,
+  logSend?: (payload: { content: string }) => Promise<void>,
+  channelId?: string,
+) {
   const command = createMockMessage({
     author: { id: "222222222222222222" },
     content: `m!allowfile ${target}`,
     manageMessages,
+    channelId,
   });
+  if (logSend) {
+    Object.assign(command.guild!.channels, {
+      fetch: async () => ({ isSendable: () => true, send: logSend }),
+    });
+  }
   Object.assign(command.guild!.members, { fetch: async () => createMockMember({ id }) });
   await handleMessageCreate(command, client);
   return command;
@@ -39,7 +52,10 @@ describe("file filter", () => {
     setTableResult("fileExemptionsTable", "findFirst", null);
     setTableResult("aiModModRolesTable", "findMany", []);
   });
-  afterEach(() => setSystemTime());
+  afterEach(() => {
+    vi.useRealTimers();
+    setSystemTime();
+  });
 
   function withLogs() {
     const msg = upload();
@@ -50,6 +66,63 @@ describe("file filter", () => {
     });
     return { msg, send };
   }
+
+  it("logs expiry once after the renewed minute without requiring an upload", async () => {
+    vi.useFakeTimers();
+    const { send } = withLogs();
+    await grant(true, id, send);
+    vi.advanceTimersByTime(30_000);
+    await grant(true, id, send);
+    vi.advanceTimersByTime(30_000);
+    await flushLogs();
+    expect(send).not.toHaveBeenCalled();
+    vi.advanceTimersByTime(30_000);
+    await flushLogs();
+    expect(send).toHaveBeenCalledTimes(1);
+    expect(send).toHaveBeenCalledWith({
+      content: expect.stringContaining(`<@${id}> para enviar un archivo ha caducado`),
+      allowedMentions: { parse: [] },
+    });
+  });
+
+  it("only lets moderators revoke the grant and never logs expiry afterwards", async () => {
+    vi.useFakeTimers();
+    const { send } = withLogs();
+    await grant(true, id, send);
+    await grant(false, `remove <@${id}>`, send);
+    expect(send).not.toHaveBeenCalled();
+    await grant(true, `remove <@${id}>`, send);
+    expect(send.mock.calls[0][0].content).toContain("revocado");
+    const again = await grant(true, `remove ${id}`, send);
+    expect(again.reply).toHaveBeenCalledWith(expect.objectContaining({
+      content: expect.stringContaining("no tiene un permiso temporal activo"),
+    }));
+    vi.advanceTimersByTime(60_000);
+    await flushLogs();
+    expect(send).toHaveBeenCalledTimes(1);
+    setTableResult("fileExemptionsTable", "findFirst", { userId: id });
+    expect(await enforceFileFilter(upload())).toBeFalse();
+  });
+
+  it("uses the confirmation as the log when revoked in the log channel", async () => {
+    const { msg, send } = withLogs();
+    await grant(true, id, send);
+    const revoke = await grant(true, `remove ${id}`, send, "logs");
+    expect(revoke.reply).toHaveBeenCalledTimes(1);
+    expect(send).not.toHaveBeenCalled();
+    expect(await enforceFileFilter(msg)).toBeTrue();
+  });
+
+  it("logs a used grant once and cancels its expiry", async () => {
+    vi.useFakeTimers();
+    const { msg, send } = withLogs();
+    await grant(true, id, send);
+    expect(await enforceFileFilter(msg)).toBeFalse();
+    vi.advanceTimersByTime(60_000);
+    await flushLogs();
+    expect(send).toHaveBeenCalledTimes(1);
+    expect(send.mock.calls[0][0].content).toContain(`<@${id}> ha usado`);
+  });
 
   it("mentions only the uploader and links the notice in the moderation log", async () => {
     const { msg, send } = withLogs();

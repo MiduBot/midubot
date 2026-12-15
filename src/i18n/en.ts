@@ -1,5 +1,8 @@
 export const en = {
   fileFilter: {
+    expired: "⏱️ The temporary upload permission for <@{id}> expired after 60 seconds.",
+    used: "📎 <@{id}> used their one-time upload permission.",
+    revoked: "🛑 The temporary upload permission for <@{id}> was revoked.",
     logsOnly: "Use this command in the bot’s configured log channel.",
     usage: "Usage: `{prefix}fileexempt add|remove <@user | ID>` or `{prefix}fileexempt list [page]`.",
     exemptUsers: "Users exempt from the file filter",
@@ -17,7 +20,9 @@ export const en = {
   },
   commands: {
     moderator_only: "Only administrators and moderators can use this command.",
-    allowfile_usage: "Usage: `{prefix}allowfile <@user | ID>`",
+    allowfile_usage: "Usage: `{prefix}allowfile [remove] <@user | ID>`",
+    allowfile_removed: "✅ Removed the temporary upload permission for <@{id}>.",
+    allowfile_inactive: "<@{id}> has no active temporary upload permission.",
     allowfile_invalid: "Choose a server member who is not a bot.",
     allowfile_granted: "✅ <@{id}> can upload one file in this server within the next 60 seconds.",
     unknown: "Unknown command. Use `{prefix}help` to see available commands.",

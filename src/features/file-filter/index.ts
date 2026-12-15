@@ -1,5 +1,4 @@
 import type { Attachment, Message, PartialMessage } from "discord.js";
-import { appCache } from "@/core/cache";
 import { parseUserId } from "@/core/discord/formatters";
 import { logger } from "@/core/logger";
 import { ModRoleService } from "@/features/ai-mod/services/mod-role.service";
@@ -7,12 +6,12 @@ import { LanguageService } from "@/features/language";
 import { LogChannelService } from "@/features/log-channel";
 import { getTranslation } from "@/i18n";
 import { isFileExempt } from "./exemptions";
+import { endUploadGrant, grantUpload } from "./temporary-grants";
 
 export { handleFileExemptCommand } from "./exemptions";
 
 const imageExtension = /\.(?:avif|bmp|gif|heic|heif|ico|jfif|jpe?g|jxl|png|apng|svg|tiff?|webp)$/i;
 const videoExtension = /\.(?:3gp|3g2|avi|flv|m4v|mkv|mov|mp4|mpeg|mpg|mts|m2ts|ogv|webm|wmv)$/i;
-const grantKey = (guildId: string, userId: string) => `allowfile:${guildId}:${userId}`;
 
 function isAllowedMedia(file: Attachment): boolean {
   const mime = file.contentType?.split(";")[0].toLowerCase();
@@ -43,9 +42,18 @@ export async function handleAllowFileCommand(
   if (!message.guild) return;
   const guildId = message.guild.id;
   const t = getTranslation(await LanguageService.getLanguage(guildId)).commands;
-  const id = args.length === 1 ? parseUserId(args[0]) : null;
+  const remove = args[0]?.toLowerCase() === "remove";
+  const id = args.length === (remove ? 2 : 1) ? parseUserId(args[remove ? 1 : 0]) : null;
   if (!id || !/^\d{17,20}$/.test(id)) {
     await message.reply(t.allowfile_usage.replace("{prefix}", prefix));
+    return;
+  }
+  if (remove) {
+    const removed = await endUploadGrant(message.guild, id, "revoked", message.channelId);
+    await message.reply({
+      content: (removed ? t.allowfile_removed : t.allowfile_inactive).replace("{id}", id),
+      allowedMentions: { parse: [], repliedUser: false },
+    });
     return;
   }
   const target = await message.guild.members.fetch(id).catch(() => null);
@@ -53,7 +61,7 @@ export async function handleAllowFileCommand(
     await message.reply(t.allowfile_invalid);
     return;
   }
-  appCache.set(grantKey(guildId, id), true, 60_000);
+  grantUpload(message.guild, id);
   await message.reply(t.allowfile_granted.replace("{id}", id));
 }
 
@@ -107,9 +115,7 @@ export async function enforceFileFilter(
   }
   if (!blocked) return false;
 
-  const key = grantKey(message.guild.id, message.author.id);
-  if (blocked === 1 && appCache.has(key)) {
-    appCache.delete(key);
+  if (blocked === 1 && await endUploadGrant(message.guild, message.author.id, "used")) {
     return false;
   }
   try {

@@ -1,5 +1,8 @@
 export const es = {
   fileFilter: {
+    expired: "⏱️ El permiso temporal de <@{id}> para enviar un archivo ha caducado tras 60 segundos.",
+    used: "📎 <@{id}> ha usado su permiso temporal para enviar un archivo.",
+    revoked: "🛑 Se ha revocado el permiso temporal de <@{id}> para enviar un archivo.",
     logsOnly: "Usa este comando en el canal de logs configurado para el bot.",
     usage: "Uso: `{prefix}fileexempt add|remove <@usuario | ID>` o `{prefix}fileexempt list [página]`.",
     exemptUsers: "Usuarios exentos del filtro de archivos",
@@ -17,7 +20,9 @@ export const es = {
   },
   commands: {
     moderator_only: "Solo los administradores y moderadores pueden usar este comando.",
-    allowfile_usage: "Uso: `{prefix}allowfile <@usuario | ID>`",
+    allowfile_usage: "Uso: `{prefix}allowfile [remove] <@usuario | ID>`",
+    allowfile_removed: "✅ Permiso temporal retirado a <@{id}>.",
+    allowfile_inactive: "<@{id}> no tiene un permiso temporal activo.",
     allowfile_invalid: "Indica un miembro del servidor que no sea un bot.",
     allowfile_granted: "✅ <@{id}> puede enviar un archivo en este servidor durante los próximos 60 segundos.",
     unknown:
