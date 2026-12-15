@@ -15,7 +15,10 @@
     "db:push": "drizzle-kit push",
     "db:studio": "drizzle-kit studio",
     "ai:eval": "bun scripts/ai-chat-eval.ts",
-    "test": "bun test --isolate"
+    "test": "bun test --isolate",
+    "lint": "oxlint && bun run lint:deprecated",
+    "typecheck": "tsc --noEmit",
+    "lint:deprecated": "oxlint --type-aware -A all -D typescript/no-deprecated"
   },
   "devDependencies": {
     "@types/bun": "^1.4.5",
@@ -23,7 +26,10 @@
     "@types/pg": "^8.23.1",
     "dotenv": "^18.0.10",
     "drizzle-kit": "^0.31.11",
-    "tsdown": "^0.23.10"
+    "oxlint": "^1.98.0",
+    "oxlint-tsgolint": "^7.0.2009",
+    "tsdown": "^0.23.10",
+    "typescript": "^6.0.3"
   },
   "dependencies": {
     "@ai-sdk/openai-compatible": "3.0.105",
@@ -32,16 +38,16 @@
     "chalk": "^6.0.1",
     "discord.js": "^14.28.1",
     "drizzle-orm": "^0.45.4",
-    "node-fetch": "^3.3.2",
     "sharp": "^0.35.6",
     "winston": "^3.19.0",
     "zod": "^4.6.7"
   },
-  "peerDependencies": {
-    "typescript": "^6.0.3"
-  },
   "engines": {
-    "bun": "1.4.0"
+    "bun": "1.4.5"
   },
-  "packageManager": "bun@1.4.5"
+  "packageManager": "bun@1.4.5",
+  "overrides": {
+    "esbuild": "^0.28.2",
+    "@discordjs/rest": "^2.6.3"
+  }
 }
