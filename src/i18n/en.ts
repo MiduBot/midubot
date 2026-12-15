@@ -15,6 +15,7 @@ export const en = {
     deleted: "Message removed for a disallowed attachment",
     failed: "Could not remove the message with a disallowed attachment",
     viewNotice: "View notice",
+    grantHint: "To grant permission for 1 minute:",
     viewOriginal: "View original message",
     noNotice: "Could not send the notice.",
   },

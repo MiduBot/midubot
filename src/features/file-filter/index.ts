@@ -1,4 +1,5 @@
-import type { Attachment, Message, PartialMessage } from "discord.js";
+import { codeBlock, type Attachment, type Message, type PartialMessage } from "discord.js";
+import { env } from "@/config/env";
 import { parseUserId } from "@/core/discord/formatters";
 import { logger } from "@/core/logger";
 import { ModRoleService } from "@/features/ai-mod/services/mod-role.service";
@@ -93,8 +94,9 @@ async function notifyBlockedUpload(message: Message, deleted: boolean): Promise<
     const status = deleted ? t.deleted : t.failed;
     const notice = noticeUrl ? `[${t.viewNotice}](${noticeUrl})` : t.noNotice;
     const original = deleted ? "" : ` · [${t.viewOriginal}](${message.url})`;
+    const command = codeBlock(`${env.DISCORD_PREFIX}allowfile <@${userId}>`);
     await channel.send({
-      content: `📎 **${status}** · <@${userId}> · <#${message.channelId}>\n${notice}${original}`,
+      content: `📎 **${status}** · <@${userId}> · <#${message.channelId}>\n${notice}${original}\n\n${t.grantHint}\n${command}`,
       allowedMentions: { parse: [] },
     });
   } catch (error) {

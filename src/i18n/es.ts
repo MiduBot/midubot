@@ -15,6 +15,7 @@ export const es = {
     deleted: "Mensaje eliminado por archivo no permitido",
     failed: "No se pudo eliminar el mensaje con un archivo no permitido",
     viewNotice: "Ver aviso",
+    grantHint: "Para dar permisos durante 1 minuto:",
     viewOriginal: "Ver mensaje original",
     noNotice: "No se pudo enviar el aviso.",
   },

@@ -139,6 +139,12 @@ describe("file filter", () => {
       allowedMentions: { parse: [] },
     });
     expect(send.mock.calls[0][0].content).toContain(`<#${msg.channelId}>`);
+    const command = send.mock.calls[0][0].content.match(/Para dar permisos durante 1 minuto:\n```\n([^\n]+)\n```$/)?.[1];
+    expect(command).toBe(`m!allowfile <@${id}>`);
+    const moderator = createMockMessage({ content: command, manageMessages: true });
+    Object.assign(moderator.guild!.members, { fetch: async () => createMockMember({ id }) });
+    await handleMessageCreate(moderator, client);
+    expect(await enforceFileFilter(msg)).toBeFalse();
   });
 
   it("logs the deletion even if the channel cannot receive notices", async () => {
