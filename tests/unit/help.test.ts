@@ -159,6 +159,30 @@ describe("help view builders", () => {
   const prefix = env.DISCORD_PREFIX;
   const userId = "u-1";
 
+  for (const lang of ["es", "en"] as const) {
+    it(`separates categories and lists each command once (${lang})`, () => {
+      const catalog = getCatalog(lang);
+      const [home] = buildHelpView({ kind: "home" }, lang, "!", userId).embeds;
+      const fields = home.toJSON().fields!;
+      expect(home.length).toBeLessThanOrEqual(6000);
+      expect(fields).toHaveLength(catalog.length);
+      for (const [index, cat] of catalog.entries()) {
+        const field = fields[index];
+        expect(field.name).toBe(`${cat.emoji} ${cat.name}`);
+        expect(field.value.length).toBeLessThanOrEqual(1024);
+        expect(field.value.match(/^• /gm)).toHaveLength(cat.subcommands.length);
+        expect(field.value.endsWith("\n\u200b")).toBe(index < catalog.length - 1);
+        const [detail] = buildHelpView({ kind: "cat", id: cat.id }, lang, "!", userId).embeds;
+        const options = detail.toJSON().fields!;
+        expect(detail.length).toBeLessThanOrEqual(6000);
+        for (const [i, sub] of cat.subcommands.entries()) {
+          expect(options[i].name).toContain(sub.usage.startsWith("{prefix}") ? `!${sub.name}` : sub.name);
+          expect(options[i].value).toBe(sub.summary);
+        }
+      }
+    });
+  }
+
   it("builds the home view (es)", () => {
     const view = buildHelpView({ kind: "home" }, "es", prefix, userId);
     expect(view.embeds).toHaveLength(1);

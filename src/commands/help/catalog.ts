@@ -273,6 +273,16 @@ const es: CategoryHelp[] = [
       "Filtros de archivos adjuntos, líneas excesivas y enlaces por canal o antigüedad del miembro.",
     subcommands: [
       {
+        id: "fileexempt",
+        name: "fileexempt",
+        emoji: "📂",
+        usage: "{prefix}fileexempt add|remove <@usuario | ID> · {prefix}fileexempt list [página]",
+        summary: "Gestiona exenciones permanentes del filtro de archivos.",
+        detail: "La exención se aplica en todo el servidor hasta que se retire. Para un solo archivo usa allowfile.",
+        examples: ["{prefix}fileexempt add @usuario", "{prefix}fileexempt list", "{prefix}fileexempt remove @usuario"],
+        permissions: "Administradores y moderadores, solo en el canal de logs del bot.",
+      },
+      {
         id: "allowfile",
         name: "allowfile",
         emoji: "📎",
@@ -866,6 +876,16 @@ const en: CategoryHelp[] = [
     longDescription:
       "Filters for attachments, excessive lines and links by channel or member age.",
     subcommands: [
+      {
+        id: "fileexempt",
+        name: "fileexempt",
+        emoji: "📂",
+        usage: "{prefix}fileexempt add|remove <@user | ID> · {prefix}fileexempt list [page]",
+        summary: "Manage permanent file filter exemptions.",
+        detail: "Exemptions apply throughout the server until removed. Use allowfile for a single upload.",
+        examples: ["{prefix}fileexempt add @user", "{prefix}fileexempt list", "{prefix}fileexempt remove @user"],
+        permissions: "Administrators and moderators in the bot’s log channel only.",
+      },
       {
         id: "allowfile",
         name: "allowfile",

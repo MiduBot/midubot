@@ -4,7 +4,11 @@ import { parseUserId } from "@/core/discord/formatters";
 import { logger } from "@/core/logger";
 import { ModRoleService } from "@/features/ai-mod/services/mod-role.service";
 import { LanguageService } from "@/features/language";
+import { LogChannelService } from "@/features/log-channel";
 import { getTranslation } from "@/i18n";
+import { isFileExempt } from "./exemptions";
+
+export { handleFileExemptCommand } from "./exemptions";
 
 const imageExtension = /\.(?:avif|bmp|gif|heic|heif|ico|jfif|jpe?g|jxl|png|apng|svg|tiff?|webp)$/i;
 const videoExtension = /\.(?:3gp|3g2|avi|flv|m4v|mkv|mov|mp4|mpeg|mpg|mts|m2ts|ogv|webm|wmv)$/i;
@@ -53,6 +57,43 @@ export async function handleAllowFileCommand(
   await message.reply(t.allowfile_granted.replace("{id}", id));
 }
 
+async function notifyBlockedUpload(message: Message, deleted: boolean): Promise<void> {
+  if (!message.guild) return;
+  const guildId = message.guild.id;
+  const t = getTranslation(await LanguageService.getLanguage(guildId)).fileFilter;
+  const userId = message.author.id;
+  let noticeUrl: string | undefined;
+
+  try {
+    if (message.channel.isSendable()) {
+      const notice = await message.channel.send({
+        content: `<@${userId}> ${t.notice}`,
+        allowedMentions: { users: [userId] },
+      });
+      noticeUrl = notice.url;
+    }
+  } catch (error) {
+    logger.warn(`Failed to send upload notice for ${message.id}: ${error}`);
+  }
+
+  try {
+    const logId = await LogChannelService.getLogChannel(guildId);
+    if (!logId) return;
+    const channel = await message.guild.channels.fetch(logId);
+    if (!channel?.isSendable()) return;
+
+    const status = deleted ? t.deleted : t.failed;
+    const notice = noticeUrl ? `[${t.viewNotice}](${noticeUrl})` : t.noNotice;
+    const original = deleted ? "" : ` · [${t.viewOriginal}](${message.url})`;
+    await channel.send({
+      content: `📎 **${status}** · <@${userId}> · <#${message.channelId}>\n${notice}${original}`,
+      allowedMentions: { parse: [] },
+    });
+  } catch (error) {
+    logger.error(`Failed to log blocked upload for ${message.id}`, error);
+  }
+}
+
 /** Stop the message pipeline when a disallowed upload is detected. */
 export async function enforceFileFilter(
   message: Message,
@@ -72,14 +113,22 @@ export async function enforceFileFilter(
     return false;
   }
   try {
+    if (await isFileExempt(message.guild.id, message.author.id)) return false;
+  } catch (error) {
+    logger.error("Failed to check permanent file exemptions", error);
+  }
+  try {
     if (await canManageFiles(message)) return false;
   } catch (error) {
     logger.error("Failed to check file moderation permissions", error);
   }
+  let deleted = false;
   try {
     await message.delete();
+    deleted = true;
   } catch (error) {
     logger.error(`Failed to remove blocked upload in message ${message.id}`, error);
   }
+  await notifyBlockedUpload(message, deleted);
   return true;
 }

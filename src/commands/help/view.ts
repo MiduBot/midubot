@@ -127,9 +127,7 @@ function renderFooter(
   userId: string,
   extra?: string,
 ): { text: string } {
-  const base = t.help.footer_text
-    .replace("{prefix}", prefix)
-    .replace("{user}", `<@${userId}>`);
+  const base = replacePrefix(t.help.footer_text, prefix).replace("{user}", `<@${userId}>`);
   return { text: extra ? `${base} • ${extra}` : base };
 }
 
@@ -154,28 +152,26 @@ function buildHomeEmbed(
     .setDescription(t.help.home_intro)
     .setTimestamp(new Date());
 
-  for (const cat of catalog) {
+  for (const [index, cat] of catalog.entries()) {
+    // Discord trims trailing blank lines, so keep the spacer inside the field.
+    const spacer = index < catalog.length - 1 ? "\n\u200b" : "";
     embed.addFields({
-      name: `${cat.emoji} **${cat.name}** — ${cat.shortDescription}`,
+      name: `${cat.emoji} ${cat.name}`,
       value: cat.subcommands
-        .map(
-          (s) =>
-            `${s.emoji} ${commandDisplay(s, prefix)} — ${s.summary}`,
-        )
-        .join("\n"),
+        .map((sub) => `• ${commandDisplay(sub, prefix)} — ${sub.summary}`)
+        .join("\n") + spacer,
       inline: false,
     });
   }
 
-  embed.addFields({
-    name: t.help.stats_title,
-    value:
-      `📦 ${catalog.length} ${t.help.stats_categories} • ` +
-      `📚 ${total} ${t.help.stats_commands}`,
-    inline: false,
-  });
-
-  embed.setFooter(renderFooter(t, prefix, userId));
+  embed.setFooter(
+    renderFooter(
+      t,
+      prefix,
+      userId,
+      `${catalog.length} ${t.help.stats_categories} • ${total} ${t.help.stats_commands}`,
+    ),
+  );
   return embed;
 }
 
@@ -191,16 +187,13 @@ function buildCategoryEmbed(
     .setDescription(cat.longDescription)
     .setTimestamp(new Date());
 
-  embed.addFields({
-    name: t.help.sections_title.replace("📚", "▸"),
-    value: cat.subcommands
-      .map(
-        (s) =>
-          `▸ \`${replacePrefix(s.usage, prefix).split(" ")[0]}\` — ${s.summary}`,
-      )
-      .join("\n"),
-    inline: false,
-  });
+  for (const sub of cat.subcommands) {
+    embed.addFields({
+      name: `${sub.emoji} ${commandDisplay(sub, prefix)}`,
+      value: sub.summary,
+      inline: false,
+    });
+  }
 
   if (cat.subcommands.length > 0) {
     embed.addFields({

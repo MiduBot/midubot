@@ -1,5 +1,13 @@
 export const en = {
   fileFilter: {
+    logsOnly: "Use this command in the bot’s configured log channel.",
+    usage: "Usage: `{prefix}fileexempt add|remove <@user | ID>` or `{prefix}fileexempt list [page]`.",
+    exemptUsers: "Users exempt from the file filter",
+    empty: "No exemptions on this page.",
+    added: "✅ <@{id}> is now exempt from the file filter in this server.",
+    alreadyExempt: "<@{id}> already has an exemption.",
+    removed: "Removed the file exemption for <@{id}>.",
+    notExempt: "<@{id}> has no registered exemption.",
     notice: "Only images, GIFs and videos are allowed. Ask a moderator for permission to upload another file type.",
     deleted: "Message removed for a disallowed attachment",
     failed: "Could not remove the message with a disallowed attachment",
@@ -45,9 +53,8 @@ export const en = {
     btn_close: "Close",
     menu_placeholder: "Pick a category to start…",
     menu_sub_placeholder_prefix: "Commands in",
-    cat_hint: "▸ Subcommands",
-    cat_hint_value:
-      "Pick a subcommand from the menu to see its full description, usage, aliases, examples and notes.",
+    cat_hint: "How to use a command",
+    cat_hint_value: "Select it from the menu to see syntax, permissions and examples.",
     images_add: "Add an image (a, +, create)",
     images_list: "View configured images (ls, l, ver) — pagination + filter 🔍",
     images_remove: "Remove an image (rm, del, delete, borrar)",
@@ -65,9 +72,7 @@ export const en = {
       "Per-channel link cooldown (add, remove, mode, max, window, list, status, reset)",
     not_allowed:
       "❌ Only users with **Manage Messages** can use the help command.",
-    home_intro:
-      "MiduBot is a moderation bot with duplicate image detection, link cooldowns, message filters, community reports and more.\n\n" +
-      "Use the menu to explore each category. **Only you** can operate these controls.",
+    home_intro: "Choose a category from the menu to see how to use each command. **Only you** can use these controls.",
     footer_text: "Prefix: {prefix} • {user}",
   },
   images: {
