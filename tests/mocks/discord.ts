@@ -1,5 +1,5 @@
 import { mock } from "bun:test";
-import { Collection } from "discord.js";
+import { ChannelType, Collection, PermissionsBitField } from "discord.js";
 import type {
   Message,
   Guild,
@@ -27,6 +27,16 @@ export interface MockMessageOptions {
   deletable?: boolean;
   memberModeratable?: boolean;
   manageMessages?: boolean;
+}
+
+export function mockVoiceChatAccess(connect = true) {
+  const permissions = new PermissionsBitField(["ViewChannel", "ReadMessageHistory", "ManageMessages"]);
+  if (connect) permissions.add("Connect");
+  return {
+    type: ChannelType.GuildVoice,
+    client: { user: { id: "bot" } },
+    permissionsFor: () => permissions,
+  };
 }
 
 export function createMockUser(

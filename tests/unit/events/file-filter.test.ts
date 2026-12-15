@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, mock, setSystemTime } from "bun:test";
 import type { Client } from "discord.js";
-import { createMockMember, createMockMessage } from "../../mocks/discord";
+import { createMockMember, createMockMessage, mockVoiceChatAccess } from "../../mocks/discord";
 import { createMockDb } from "../../mocks/db";
 import { appCache } from "@/core/cache";
 
@@ -44,6 +44,17 @@ describe("file filter", () => {
     await handleMessageCreate(msg, client);
     expect(msg.delete).toHaveBeenCalledTimes(1);
     expect(msg.reply).not.toHaveBeenCalled();
+  });
+
+  it("filters new and edited uploads in voice chats", async () => {
+    const created = upload();
+    const edited = upload();
+    Object.assign(created.channel, mockVoiceChatAccess());
+    Object.assign(edited.channel, mockVoiceChatAccess());
+    await handleMessageCreate(created, client);
+    await handleMessageUpdate(createMockMessage(), edited);
+    expect(created.delete).toHaveBeenCalledTimes(1);
+    expect(edited.delete).toHaveBeenCalledTimes(1);
   });
 
   it("filters files added to an existing message", async () => {

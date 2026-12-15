@@ -8,11 +8,11 @@ mock.module("@/db/connection", () => ({ db }));
 
 import { handleLinkCooldownCommand } from "@/features/link-cooldown/commands/link-cooldown.command";
 
-function makeMsgWithChannels() {
+function makeMsgWithChannels(type = 0) {
   const msg = createMockMessage();
   (msg.guild as unknown as { channels: { cache: { get: (id: string) => unknown } } }).channels = {
     cache: {
-      get: (id: string) => (id === "123456789012345678" ? { type: 0 } : null),
+      get: (id: string) => (id === "123456789012345678" ? { type } : null),
     },
   };
   return msg;
@@ -65,6 +65,12 @@ describe("handleLinkCooldownCommand", () => {
   it("add invalid window", async () => {
     const msg = makeMsgWithChannels();
     await handleLinkCooldownCommand(msg, ["add", "123456789012345678", "same", "1", "1ms"], "m!");
+  });
+
+  it("accepts a voice chat for link cooldown", async () => {
+    const msg = makeMsgWithChannels(2);
+    await handleLinkCooldownCommand(msg, ["add", "123456789012345678"], "m!");
+    expect(msg.reply).toHaveBeenCalledWith(expect.stringContaining("<#123456789012345678>"));
   });
 
   it("add success", async () => {
