@@ -1,3 +1,4 @@
+import { MessageFlags } from "discord.js";
 import type { ModalSubmitInteraction } from "discord.js";
 import { LanguageService } from "@/features/language";
 import { getTranslation } from "@/i18n";
@@ -24,21 +25,21 @@ export async function handleModerationReviewModal(
   const lang = await LanguageService.getLanguage(interaction.guildId);
   const t = getTranslation(lang);
   if (!(await canReviewModeration(interaction))) {
-    await interaction.reply({ content: t.aiMod.no_permission, ephemeral: true });
+    await interaction.reply({ content: t.aiMod.no_permission, flags: MessageFlags.Ephemeral });
     return;
   }
 
   const target = await ModerationRunsService.getTarget(targetId);
   const run = target ? await ModerationRunsService.getRun(target.runId) : null;
   if (!target || !run) {
-    await interaction.reply({ content: t.aiMod.review_target_missing, ephemeral: true });
+    await interaction.reply({ content: t.aiMod.review_target_missing, flags: MessageFlags.Ephemeral });
     return;
   }
 
   const expectedLabel = interaction.fields.getTextInputValue("expected_label").trim().toLowerCase();
   const reasonValue = interaction.fields.getTextInputValue("reason").trim();
   if (!isAllowedLabel(run.feature, expectedLabel)) {
-    await interaction.reply({ content: t.aiMod.review_invalid_label, ephemeral: true });
+    await interaction.reply({ content: t.aiMod.review_invalid_label, flags: MessageFlags.Ephemeral });
     return;
   }
 
@@ -51,7 +52,7 @@ export async function handleModerationReviewModal(
     reviewerId: interaction.user.id,
   });
   if (!corrected) {
-    await interaction.reply({ content: t.aiMod.case_already_resolved, ephemeral: true });
+    await interaction.reply({ content: t.aiMod.case_already_resolved, flags: MessageFlags.Ephemeral });
     return;
   }
 
@@ -63,5 +64,5 @@ export async function handleModerationReviewModal(
   }
 
   if (interaction.message) await interaction.message.edit({ components: [] });
-  await interaction.reply({ content: t.aiMod.review_corrected, ephemeral: true });
+  await interaction.reply({ content: t.aiMod.review_corrected, flags: MessageFlags.Ephemeral });
 }

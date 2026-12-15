@@ -1,4 +1,4 @@
-import { Interaction, StringSelectMenuInteraction, CacheType } from "discord.js";
+import { MessageFlags, Interaction, StringSelectMenuInteraction, CacheType } from "discord.js";
 import { handleReportContextMenu } from "@/features/reports";
 import { handlePuffContextMenu } from "@/features/puff";
 import { handleNoteContextMenu, handleNoteUserContextMenu, handleNoteModalSubmit } from "@/features/mod-actions";
@@ -99,7 +99,7 @@ export async function handleInteractionCreate(
     ) {
       const replyOptions = {
         content: "An error occurred while processing your request.",
-        ephemeral: true,
+        flags: MessageFlags.Ephemeral as const,
       };
       if (interaction.replied || interaction.deferred) {
         await interaction.followUp(replyOptions).catch(() => {});

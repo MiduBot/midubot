@@ -45,6 +45,8 @@ function escapeText(value: string): string {
 
 function escapeAttr(value: string): string {
   return value
+    // Strip ASCII control characters from prompt attributes.
+    // oxlint-disable-next-line no-control-regex
     .replace(/[\u0000-\u001f\u007f]/g, "")
     .replace(/&/g, "&amp;")
     .replace(/"/g, "&quot;")

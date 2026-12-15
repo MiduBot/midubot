@@ -1,5 +1,4 @@
 import sharp from "sharp";
-import fetch from "node-fetch";
 import { logger } from "@/core/logger";
 
 export interface ImageFingerprint {

@@ -185,7 +185,7 @@ export class AIClientService {
 
       const result = await generateText({
         model: provider(options.model),
-        system: systemPrompt,
+        instructions: systemPrompt,
         messages,
         temperature: options.temperature,
         maxOutputTokens: options.maxOutputTokens,

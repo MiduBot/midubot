@@ -1,5 +1,6 @@
 import {
-  ActionRowBuilder,
+  MessageFlags,
+  LabelBuilder,
   ModalBuilder,
   TextInputBuilder,
   TextInputStyle,
@@ -25,14 +26,14 @@ export async function handleModerationReviewButton(
   const t = getTranslation(lang);
 
   if (!(await canReviewModeration(interaction))) {
-    await interaction.reply({ content: t.aiMod.no_permission, ephemeral: true });
+    await interaction.reply({ content: t.aiMod.no_permission, flags: MessageFlags.Ephemeral });
     return;
   }
 
   const target = await ModerationRunsService.getTarget(targetId);
   const run = target ? await ModerationRunsService.getRun(target.runId) : null;
   if (!target || !run) {
-    await interaction.reply({ content: t.aiMod.review_target_missing, ephemeral: true });
+    await interaction.reply({ content: t.aiMod.review_target_missing, flags: MessageFlags.Ephemeral });
     return;
   }
 
@@ -40,22 +41,24 @@ export async function handleModerationReviewButton(
     const modal = new ModalBuilder()
       .setCustomId(`modreview_correct:${targetId}`)
       .setTitle(t.aiMod.review_correct_title)
-      .addComponents(
-        new ActionRowBuilder<TextInputBuilder>().addComponents(
-          new TextInputBuilder()
-            .setCustomId("expected_label")
-            .setLabel(t.aiMod.review_expected_label)
-            .setPlaceholder(run.feature === "ai-mod" ? "allow, malicious, selfpromo" : "allow, job_offer")
-            .setStyle(TextInputStyle.Short)
-            .setRequired(true),
-        ),
-        new ActionRowBuilder<TextInputBuilder>().addComponents(
-          new TextInputBuilder()
-            .setCustomId("reason")
-            .setLabel(t.aiMod.review_reason_label)
-            .setStyle(TextInputStyle.Paragraph)
-            .setRequired(false),
-        ),
+      .addLabelComponents(
+        new LabelBuilder()
+          .setLabel(t.aiMod.review_expected_label)
+          .setTextInputComponent(
+            new TextInputBuilder()
+              .setCustomId("expected_label")
+              .setPlaceholder(run.feature === "ai-mod" ? "allow, malicious, selfpromo" : "allow, job_offer")
+              .setStyle(TextInputStyle.Short)
+              .setRequired(true),
+          ),
+        new LabelBuilder()
+          .setLabel(t.aiMod.review_reason_label)
+          .setTextInputComponent(
+            new TextInputBuilder()
+              .setCustomId("reason")
+              .setStyle(TextInputStyle.Paragraph)
+              .setRequired(false),
+          ),
       );
     await interaction.showModal(modal);
     return;
@@ -68,10 +71,10 @@ export async function handleModerationReviewButton(
     interaction.user.id,
   );
   if (!confirmed) {
-    await interaction.reply({ content: t.aiMod.case_already_resolved, ephemeral: true });
+    await interaction.reply({ content: t.aiMod.case_already_resolved, flags: MessageFlags.Ephemeral });
     return;
   }
 
   await interaction.message.edit({ components: [] });
-  await interaction.reply({ content: t.aiMod.review_confirmed, ephemeral: true });
+  await interaction.reply({ content: t.aiMod.review_confirmed, flags: MessageFlags.Ephemeral });
 }

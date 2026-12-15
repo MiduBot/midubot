@@ -1,4 +1,4 @@
-import { ButtonInteraction, PermissionFlagsBits } from "discord.js";
+import { MessageFlags, ButtonInteraction, PermissionFlagsBits } from "discord.js";
 import { JobGuardCasesService } from "../services/cases.service";
 import { JobGuardPromptsService } from "../services/prompts.service";
 import { JobGuardFeedbackService } from "../services/feedback.service";
@@ -29,14 +29,14 @@ export async function handleJobGuardFeedbackButton(
       PermissionFlagsBits.ManageMessages,
     );
   if (!hasManageMessages) {
-    await interaction.reply({ content: NO_PERMISSION, ephemeral: true });
+    await interaction.reply({ content: NO_PERMISSION, flags: MessageFlags.Ephemeral });
     return;
   }
 
   const actionLabel = action === "correct" ? LABEL_CORRECT : LABEL_INCORRECT;
   await interaction.reply({
     content: `⏳ Procesando feedback **${actionLabel}** para el caso #${caseId}…`,
-    ephemeral: true,
+    flags: MessageFlags.Ephemeral,
   });
 
   const caseRow = await JobGuardCasesService.get(caseId);
