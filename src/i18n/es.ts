@@ -1,5 +1,9 @@
 export const es = {
   commands: {
+    moderator_only: "Solo los administradores y moderadores pueden usar este comando.",
+    allowfile_usage: "Uso: `{prefix}allowfile <@usuario | ID>`",
+    allowfile_invalid: "Indica un miembro del servidor que no sea un bot.",
+    allowfile_granted: "✅ <@{id}> puede enviar un archivo en este servidor durante los próximos 60 segundos.",
     unknown:
       "Comando desconocido. Usa `{prefix}help` para ver los comandos disponibles.",
     error: "Ocurrió un error al procesar tu comando.",

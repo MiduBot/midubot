@@ -1,4 +1,5 @@
 import { mock } from "bun:test";
+import { Collection } from "discord.js";
 import type {
   Message,
   Guild,
@@ -14,7 +15,7 @@ export interface MockMessageOptions {
   guildId?: string | null;
   channelId?: string;
   author?: Partial<User> & { bot?: boolean; id?: string; tag?: string };
-  attachments?: Array<{ url: string; contentType?: string }>;
+  attachments?: Array<{ url: string; name?: string; contentType?: string | null }>;
   embeds?: Array<{
     url?: string | null;
     title?: string | null;
@@ -57,6 +58,7 @@ export function createMockMember(
     id: overrides.id ?? "111111111111111111",
     user: createMockUser({ id: overrides.id }),
     permissions: overrides.permissions ?? { has: () => false },
+    permissionsIn: () => overrides.permissions ?? { has: () => false },
     roles: {
       cache: {
         has: (rid: string) => roleIds.has(rid),
@@ -142,11 +144,13 @@ export function createMockMessage(
     ...opts.author,
   });
 
-  const attachmentsMap = new Map<string, { url: string; contentType: string }>();
+  const attachmentsMap = new Collection<string, { id: string; url: string; name?: string; contentType: string | null }>();
   for (const att of opts.attachments ?? []) {
     attachmentsMap.set(att.url, {
+      id: att.url,
       url: att.url,
-      contentType: att.contentType ?? "image/png",
+      name: att.name,
+      contentType: att.contentType !== undefined ? att.contentType : "image/png",
     });
   }
 
@@ -181,17 +185,7 @@ export function createMockMessage(
     guild: opts.guildId !== null
       ? createMockGuild({ id: opts.guildId ?? "g1" })
       : (null as unknown as Message["guild"]),
-    attachments: {
-      ...attachmentsMap,
-      find: (fn: (a: { contentType?: string }) => boolean) => {
-        for (const a of attachmentsMap.values()) {
-          if (fn(a)) return a;
-        }
-        return undefined;
-      },
-      values: () => attachmentsMap.values() as unknown as IterableIterator<never>,
-      size: attachmentsMap.size,
-    } as unknown as Message["attachments"],
+    attachments: attachmentsMap as unknown as Message["attachments"],
     embeds: (opts.embeds ?? []) as unknown as Message["embeds"],
     deletable: opts.deletable ?? true,
     member,

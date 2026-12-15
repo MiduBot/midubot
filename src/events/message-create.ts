@@ -3,6 +3,7 @@ import { env } from "@/config/env";
 import { getCommand } from "@/commands/registry";
 import { sendHelpMessage } from "@/commands/help.command";
 import { hasPermission } from "@/core/discord/permissions";
+import { enforceFileFilter } from "@/features/file-filter";
 import { enforceUniqueChannel } from "@/features/unique-channel";
 import { enforceLinkCooldown } from "@/features/link-cooldown";
 import { enforceLinkNewcomer } from "@/features/link-newcomer";
@@ -30,6 +31,7 @@ export async function handleMessageCreate(
   client: Client,
 ): Promise<void> {
   if (message.author.bot) return;
+  if (await enforceFileFilter(message)) return;
 
   if (message.content.startsWith(env.DISCORD_PREFIX)) {
     const args = message.content
@@ -60,8 +62,9 @@ export async function handleMessageCreate(
         return;
       }
 
-      if (command.name !== "eval" && !(await hasPermission(message))) {
-        await message.reply(t.commands.whitelist_perms);
+      const canExecute = command.canExecute ?? hasPermission;
+      if (command.name !== "eval" && !(await canExecute(message))) {
+        await message.reply(command.canExecute ? t.commands.moderator_only : t.commands.whitelist_perms);
         return;
       }
 

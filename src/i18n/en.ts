@@ -1,5 +1,9 @@
 export const en = {
   commands: {
+    moderator_only: "Only administrators and moderators can use this command.",
+    allowfile_usage: "Usage: `{prefix}allowfile <@user | ID>`",
+    allowfile_invalid: "Choose a server member who is not a bot.",
+    allowfile_granted: "✅ <@{id}> can upload one file in this server within the next 60 seconds.",
     unknown: "Unknown command. Use `{prefix}help` to see available commands.",
     error: "An error occurred while processing your command.",
     only_guild: "This command can only be used in a server.",
