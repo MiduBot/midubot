@@ -151,7 +151,7 @@ describe("enforceAiModDecision", () => {
   });
 
   it("uses one-hour timeout for temporary actions", async () => {
-    const { report, target1, messagesByIndex } = setup();
+    const { report, target1 } = setup();
 
     await enforceAiModDecision({
       report,

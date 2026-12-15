@@ -63,7 +63,6 @@ import {
   mockVoiceChatAccess,
   createMockGuild,
   createMockMember,
-  createMockUser,
 } from "../../mocks/discord";
 
 function makeExecutor(overrides: { hasManageMessages?: boolean } = {}): GuildMember {
@@ -385,7 +384,6 @@ describe("handlePuff", () => {
     ]);
 
     let fetchCount = 0;
-    const originalFetch = (guild.members as unknown as { fetch: (...a: unknown[]) => Promise<unknown> }).fetch;
     (guild.members as unknown as { fetch: (...a: unknown[]) => Promise<unknown> }).fetch = mock(async (id: string) => {
       fetchCount++;
       if (fetchCount === 1) {
@@ -449,10 +447,8 @@ describe("handlePuff", () => {
       channelId: "ch-2",
     });
 
-    let callCount = 0;
     mockFingerprintCache.getOrComputeFingerprint.mockImplementation(
-      async (_u: string, compute: () => Promise<{ dhash: string } | null>) => {
-        callCount++;
+      async (_u: string) => {
         return { dhash: "same-dhash-for-all" };
       },
     );
@@ -489,10 +485,8 @@ describe("handlePuff", () => {
       channelId: "ch-2",
     });
 
-    let callCount = 0;
     mockFingerprintCache.getOrComputeFingerprint.mockImplementation(
-      async (url: string, compute: () => Promise<{ dhash: string } | null>) => {
-        callCount++;
+      async (url: string) => {
         if (url.includes("target")) {
           return { dhash: "target-dhash" };
         }

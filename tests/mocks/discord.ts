@@ -9,6 +9,8 @@ import type {
   Client,
 } from "discord.js";
 
+export type WithReplyMock<T> = T & { replyMock: ReturnType<typeof mock> };
+
 export interface MockMessageOptions {
   id?: string;
   content?: string;

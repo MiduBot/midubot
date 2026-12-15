@@ -1,6 +1,8 @@
 import { beforeEach, describe, expect, it, mock } from "bun:test";
 import type { ButtonInteraction, ModalSubmitInteraction } from "discord.js";
 
+import type { WithReplyMock } from "../../../mocks/discord";
+
 const reviewMock = {
   confirm: mock(async () => true),
   correct: mock(async () => true),
@@ -78,9 +80,11 @@ import {
 function makeButton(
   customId: string,
   options: { manageMessages?: boolean; roles?: string[] } = {},
-): ButtonInteraction {
+): WithReplyMock<ButtonInteraction> {
   const roles = new Set(options.roles ?? []);
+  const replyMock = mock(async () => {});
   return {
+    replyMock,
     customId,
     guildId: "g1",
     user: { id: "reviewer", username: "reviewer" },
@@ -89,16 +93,18 @@ function makeButton(
       roles: { cache: { has: (roleId: string) => roles.has(roleId) } },
     },
     message: { embeds: [], components: [], edit: mock(async () => {}) },
-    reply: mock(async () => {}),
+    reply: replyMock,
     editReply: mock(async () => {}),
     showModal: mock(async () => {}),
     replied: false,
     deferred: false,
-  } as unknown as ButtonInteraction;
+  } as unknown as WithReplyMock<ButtonInteraction>;
 }
 
-function makeModal(expectedLabel: string, reason = "motivo humano"): ModalSubmitInteraction {
+function makeModal(expectedLabel: string, reason = "motivo humano"): WithReplyMock<ModalSubmitInteraction> {
+  const replyMock = mock(async () => {});
   return {
+    replyMock,
     customId: "modreview_correct:41",
     guildId: "g1",
     user: { id: "reviewer", username: "reviewer" },
@@ -118,11 +124,11 @@ function makeModal(expectedLabel: string, reason = "motivo humano"): ModalSubmit
       },
     },
     message: { embeds: [], components: [], edit: mock(async () => {}) },
-    reply: mock(async () => {}),
+    reply: replyMock,
     editReply: mock(async () => {}),
     replied: false,
     deferred: false,
-  } as unknown as ModalSubmitInteraction;
+  } as unknown as WithReplyMock<ModalSubmitInteraction>;
 }
 
 beforeEach(() => {
@@ -143,7 +149,7 @@ describe("moderation review handlers", () => {
 
     await handleModerationReviewButton(interaction);
 
-    expect(interaction.reply).toHaveBeenCalled();
+    expect(interaction.replyMock).toHaveBeenCalled();
     expect(reviewMock.confirm).not.toHaveBeenCalled();
   });
 
@@ -189,7 +195,7 @@ describe("moderation review handlers", () => {
     await handleModerationReviewButton(interaction);
 
     expect(interaction.message.edit).not.toHaveBeenCalled();
-    expect(interaction.reply).toHaveBeenCalled();
+    expect(interaction.replyMock).toHaveBeenCalled();
   });
 
   it("opens correction modal with target-specific custom id", async () => {
@@ -199,9 +205,11 @@ describe("moderation review handlers", () => {
 
     expect(interaction.showModal).toHaveBeenCalled();
     const modal = (interaction.showModal as unknown as { mock: { calls: unknown[][] } }).mock.calls[0]?.[0] as {
-      data: { custom_id: string };
+      toJSON(): { custom_id: string; components: { component: { custom_id: string } }[] };
     };
-    expect(modal.data.custom_id).toBe("modreview_correct:41");
+    const data = modal.toJSON();
+    expect(data.custom_id).toBe("modreview_correct:41");
+    expect(data.components.map(label => label.component.custom_id)).toEqual(["expected_label", "reason"]);
   });
 
   it("validates correction label and removes active timeout when corrected to allow", async () => {
@@ -227,6 +235,6 @@ describe("moderation review handlers", () => {
     await handleModerationReviewModal(interaction);
 
     expect(reviewMock.correct).not.toHaveBeenCalled();
-    expect(interaction.reply).toHaveBeenCalled();
+    expect(interaction.replyMock).toHaveBeenCalled();
   });
 });

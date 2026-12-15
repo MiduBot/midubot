@@ -1,6 +1,8 @@
 import { describe, it, expect, beforeEach, mock } from "bun:test";
 import type { ButtonInteraction } from "discord.js";
 
+import type { WithReplyMock } from "../../../mocks/discord";
+
 const casesMock = {
   get: mock(async () => ({
     id: 7, guildId: "g1", authorId: "spammer", channelId: "c1", messageId: "m1",
@@ -33,10 +35,12 @@ import { handleFeedbackButton } from "@/features/ai-mod/handlers/feedback-button
 function makeInteraction(
   customId: string,
   opts: { manageMessages?: boolean; inModRoles?: boolean; inNotify?: boolean; offenderInTimeout?: boolean } = {},
-): ButtonInteraction {
+): WithReplyMock<ButtonInteraction> {
   const memberRoles = new Set(opts.inModRoles ? ["modrole-1"] : []);
   const offenderInTimeout = opts.offenderInTimeout ?? true;
+  const replyMock = mock(async () => {});
   return {
+    replyMock,
     customId,
     guildId: "g1",
     guild: {
@@ -58,11 +62,11 @@ function makeInteraction(
     message: { embeds: [], edit: mock(async () => {}) },
     replied: false,
     deferred: false,
-    reply: mock(async () => {}),
+    reply: replyMock,
     update: mock(async () => {}),
     deferUpdate: mock(async () => {}),
     editReply: mock(async () => {}),
-  } as unknown as ButtonInteraction;
+  } as unknown as WithReplyMock<ButtonInteraction>;
 }
 
 beforeEach(() => {
@@ -90,8 +94,8 @@ function lastEditReplyContent(ix: ButtonInteraction): string {
   return (last[0] as { content: string }).content;
 }
 
-function firstReplyContent(ix: ButtonInteraction): string {
-  const calls = (ix.reply as unknown as { mock: { calls: unknown[][] } }).mock.calls;
+function firstReplyContent(ix: WithReplyMock<ButtonInteraction>): string {
+  const calls = ix.replyMock.mock.calls;
   return (calls[0][0] as { content: string }).content;
 }
 
@@ -99,7 +103,7 @@ describe("handleFeedbackButton", () => {
   it("replies no-permission when the clicker lacks perms and is not a mod/notify target", async () => {
     const ix = makeInteraction("aimod_7_correct", {});
     await handleFeedbackButton(ix);
-    expect(ix.reply).toHaveBeenCalled();
+    expect(ix.replyMock).toHaveBeenCalled();
     expect(firstReplyContent(ix)).toContain("No tienes permiso");
     expect(casesMock.markResolved).not.toHaveBeenCalled();
   });
@@ -107,7 +111,7 @@ describe("handleFeedbackButton", () => {
   it("correct: acknowledges immediately, then editReply shows actions done", async () => {
     const ix = makeInteraction("aimod_7_correct", { manageMessages: true });
     await handleFeedbackButton(ix);
-    expect(ix.reply).toHaveBeenCalled();
+    expect(ix.replyMock).toHaveBeenCalled();
     expect(firstReplyContent(ix)).toContain("Procesando feedback");
     expect(maliciousMock.addIfAbsent).toHaveBeenCalledWith("g1", "send me a DM", true);
     expect(feedbackMock.generateTruePositivePrompt).toHaveBeenCalled();
@@ -151,7 +155,7 @@ describe("handleFeedbackButton", () => {
   it("incorrect: removes timeout, generates prompt, marks resolved, summary lists all", async () => {
     const ix = makeInteraction("aimod_7_incorrect", { manageMessages: true });
     await handleFeedbackButton(ix);
-    expect(ix.reply).toHaveBeenCalled();
+    expect(ix.replyMock).toHaveBeenCalled();
     expect(maliciousMock.addIfAbsent).toHaveBeenCalledWith("g1", "send me a DM", false);
     expect(feedbackMock.generateAntiFpPrompt).toHaveBeenCalled();
     expect(promptsMock.add).toHaveBeenCalledWith("g1", "nota de contexto");
@@ -225,7 +229,7 @@ describe("handleFeedbackButton", () => {
     await handleFeedbackButton(ix);
     expect(casesMock.markResolved).not.toHaveBeenCalled();
     expect(casesMock.markFeedbackPending).not.toHaveBeenCalled();
-    expect(ix.reply).toHaveBeenCalled();
+    expect(ix.replyMock).toHaveBeenCalled();
     expect(ix.editReply).toHaveBeenCalled();
     expect(lastEditReplyContent(ix)).toContain("ya fue resuelto");
   });
@@ -233,7 +237,7 @@ describe("handleFeedbackButton", () => {
   it("invalid customId: silently returns without replying", async () => {
     const ix = makeInteraction("aimod_nope_garbage", { manageMessages: true });
     await handleFeedbackButton(ix);
-    expect(ix.reply).not.toHaveBeenCalled();
+    expect(ix.replyMock).not.toHaveBeenCalled();
     expect(ix.editReply).not.toHaveBeenCalled();
   });
 });

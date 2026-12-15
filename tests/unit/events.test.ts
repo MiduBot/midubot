@@ -3,7 +3,7 @@ import { createMockDb } from "../mocks/db";
 import { appCache } from "@/core/cache";
 import { createMockMessage, createMockClient } from "../mocks/discord";
 
-const { db, setQueryResult, setTableResult, setMutationResult, clear } =
+const { db, setQueryResult, setTableResult, clear } =
   createMockDb();
 mock.module("@/db/connection", () => ({ db }));
 

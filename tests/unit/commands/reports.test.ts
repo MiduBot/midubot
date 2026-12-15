@@ -1,7 +1,6 @@
-import { describe, it, expect, beforeEach, mock } from "bun:test";
+import { describe, it, beforeEach, mock } from "bun:test";
 import { createMockDb } from "../../mocks/db";
 import { appCache } from "@/core/cache";
-import { createMockMessage } from "../../mocks/discord";
 
 const { db, setTableResult, clear } = createMockDb();
 mock.module("@/db/connection", () => ({ db }));

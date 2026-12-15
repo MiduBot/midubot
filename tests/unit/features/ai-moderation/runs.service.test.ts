@@ -42,7 +42,6 @@ const db = {
   delete: () => ({
     where: () => ({
       returning: () => Promise.resolve(deletedRows),
-      then: (resolve: (value: unknown) => void) => resolve(undefined),
     }),
   }),
 };

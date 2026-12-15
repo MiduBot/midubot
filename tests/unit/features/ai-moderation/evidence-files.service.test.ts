@@ -3,7 +3,7 @@ import {
   prepareEvidenceFiles,
 } from "@/features/ai-moderation/services/evidence-files.service";
 
-function image(name: string, size = 4): { url: string; name: string; contentType: string } {
+function image(name: string): { url: string; name: string; contentType: string } {
   return {
     url: `https://cdn.test/${name}`,
     name,

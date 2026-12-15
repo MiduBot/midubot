@@ -1,6 +1,8 @@
 import { describe, it, expect, beforeEach, mock } from "bun:test";
 import type { ButtonInteraction } from "discord.js";
 
+import type { WithReplyMock } from "../../../mocks/discord";
+
 const casesMock = {
   get: mock(async () => ({
     id: 7,
@@ -44,8 +46,10 @@ import { handleJobGuardFeedbackButton } from "@/features/job-guard/handlers/feed
 function makeInteraction(
   customId: string,
   opts: { manageMessages?: boolean } = {},
-): ButtonInteraction {
+): WithReplyMock<ButtonInteraction> {
+  const replyMock = mock(async () => {});
   return {
+    replyMock,
     customId,
     guildId: "g1",
     member: {
@@ -56,9 +60,9 @@ function makeInteraction(
     message: { embeds: [], edit: mock(async () => {}) },
     replied: false,
     deferred: false,
-    reply: mock(async () => {}),
+    reply: replyMock,
     editReply: mock(async () => {}),
-  } as unknown as ButtonInteraction;
+  } as unknown as WithReplyMock<ButtonInteraction>;
 }
 
 beforeEach(() => {
@@ -96,8 +100,8 @@ function lastEditReplyContent(ix: ButtonInteraction): string {
   return (last[0] as { content: string }).content;
 }
 
-function firstReplyContent(ix: ButtonInteraction): string {
-  const calls = (ix.reply as unknown as { mock: { calls: unknown[][] } }).mock.calls;
+function firstReplyContent(ix: WithReplyMock<ButtonInteraction>): string {
+  const calls = ix.replyMock.mock.calls;
   return (calls[0][0] as { content: string }).content;
 }
 
@@ -105,7 +109,7 @@ describe("handleJobGuardFeedbackButton", () => {
   it("replies no-permission when the clicker lacks ManageMessages", async () => {
     const ix = makeInteraction("jobguard_7_correct", {});
     await handleJobGuardFeedbackButton(ix);
-    expect(ix.reply).toHaveBeenCalled();
+    expect(ix.replyMock).toHaveBeenCalled();
     expect(firstReplyContent(ix)).toContain("No tienes permiso");
     expect(casesMock.markResolved).not.toHaveBeenCalled();
   });
@@ -113,7 +117,7 @@ describe("handleJobGuardFeedbackButton", () => {
   it("correct: acknowledges, generates TP prompt, saves, resolves, disables buttons", async () => {
     const ix = makeInteraction("jobguard_7_correct", { manageMessages: true });
     await handleJobGuardFeedbackButton(ix);
-    expect(ix.reply).toHaveBeenCalled();
+    expect(ix.replyMock).toHaveBeenCalled();
     expect(firstReplyContent(ix)).toContain("Procesando feedback");
     expect(feedbackMock.generateTruePositivePrompt).toHaveBeenCalledWith(
       "busco dev remoto",
@@ -194,7 +198,7 @@ describe("handleJobGuardFeedbackButton", () => {
   it("invalid customId: silently returns without replying", async () => {
     const ix = makeInteraction("jobguard_nope_garbage", { manageMessages: true });
     await handleJobGuardFeedbackButton(ix);
-    expect(ix.reply).not.toHaveBeenCalled();
+    expect(ix.replyMock).not.toHaveBeenCalled();
     expect(ix.editReply).not.toHaveBeenCalled();
   });
 });
