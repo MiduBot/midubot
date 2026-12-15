@@ -1,4 +1,12 @@
 export const es = {
+  fileFilter: {
+    notice: "Solo se permiten imágenes, GIF y vídeos. Si necesitas enviar otro archivo, pide permiso a un moderador.",
+    deleted: "Mensaje eliminado por archivo no permitido",
+    failed: "No se pudo eliminar el mensaje con un archivo no permitido",
+    viewNotice: "Ver aviso",
+    viewOriginal: "Ver mensaje original",
+    noNotice: "No se pudo enviar el aviso.",
+  },
   commands: {
     moderator_only: "Solo los administradores y moderadores pueden usar este comando.",
     allowfile_usage: "Uso: `{prefix}allowfile <@usuario | ID>`",

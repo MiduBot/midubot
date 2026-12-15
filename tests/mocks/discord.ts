@@ -205,6 +205,7 @@ export function createMockMessage(
     reply: mock(() => Promise.resolve(replyTarget as unknown as Message)),
     react: mock(() => Promise.resolve()),
     channel: {
+      isSendable: () => true,
       send: mock(() => Promise.resolve({} as unknown as Message)),
     },
   } as unknown as Message;

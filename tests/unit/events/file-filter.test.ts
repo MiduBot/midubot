@@ -35,9 +35,66 @@ async function grant(manageMessages = true, target = `<@${id}>`) {
 describe("file filter", () => {
   beforeEach(() => {
     appCache.clear();
+    setTableResult("logChannelsTable", "findFirst", null);
+    setTableResult("fileExemptionsTable", "findFirst", null);
     setTableResult("aiModModRolesTable", "findMany", []);
   });
   afterEach(() => setSystemTime());
+
+  function withLogs() {
+    const msg = upload();
+    const send = mock(async (_payload: { content: string }) => {});
+    setTableResult("logChannelsTable", "findFirst", { channelId: "logs" });
+    Object.assign(msg.guild!.channels, {
+      fetch: async () => ({ isSendable: () => true, send }),
+    });
+    return { msg, send };
+  }
+
+  it("mentions only the uploader and links the notice in the moderation log", async () => {
+    const { msg, send } = withLogs();
+    const url = "https://discord.com/channels/1/2/3";
+    const notice = mock(async () => ({ url }));
+    Object.assign(msg.channel, { send: notice });
+    await handleMessageUpdate(createMockMessage(), msg);
+    expect(notice).toHaveBeenCalledWith({
+      content: expect.stringContaining(`<@${id}> Solo se permiten imágenes, GIF y vídeos`),
+      allowedMentions: { users: [id] },
+    });
+    expect(send).toHaveBeenCalledWith({
+      content: expect.stringContaining(`[Ver aviso](${url})`),
+      allowedMentions: { parse: [] },
+    });
+    expect(send.mock.calls[0][0].content).toContain(`<#${msg.channelId}>`);
+  });
+
+  it("logs the deletion even if the channel cannot receive notices", async () => {
+    const { msg, send } = withLogs();
+    Object.assign(msg.channel, { isSendable: () => false });
+    await enforceFileFilter(msg);
+    expect(msg.delete).toHaveBeenCalledTimes(1);
+    expect(send.mock.calls[0][0].content).toContain("No se pudo enviar el aviso");
+  });
+
+  it("links the original when deletion fails", async () => {
+    const { msg, send } = withLogs();
+    const url = "https://discord.com/channels/1/2/4";
+    Object.assign(msg, { url, delete: async () => { throw new Error("Missing permission"); } });
+    await enforceFileFilter(msg);
+    expect(send.mock.calls[0][0].content).toContain("No se pudo eliminar");
+    expect(send.mock.calls[0][0].content).toContain(`[Ver mensaje original](${url})`);
+  });
+
+  it("honors stored exemptions even without cached roles, never by display name", async () => {
+    setTableResult("fileExemptionsTable", "findFirst", { userId: "559318171077574667" });
+    const msg = createMockMessage({ author: { id: "559318171077574667" }, attachments: [zip] });
+    Object.assign(msg, { member: null });
+    expect(await enforceFileFilter(msg)).toBeFalse();
+    expect(msg.delete).not.toHaveBeenCalled();
+    setTableResult("fileExemptionsTable", "findFirst", null);
+    const other = createMockMessage({ author: { globalName: "midudev" }, attachments: [zip] });
+    expect(await enforceFileFilter(other)).toBeTrue();
+  });
 
   it("deletes mixed uploads before processing commands", async () => {
     const msg = createMockMessage({ content: "m!help", attachments: [gif, zip] });

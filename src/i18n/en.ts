@@ -1,4 +1,12 @@
 export const en = {
+  fileFilter: {
+    notice: "Only images, GIFs and videos are allowed. Ask a moderator for permission to upload another file type.",
+    deleted: "Message removed for a disallowed attachment",
+    failed: "Could not remove the message with a disallowed attachment",
+    viewNotice: "View notice",
+    viewOriginal: "View original message",
+    noNotice: "Could not send the notice.",
+  },
   commands: {
     moderator_only: "Only administrators and moderators can use this command.",
     allowfile_usage: "Usage: `{prefix}allowfile <@user | ID>`",
