@@ -244,10 +244,10 @@ describe("handleChatbot", () => {
 
     const sent = JSON.stringify(chatMessagesMock.mock.calls[0][1]);
     expect(sent).toContain("qué hace una const");
-    expect(sent).toContain('id=\\\"const-question\\\"');
-    expect(sent).toContain('priority=\\\"true\\\"');
-    expect(sent).toContain('current=\\\"true\\\"');
-    expect(sent).toContain('reply_to=\\\"const-question\\\"');
+    expect(sent).toContain('id=\\"const-question\\"');
+    expect(sent).toContain('priority=\\"true\\"');
+    expect(sent).toContain('current=\\"true\\"');
+    expect(sent).toContain('reply_to=\\"const-question\\"');
   });
 
   it("uses a fetched bot reply as the priority context", async () => {
@@ -272,7 +272,7 @@ describe("handleChatbot", () => {
 
     const sent = JSON.stringify(chatMessagesMock.mock.calls[0][1]);
     expect(sent).toContain("la referencia no cambia");
-    expect(sent).toContain('reply_to_bot=\\\"true\\\"');
+    expect(sent).toContain('reply_to_bot=\\"true\\"');
     expect(chatMessagesMock).toHaveBeenCalledTimes(1);
   });
 

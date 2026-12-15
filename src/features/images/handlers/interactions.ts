@@ -1,10 +1,11 @@
 import {
+  MessageFlags,
   ButtonInteraction,
   ModalSubmitInteraction,
   ModalBuilder,
   TextInputBuilder,
   TextInputStyle,
-  ActionRowBuilder,
+  LabelBuilder,
 } from "discord.js";
 import { LanguageService } from "@/features/language";
 import { getTranslation } from "@/i18n";
@@ -19,7 +20,7 @@ export async function handleImagesButtonInteraction(
   if (!state) {
     await interaction.reply({
       content: "This list has expired. Please run the command again.",
-      ephemeral: true,
+      flags: MessageFlags.Ephemeral,
     });
     return;
   }
@@ -49,15 +50,14 @@ export async function handleImagesButtonInteraction(
 
     const input = new TextInputBuilder()
       .setCustomId("filter_name")
-      .setLabel(t.images.filter_modal_label)
       .setPlaceholder(t.images.filter_modal_placeholder)
       .setStyle(TextInputStyle.Short)
       .setRequired(false)
       .setMaxLength(100);
 
-    const actionRow =
-      new ActionRowBuilder<TextInputBuilder>().addComponents(input);
-    modal.addComponents(actionRow);
+    modal.addLabelComponents(
+      new LabelBuilder().setLabel(t.images.filter_modal_label).setTextInputComponent(input),
+    );
 
     await interaction.showModal(modal);
   } else if (interaction.customId === "images_clear") {
@@ -79,7 +79,7 @@ export async function handleImagesModalInteraction(
   if (!state) {
     await interaction.reply({
       content: "This list has expired. Please run the command again.",
-      ephemeral: true,
+      flags: MessageFlags.Ephemeral,
     });
     return;
   }

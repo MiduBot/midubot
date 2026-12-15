@@ -1,10 +1,11 @@
 import {
+  MessageFlags,
   MessageContextMenuCommandInteraction,
   UserContextMenuCommandInteraction,
   ModalBuilder,
   TextInputBuilder,
   TextInputStyle,
-  ActionRowBuilder,
+  LabelBuilder,
 } from "discord.js";
 import { ModNotesService } from "../services/mod-notes.service";
 import { LanguageService } from "@/features/language";
@@ -26,12 +27,12 @@ export async function handleNoteContextMenu(
   try {
     member = await guild.members.fetch(interaction.user.id);
   } catch {
-    await interaction.reply({ content: t.mod_actions.no_permission, ephemeral: true });
+    await interaction.reply({ content: t.mod_actions.no_permission, flags: MessageFlags.Ephemeral });
     return;
   }
 
   if (!isSuperdev(interaction.user.id) && !member.permissions.has("ManageMessages")) {
-    await interaction.reply({ content: t.mod_actions.no_permission, ephemeral: true });
+    await interaction.reply({ content: t.mod_actions.no_permission, flags: MessageFlags.Ephemeral });
     return;
   }
 
@@ -40,15 +41,16 @@ export async function handleNoteContextMenu(
   const modal = new ModalBuilder()
     .setCustomId(`${MODAL_ID_PREFIX}${targetUserId}`)
     .setTitle(t.mod_actions.note_modal_title)
-    .addComponents(
-      new ActionRowBuilder<TextInputBuilder>().addComponents(
-        new TextInputBuilder()
-          .setCustomId("note_content")
-          .setLabel(t.mod_actions.note_modal_label)
-          .setStyle(TextInputStyle.Paragraph)
-          .setMaxLength(1000)
-          .setRequired(true),
-      ),
+    .addLabelComponents(
+      new LabelBuilder()
+        .setLabel(t.mod_actions.note_modal_label)
+        .setTextInputComponent(
+          new TextInputBuilder()
+            .setCustomId("note_content")
+            .setStyle(TextInputStyle.Paragraph)
+            .setMaxLength(1000)
+            .setRequired(true),
+        ),
     );
 
   await interaction.showModal(modal);
@@ -67,12 +69,12 @@ export async function handleNoteUserContextMenu(
   try {
     member = await guild.members.fetch(interaction.user.id);
   } catch {
-    await interaction.reply({ content: t.mod_actions.no_permission, ephemeral: true });
+    await interaction.reply({ content: t.mod_actions.no_permission, flags: MessageFlags.Ephemeral });
     return;
   }
 
   if (!isSuperdev(interaction.user.id) && !member.permissions.has("ManageMessages")) {
-    await interaction.reply({ content: t.mod_actions.no_permission, ephemeral: true });
+    await interaction.reply({ content: t.mod_actions.no_permission, flags: MessageFlags.Ephemeral });
     return;
   }
 
@@ -81,15 +83,16 @@ export async function handleNoteUserContextMenu(
   const modal = new ModalBuilder()
     .setCustomId(`${MODAL_ID_PREFIX}${targetUserId}`)
     .setTitle(t.mod_actions.note_modal_title)
-    .addComponents(
-      new ActionRowBuilder<TextInputBuilder>().addComponents(
-        new TextInputBuilder()
-          .setCustomId("note_content")
-          .setLabel(t.mod_actions.note_modal_label)
-          .setStyle(TextInputStyle.Paragraph)
-          .setMaxLength(1000)
-          .setRequired(true),
-      ),
+    .addLabelComponents(
+      new LabelBuilder()
+        .setLabel(t.mod_actions.note_modal_label)
+        .setTextInputComponent(
+          new TextInputBuilder()
+            .setCustomId("note_content")
+            .setStyle(TextInputStyle.Paragraph)
+            .setMaxLength(1000)
+            .setRequired(true),
+        ),
     );
 
   await interaction.showModal(modal);
@@ -108,7 +111,7 @@ export async function handleNoteModalSubmit(
   const content = interaction.fields.getTextInputValue("note_content").trim();
 
   if (!content) {
-    await interaction.reply({ content: t.mod_actions.note_empty, ephemeral: true });
+    await interaction.reply({ content: t.mod_actions.note_empty, flags: MessageFlags.Ephemeral });
     return;
   }
 
@@ -123,6 +126,6 @@ export async function handleNoteModalSubmit(
     content: t.mod_actions.note_added
       .replace("{id}", String(note.id))
       .replace("{user}", targetUserId),
-    ephemeral: true,
+    flags: MessageFlags.Ephemeral,
   });
 }

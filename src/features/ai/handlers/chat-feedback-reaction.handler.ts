@@ -1,4 +1,4 @@
-import type { MessageReaction, User } from "discord.js";
+import type { MessageReaction, PartialMessageReaction, PartialUser, User } from "discord.js";
 import { logger } from "@/core/logger";
 import {
   ChatFeedbackService,
@@ -11,8 +11,8 @@ const reactionRatings: Record<string, ChatFeedbackRating> = {
 };
 
 export async function handleChatFeedbackReaction(
-  reaction: MessageReaction,
-  user: User,
+  reaction: MessageReaction | PartialMessageReaction,
+  user: User | PartialUser,
 ): Promise<void> {
   if (user.bot) return;
 

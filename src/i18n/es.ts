@@ -1,5 +1,25 @@
 export const es = {
+  fileFilter: {
+    logsOnly: "Usa este comando en el canal de logs configurado para el bot.",
+    usage: "Uso: `{prefix}fileexempt add|remove <@usuario | ID>` o `{prefix}fileexempt list [página]`.",
+    exemptUsers: "Usuarios exentos del filtro de archivos",
+    empty: "No hay exenciones en esta página.",
+    added: "✅ <@{id}> queda exento del filtro de archivos en este servidor.",
+    alreadyExempt: "<@{id}> ya tiene una exención.",
+    removed: "Se ha retirado la exención de archivos de <@{id}>.",
+    notExempt: "<@{id}> no tiene una exención registrada.",
+    notice: "Solo se permiten imágenes, GIF y vídeos. Si necesitas enviar otro archivo, pide permiso a un moderador.",
+    deleted: "Mensaje eliminado por archivo no permitido",
+    failed: "No se pudo eliminar el mensaje con un archivo no permitido",
+    viewNotice: "Ver aviso",
+    viewOriginal: "Ver mensaje original",
+    noNotice: "No se pudo enviar el aviso.",
+  },
   commands: {
+    moderator_only: "Solo los administradores y moderadores pueden usar este comando.",
+    allowfile_usage: "Uso: `{prefix}allowfile <@usuario | ID>`",
+    allowfile_invalid: "Indica un miembro del servidor que no sea un bot.",
+    allowfile_granted: "✅ <@{id}> puede enviar un archivo en este servidor durante los próximos 60 segundos.",
     unknown:
       "Comando desconocido. Usa `{prefix}help` para ver los comandos disponibles.",
     error: "Ocurrió un error al procesar tu comando.",
@@ -33,9 +53,8 @@ export const es = {
     btn_close: "Cerrar",
     menu_placeholder: "Elige una categoría para empezar…",
     menu_sub_placeholder_prefix: "Comandos de",
-    cat_hint: "▸ Subcomandos",
-    cat_hint_value:
-      "Selecciona un subcomando del menú para ver su descripción detallada, uso, aliases, ejemplos y notas.",
+    cat_hint: "Cómo usar un comando",
+    cat_hint_value: "Elígelo en el menú para ver la sintaxis, los permisos y los ejemplos.",
     images_add: "Agregar una imagen (a, +, create)",
     images_list: "Ver imágenes configuradas (ls, l, ver) — paginación + filtro 🔍",
     images_remove: "Eliminar una imagen (rm, del, delete, borrar)",
@@ -53,10 +72,8 @@ export const es = {
       "Cooldown de links por canal (add, remove, mode, max, window, list, status, reset)",
     not_allowed:
       "❌ Solo usuarios con **Manage Messages** pueden usar la ayuda.",
-    home_intro:
-      "MiduBot es un bot de moderación con detección de imágenes duplicadas, cooldowns de links, filtros de mensajes, reportes comunitarios y más.\n\n" +
-      "Usa el menú para explorar cada categoría. **Solo tú** puedes usar estos controles.",
-    footer_text: "Prefix: {prefix} • {user}",
+    home_intro: "Elige una categoría en el menú para ver cómo usar cada comando. **Solo tú** puedes usar estos controles.",
+    footer_text: "Prefijo: {prefix} • {user}",
   },
   images: {
     usage_add:

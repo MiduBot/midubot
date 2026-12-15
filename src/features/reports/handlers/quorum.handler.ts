@@ -3,7 +3,9 @@ import {
   type Guild,
   type Message,
   type TextChannel,
+  type VoiceChannel,
 } from "discord.js";
+import { canScanVoiceChat } from "@/core/discord/moderation-channels";
 import { removeReport } from "../services/report.service";
 import {
   safeDelete,
@@ -147,9 +149,9 @@ async function crossChannelSweep(
 
   const allChannels = await guild.channels.fetch();
   const channels = allChannels.filter(
-    (ch): ch is TextChannel =>
+    (ch): ch is TextChannel | VoiceChannel =>
       ch !== null &&
-      ch.type === ChannelType.GuildText &&
+      (ch.type === ChannelType.GuildText || canScanVoiceChat(ch)) &&
       ch.id !== originalChannelId,
   );
 

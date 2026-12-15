@@ -1,65 +1,48 @@
-<div align="center">
-<img src="/public/images/midubot_banner.png" alt="Midubot Banner" width="80%"/>
-<h3><b>🤖 Discord bot for <a href="https://midu.dev/" target="_blank">midudev</a> server</b></h3>
-</br>
-</div>
+<p align="center">
+  <img src="./public/images/midubot_banner.png" alt="Midubot" width="80%">
+</p>
 
-## 📦 Packages:
+<p align="center">
+  <a href="https://bun.sh/"><img src="https://img.shields.io/badge/Bun-000?logo=bun&logoColor=fff&style=for-the-badge" alt="Bun"></a>
+  <a href="https://www.typescriptlang.org/"><img src="https://img.shields.io/badge/TypeScript-3178C6?logo=typescript&logoColor=fff&style=for-the-badge" alt="TypeScript"></a>
+  <a href="https://discord.js.org/"><img src="https://img.shields.io/badge/discord.js-5865F2?logo=discorddotjs&logoColor=fff&style=for-the-badge" alt="discord.js"></a>
+  <a href="https://orm.drizzle.team/"><img src="https://img.shields.io/badge/Drizzle-C5F74F?logo=drizzle&logoColor=000&style=for-the-badge" alt="Drizzle"></a>
+  <a href="https://turso.tech/"><img src="https://img.shields.io/badge/Turso-4FF8D2?logo=turso&logoColor=000&style=for-the-badge" alt="Turso"></a>
+</p>
 
-- ⚡️ [Nodejs](https://nodejs.org/en/) - JavaScript runtime.
-- 🤖 [Discord.js](https://discord.js.org/) - Discord API.
-- 📘 [Typescript](https://www.typescriptlang.org/) - TypeScript language.
+Midubot moderates the [midudev](https://midu.dev/) Discord server. It filters spam and attachments, detects duplicate images, and helps moderators review reports.
 
-## 🚀 Getting Started:
+## Quick Start
 
-1. Install [pnpm](https://pnpm.js.org/):
+You'll need [Bun](https://bun.sh/) 1.4.5, a [Turso](https://turso.tech/) database, and a [Discord bot](https://discord.com/developers/applications) with **Message Content Intent** enabled.
 
-```bash
-1. Run: npm install -g pnpm
-2. Check: pnpm -v
-```
-
-2. Install dependencies:
-
-```
-pnpm install
-```
-
-3. Create .env file in the root directory:
-
-```
-DISCORD_TOKEN=
-DISCORD_PREFIX=
-
-DISCORD_ID=
-DISCORD_PUBLIC=
-
-DISCORD_INTENTS=
-```
-
-or copy [.env.example](https://github.com/MiduBot/bot/blob/develop/.env.example):
-
-```
+```sh
+bun install --frozen-lockfile
 cp .env.example .env
 ```
 
-1. To run use:
+Set `DISCORD_TOKEN`, `TURSO_CONNECTION_URL`, and `TURSO_AUTH_TOKEN` in `.env`.
 
-```
-pnpm run build:dev
-```
-
-and
-
-```
-start:dev
+```sh
+bun run db:migrate
+bun run start
 ```
 
-## 🙌 Contributing:
+Type `m!help` in Discord to see the available commands.
 
-- [Hyuuh](https://github.com/Hyuuh).
-- [pheralb](https://github.com/pheralb).
+## Development
 
-## 🔑 License:
+```sh
+bun run lint
+bun run typecheck
+bun run test
+bun run build
+```
 
-- [MIT](https://github.com/MiduBot/bot/blob/develop/LICENSE).
+## Contributing
+
+Built by [Hyuuh](https://github.com/Hyuuh) and [pheralb](https://github.com/pheralb).
+
+<a href="https://github.com/MiduBot/midubot/graphs/contributors">
+  <img src="https://contrib.rocks/image?repo=MiduBot/midubot" />
+</a>

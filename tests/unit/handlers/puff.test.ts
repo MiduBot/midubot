@@ -60,9 +60,9 @@ import { handlePuff } from "@/features/puff/handlers/puff.handler";
 import {
   createMockMessage,
   createMockTextChannel,
+  mockVoiceChatAccess,
   createMockGuild,
   createMockMember,
-  createMockUser,
 } from "../../mocks/discord";
 
 function makeExecutor(overrides: { hasManageMessages?: boolean } = {}): GuildMember {
@@ -273,6 +273,20 @@ describe("handlePuff", () => {
     }
   });
 
+  it("deletes duplicate text in voice chats without scanning locked ones", async () => {
+    const target = makeAuthoredMessage({ id: "orig", content: "duplicate spam", authorId: "a" });
+    const copy = makeAuthoredMessage({ id: "copy", content: target.content, authorId: "a" });
+    const { channels } = setupGuildWithChannels(target, [
+      { id: "voice", name: "voice", messages: [copy] },
+      { id: "locked", name: "locked", messages: [] },
+    ], { mockMemberFetch: true });
+    Object.assign(channels.get("voice"), mockVoiceChatAccess());
+    Object.assign(channels.get("locked"), mockVoiceChatAccess(false));
+    await handlePuff(target, makeExecutor());
+    expect(copy.delete).toHaveBeenCalledTimes(1);
+    expect(channels.get("locked").messages.fetch).not.toHaveBeenCalled();
+  });
+
   it("scans other channels and deletes duplicate text messages from different authors", async () => {
     const target = makeAuthoredMessage({
       id: "msg-orig",
@@ -370,7 +384,6 @@ describe("handlePuff", () => {
     ]);
 
     let fetchCount = 0;
-    const originalFetch = (guild.members as unknown as { fetch: (...a: unknown[]) => Promise<unknown> }).fetch;
     (guild.members as unknown as { fetch: (...a: unknown[]) => Promise<unknown> }).fetch = mock(async (id: string) => {
       fetchCount++;
       if (fetchCount === 1) {
@@ -434,10 +447,8 @@ describe("handlePuff", () => {
       channelId: "ch-2",
     });
 
-    let callCount = 0;
     mockFingerprintCache.getOrComputeFingerprint.mockImplementation(
-      async (_u: string, compute: () => Promise<{ dhash: string } | null>) => {
-        callCount++;
+      async (_u: string) => {
         return { dhash: "same-dhash-for-all" };
       },
     );
@@ -474,10 +485,8 @@ describe("handlePuff", () => {
       channelId: "ch-2",
     });
 
-    let callCount = 0;
     mockFingerprintCache.getOrComputeFingerprint.mockImplementation(
-      async (url: string, compute: () => Promise<{ dhash: string } | null>) => {
-        callCount++;
+      async (url: string) => {
         if (url.includes("target")) {
           return { dhash: "target-dhash" };
         }

@@ -1,4 +1,4 @@
-import { MessageContextMenuCommandInteraction } from "discord.js";
+import { MessageFlags, MessageContextMenuCommandInteraction } from "discord.js";
 import {
   addReport,
 } from "@/features/reports/services/report.service";
@@ -18,16 +18,16 @@ export async function handleReportContextMenu(
   const t = getTranslation(lang);
 
   if (target.author.id === reporterId) {
-    await interaction.reply({ content: t.report.self_report, ephemeral: true });
+    await interaction.reply({ content: t.report.self_report, flags: MessageFlags.Ephemeral });
     return;
   }
 
   if (target.author.bot) {
-    await interaction.reply({ content: t.report.bot_report, ephemeral: true });
+    await interaction.reply({ content: t.report.bot_report, flags: MessageFlags.Ephemeral });
     return;
   }
 
-  await interaction.deferReply({ ephemeral: true });
+  await interaction.deferReply({ flags: MessageFlags.Ephemeral });
 
   const result = addReport(target.id, reporterId, target);
 

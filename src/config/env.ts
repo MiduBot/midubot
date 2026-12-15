@@ -11,7 +11,7 @@ const envSchema = z.object({
   NODE_ENV: z.enum(["development", "production", "test"]).default("development"),
   LOG_LEVEL: z.enum(["error", "warn", "info", "http", "verbose", "debug", "silly"]).default("info"),
   HEALTH_PORT: z.coerce.number().int().positive().default(3000),
-  AI_API_URL: z.string().url().optional(),
+  AI_API_URL: z.url().optional(),
   AI_API_KEY: z.string().optional(),
   AI_MODEL: z.string().default("deepseek-v4-flash"),
   AI_CHAT_MODEL: z.string().min(1).optional(),

@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach, mock } from "bun:test";
+import { describe, it, beforeEach, mock } from "bun:test";
 import { createMockDb } from "../../../mocks/db";
 
 const { db, clear } = createMockDb();

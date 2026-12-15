@@ -27,7 +27,7 @@ export async function handleListImages(
     listStates.set(response.id, state);
     setTimeout(() => listStates.delete(response.id), 15 * 60 * 1000);
     await response.edit(buildListEmbed(state, t));
-  } catch (error) {
+  } catch {
     await response.edit(t.images.list_error);
   }
 }

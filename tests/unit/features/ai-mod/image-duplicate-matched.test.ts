@@ -1,5 +1,6 @@
 import { describe, it, expect, mock } from "bun:test";
 import type { Guild, Message } from "discord.js";
+import { mockVoiceChatAccess } from "../../../mocks/discord";
 
 mock.module("@/core/discord/ignored-channels", () => ({
   isIgnored: async () => false,
@@ -49,6 +50,19 @@ function makeGuild(messagesByChannel: Record<string, Message[]>): Guild {
 }
 
 describe("ImageDuplicateService.checkImage — matchedMessages", () => {
+  it("counts accessible voice chats and skips locked voice channels", async () => {
+    const candidate = makeMessage("m0", "spammer", "https://x/imgA.png", "text");
+    const guild = makeGuild({
+      voice: [makeMessage("m1", "spammer", "https://x/imgA.png", "voice")],
+      locked: [makeMessage("m2", "spammer", "https://x/imgA.png", "locked")],
+    });
+    Object.assign(guild.channels.cache.get("voice")!, mockVoiceChatAccess());
+    Object.assign(guild.channels.cache.get("locked")!, mockVoiceChatAccess(false));
+    const result = await ImageDuplicateService.checkImage(guild, candidate);
+    expect(result.matchedMessages.map(m => m.id)).toEqual(["m1"]);
+    expect(result.channelCount).toBe(2);
+  });
+
   it("includes same-author matches even when not yet flagged (<3 channels)", async () => {
     const candidate = makeMessage("m0", "spammer", "https://x/imgA.png", "c1");
     const other = makeMessage("m1", "spammer", "https://x/imgA.png", "c2");

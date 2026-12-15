@@ -11,9 +11,9 @@ export const aiModModRolesTable = sqliteTable(
       .notNull()
       .default(sql`CURRENT_TIMESTAMP`),
   },
-  (t) => ({
-    guildRoleUnq: uniqueIndex("ai_mod_mod_roles_guild_role_unq").on(t.guildId, t.roleId),
-  }),
+  (t) => [
+    uniqueIndex("ai_mod_mod_roles_guild_role_unq").on(t.guildId, t.roleId),
+  ],
 );
 
 export const aiModIgnoredChannelsTable = sqliteTable(
@@ -27,9 +27,9 @@ export const aiModIgnoredChannelsTable = sqliteTable(
       .notNull()
       .default(sql`CURRENT_TIMESTAMP`),
   },
-  (t) => ({
-    guildTargetUnq: uniqueIndex("ai_mod_ignored_channels_guild_target_unq").on(t.guildId, t.targetId),
-  }),
+  (t) => [
+    uniqueIndex("ai_mod_ignored_channels_guild_target_unq").on(t.guildId, t.targetId),
+  ],
 );
 
 export const aiModNotifyTargetsTable = sqliteTable(
@@ -43,9 +43,9 @@ export const aiModNotifyTargetsTable = sqliteTable(
       .notNull()
       .default(sql`CURRENT_TIMESTAMP`),
   },
-  (t) => ({
-    guildTargetUnq: uniqueIndex("ai_mod_notify_targets_guild_target_unq").on(t.guildId, t.targetId),
-  }),
+  (t) => [
+    uniqueIndex("ai_mod_notify_targets_guild_target_unq").on(t.guildId, t.targetId),
+  ],
 );
 
 export const aiModSelfpromoBypassChannelsTable = sqliteTable(
@@ -58,9 +58,9 @@ export const aiModSelfpromoBypassChannelsTable = sqliteTable(
       .notNull()
       .default(sql`CURRENT_TIMESTAMP`),
   },
-  (t) => ({
-    guildChannelUnq: uniqueIndex("ai_mod_selfpromo_bypass_guild_channel_unq").on(t.guildId, t.channelId),
-  }),
+  (t) => [
+    uniqueIndex("ai_mod_selfpromo_bypass_guild_channel_unq").on(t.guildId, t.channelId),
+  ],
 );
 
 export const aiModMaliciousMessagesTable = sqliteTable(
@@ -74,9 +74,9 @@ export const aiModMaliciousMessagesTable = sqliteTable(
       .notNull()
       .default(sql`CURRENT_TIMESTAMP`),
   },
-  (t) => ({
-    guildContentUnq: uniqueIndex("ai_mod_malicious_messages_guild_content_unq").on(t.guildId, t.content),
-  }),
+  (t) => [
+    uniqueIndex("ai_mod_malicious_messages_guild_content_unq").on(t.guildId, t.content),
+  ],
 );
 
 export const aiModPromptsTable = sqliteTable("ai_mod_ai_prompts", {

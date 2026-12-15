@@ -120,6 +120,13 @@
       "when": 1787571870460,
       "tag": "0016_ai_chat_allowlist",
       "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "6",
+      "when": 1797336505422,
+      "tag": "0017_file_exemptions",
+      "breakpoints": true
     }
   ]
 }

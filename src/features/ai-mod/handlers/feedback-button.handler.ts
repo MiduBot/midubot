@@ -1,4 +1,4 @@
-import { ButtonInteraction, PermissionFlagsBits } from "discord.js";
+import { MessageFlags, ButtonInteraction, PermissionFlagsBits } from "discord.js";
 import { CasesService } from "../services/cases.service";
 import { MaliciousMessagesService } from "../services/malicious-messages.service";
 import { FeedbackService } from "../services/feedback.service";
@@ -48,7 +48,7 @@ export async function handleFeedbackButton(
       notifyTargets.some((n) => n.targetType === "user" && n.targetId === interaction.user.id);
   }
   if (!allowed) {
-    await interaction.reply({ content: t.aiMod.no_permission, ephemeral: true });
+    await interaction.reply({ content: t.aiMod.no_permission, flags: MessageFlags.Ephemeral });
     return;
   }
 
@@ -58,7 +58,7 @@ export async function handleFeedbackButton(
     content: t.aiMod.feedback_processing
       .replace("{action}", actionLabel)
       .replace("{id}", String(caseId)),
-    ephemeral: true,
+    flags: MessageFlags.Ephemeral,
   });
 
   const caseRow = await CasesService.get(caseId);

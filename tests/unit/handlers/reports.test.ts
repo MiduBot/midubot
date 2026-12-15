@@ -1,7 +1,8 @@
 import { describe, it, expect, beforeEach, mock } from "bun:test";
 import { createMockDb } from "../../mocks/db";
 import { appCache } from "@/core/cache";
-import { createMockMessage } from "../../mocks/discord";
+import { Collection } from "discord.js";
+import { createMockMessage, createMockTextChannel, mockVoiceChatAccess } from "../../mocks/discord";
 
 const { db, setTableResult, clear } = createMockDb();
 
@@ -53,6 +54,20 @@ describe("handleReportQuorum", () => {
   beforeEach(() => {
     clear();
     appCache.clear();
+  });
+
+  it("removes reported duplicates in voice chats", async () => {
+    const original = createMockMessage({ content: "spam text" });
+    const copy = createMockMessage({ content: original.content, channelId: "voice" });
+    const channel = createMockTextChannel({
+      id: "voice",
+      messagesFetchResult: new Map([[copy.id, copy]]),
+    });
+    Object.assign(channel, mockVoiceChatAccess());
+    const channels = new Collection([[channel.id, channel]]);
+    Object.assign(original.guild!.channels, { fetch: async () => channels });
+    await handleReportQuorum(original, original.guild!);
+    expect(copy.delete).toHaveBeenCalledTimes(1);
   });
 
   it("processes a text report", async () => {

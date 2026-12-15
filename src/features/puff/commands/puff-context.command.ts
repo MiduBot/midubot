@@ -1,4 +1,4 @@
-import { MessageContextMenuCommandInteraction } from "discord.js";
+import { MessageFlags, MessageContextMenuCommandInteraction } from "discord.js";
 import { handlePuff, type PuffResult } from "../handlers/puff.handler";
 import { ModActionService } from "@/features/mod-actions";
 import { LanguageService } from "@/features/language";
@@ -18,16 +18,16 @@ export async function handlePuffContextMenu(
   try {
     member = await guild.members.fetch(interaction.user.id);
   } catch {
-    await interaction.reply({ content: t.puff.no_permission, ephemeral: true });
+    await interaction.reply({ content: t.puff.no_permission, flags: MessageFlags.Ephemeral });
     return;
   }
 
   if (!isSuperdev(interaction.user.id) && !member.permissions.has("ManageMessages")) {
-    await interaction.reply({ content: t.puff.no_permission, ephemeral: true });
+    await interaction.reply({ content: t.puff.no_permission, flags: MessageFlags.Ephemeral });
     return;
   }
 
-  await interaction.deferReply({ ephemeral: true });
+  await interaction.deferReply({ flags: MessageFlags.Ephemeral });
 
   const result: PuffResult = await handlePuff(interaction.targetMessage, member);
 

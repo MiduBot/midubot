@@ -156,7 +156,7 @@ describe("handlePuffContextMenu", () => {
     expect(i.deferReply).toHaveBeenCalled();
     expect(i.editReply).toHaveBeenCalled();
     const editReply = (i.editReply as unknown as { mock: { calls: unknown[][] } }).mock;
-    const content = (editReply.calls[0]?.[0] as { content: string }).content;
+    const content = (editReply.calls[0][0] as { content: string }).content;
     expect(content).toContain("El mensaje no contiene");
   });
 
@@ -166,7 +166,7 @@ describe("handlePuffContextMenu", () => {
     expect(i.deferReply).toHaveBeenCalled();
     expect(i.editReply).toHaveBeenCalled();
     const editReply = (i.editReply as unknown as { mock: { calls: unknown[][] } }).mock;
-    const content = (editReply.calls[0]?.[0] as { content: string }).content;
+    const content = (editReply.calls[0][0] as { content: string }).content;
     expect(content).toContain("Puff aplicado");
     expect(content).toContain("autores con timeout");
     expect(mockImageService.addImage).not.toHaveBeenCalled();
@@ -179,7 +179,7 @@ describe("handlePuffContextMenu", () => {
     expect(i.editReply).toHaveBeenCalled();
     expect(mockImageService.addImage).toHaveBeenCalled();
     const editReply = (i.editReply as unknown as { mock: { calls: unknown[][] } }).mock;
-    const content = (editReply.calls[0]?.[0] as { content: string }).content;
+    const content = (editReply.calls[0][0] as { content: string }).content;
     expect(content).toContain("imagen(es) agregadas");
   });
 });

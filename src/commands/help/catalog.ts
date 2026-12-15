@@ -270,8 +270,28 @@ const es: CategoryHelp[] = [
     color: 0xed4245,
     shortDescription: "Filtros automáticos de moderación",
     longDescription:
-      "Filtros que se aplican a los mensajes nuevos en el servidor: líneas excesivas, límites de envío de enlaces por canal y bloqueo de enlaces para miembros recientes.",
+      "Filtros de archivos adjuntos, líneas excesivas y enlaces por canal o antigüedad del miembro.",
     subcommands: [
+      {
+        id: "fileexempt",
+        name: "fileexempt",
+        emoji: "📂",
+        usage: "{prefix}fileexempt add|remove <@usuario | ID> · {prefix}fileexempt list [página]",
+        summary: "Gestiona exenciones permanentes del filtro de archivos.",
+        detail: "La exención se aplica en todo el servidor hasta que se retire. Para un solo archivo usa allowfile.",
+        examples: ["{prefix}fileexempt add @usuario", "{prefix}fileexempt list", "{prefix}fileexempt remove @usuario"],
+        permissions: "Administradores y moderadores, solo en el canal de logs del bot.",
+      },
+      {
+        id: "allowfile",
+        name: "allowfile",
+        emoji: "📎",
+        usage: "{prefix}allowfile <@usuario | ID>",
+        summary: "Permite a un miembro subir un archivo durante 60 segundos.",
+        detail: "Las imágenes, los GIF y los vídeos se admiten sin consumir el permiso. Si un mensaje nuevo o editado añade otro tipo de archivo sin autorización, se elimina entero. El permiso vale para un solo archivo en cualquier canal del servidor.",
+        examples: ["{prefix}allowfile @usuario"],
+        permissions: "Administradores y moderadores, exentos del filtro.",
+      },
       {
         id: "linefilter",
         name: "linefilter",
@@ -854,8 +874,28 @@ const en: CategoryHelp[] = [
     color: 0xed4245,
     shortDescription: "Automatic moderation filters",
     longDescription:
-      "Filters applied to new messages: excessive lines, per-channel link limits and blocking links from new members.",
+      "Filters for attachments, excessive lines and links by channel or member age.",
     subcommands: [
+      {
+        id: "fileexempt",
+        name: "fileexempt",
+        emoji: "📂",
+        usage: "{prefix}fileexempt add|remove <@user | ID> · {prefix}fileexempt list [page]",
+        summary: "Manage permanent file filter exemptions.",
+        detail: "Exemptions apply throughout the server until removed. Use allowfile for a single upload.",
+        examples: ["{prefix}fileexempt add @user", "{prefix}fileexempt list", "{prefix}fileexempt remove @user"],
+        permissions: "Administrators and moderators in the bot’s log channel only.",
+      },
+      {
+        id: "allowfile",
+        name: "allowfile",
+        emoji: "📎",
+        usage: "{prefix}allowfile <@user | ID>",
+        summary: "Allow a member to upload one file within 60 seconds.",
+        detail: "Images, GIFs and videos are allowed without consuming the grant. Adding another file type without permission to a new or edited message removes the entire message. The grant covers one file in any channel of this server.",
+        examples: ["{prefix}allowfile @user"],
+        permissions: "Administrators and moderators, who are exempt from the filter.",
+      },
       {
         id: "linefilter",
         name: "linefilter",

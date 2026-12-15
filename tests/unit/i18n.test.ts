@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach, mock } from "bun:test";
+import { describe, it, expect } from "bun:test";
 import { getTranslation, type Language, type Translations } from "@/i18n";
 import { en } from "@/i18n/en";
 import { es } from "@/i18n/es";

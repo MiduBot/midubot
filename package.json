@@ -1,6 +1,6 @@
 {
   "name": "midubot",
-  "version": "3.11.1",
+  "version": "3.12.0",
   "description": "Professional Discord moderation and administration bot",
   "private": true,
   "main": "src/index.ts",
@@ -15,33 +15,39 @@
     "db:push": "drizzle-kit push",
     "db:studio": "drizzle-kit studio",
     "ai:eval": "bun scripts/ai-chat-eval.ts",
-    "test": "bun test --isolate"
+    "test": "bun test --isolate",
+    "lint": "oxlint && bun run lint:deprecated",
+    "typecheck": "tsc --noEmit",
+    "lint:deprecated": "oxlint --type-aware -A all -D typescript/no-deprecated"
   },
   "devDependencies": {
-    "@types/bun": "^1.4.0",
+    "@types/bun": "^1.4.5",
     "@types/node": "^25.9.1",
-    "@types/pg": "^8.20.0",
-    "dotenv": "^17.4.1",
-    "drizzle-kit": "^0.31.10",
-    "tsdown": "^0.22.2"
-  },
-  "dependencies": {
-    "@ai-sdk/openai-compatible": "3.0.11",
-    "@libsql/client": "^0.17.3",
-    "ai": "7.0.30",
-    "chalk": "^5.6.2",
-    "discord.js": "^14.26.4",
-    "drizzle-orm": "^0.45.2",
-    "node-fetch": "^3.3.2",
-    "sharp": "^0.34.5",
-    "winston": "^3.19.0",
-    "zod": "^4.4.3"
-  },
-  "peerDependencies": {
+    "@types/pg": "^8.23.1",
+    "dotenv": "^18.0.10",
+    "drizzle-kit": "^0.31.11",
+    "oxlint": "^1.98.0",
+    "oxlint-tsgolint": "^7.0.2009",
+    "tsdown": "^0.23.10",
     "typescript": "^6.0.3"
   },
-  "engines": {
-    "bun": "1.4.0"
+  "dependencies": {
+    "@ai-sdk/openai-compatible": "3.0.105",
+    "@libsql/client": "^0.18.0",
+    "ai": "7.1.5",
+    "chalk": "^6.0.1",
+    "discord.js": "^14.28.1",
+    "drizzle-orm": "^0.45.4",
+    "sharp": "^0.35.6",
+    "winston": "^3.19.0",
+    "zod": "^4.6.7"
   },
-  "packageManager": "bun@1.4.0"
+  "engines": {
+    "bun": "1.4.5"
+  },
+  "packageManager": "bun@1.4.5",
+  "overrides": {
+    "esbuild": "^0.28.2",
+    "@discordjs/rest": "^2.6.3"
+  }
 }

@@ -1,5 +1,6 @@
 export * from "./guild";
 export * from "./images";
+export * from "./file-exemptions";
 export * from "./whitelist";
 export * from "./unique-channel";
 export * from "./log-channel";

@@ -1,4 +1,5 @@
 import type { Message } from "discord.js";
+import { canManageFiles, handleAllowFileCommand, handleFileExemptCommand } from "@/features/file-filter";
 import { handleImagesCommand } from "@/features/images";
 import { handleLogCommand } from "@/features/log-channel";
 import { handleWhitelistCommand } from "@/features/whitelist";
@@ -22,10 +23,23 @@ import {
 export interface Command {
   name: string;
   aliases: string[];
+  canExecute?: (message: Message) => Promise<boolean>;
   execute: (message: Message, args: string[], prefix: string) => Promise<void>;
 }
 
 const commands: Command[] = [
+  {
+    name: "fileexempt",
+    aliases: [],
+    canExecute: canManageFiles,
+    execute: handleFileExemptCommand,
+  },
+  {
+    name: "allowfile",
+    aliases: [],
+    canExecute: canManageFiles,
+    execute: handleAllowFileCommand,
+  },
   {
     name: "images",
     aliases: ["img", "i", "image"],
