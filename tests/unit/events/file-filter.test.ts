@@ -57,8 +57,7 @@ describe("file filter", () => {
     setSystemTime();
   });
 
-  function withLogs() {
-    const msg = upload();
+  function withLogs(msg = upload()) {
     const send = mock(async (_payload: { content: string }) => {});
     setTableResult("logChannelsTable", "findFirst", { channelId: "logs" });
     Object.assign(msg.guild!.channels, {
@@ -66,6 +65,39 @@ describe("file filter", () => {
     });
     return { msg, send };
   }
+
+  it("logs an exempt upload once with a link and no public warning or ping", async () => {
+    setTableResult("fileExemptionsTable", "findFirst", { userId: id });
+    const { msg, send } = withLogs(createMockMessage({
+      attachments: [zip, { ...zip, url: "another.zip" }],
+    }));
+    const url = "https://discord.com/channels/1/2/3";
+    Object.assign(msg, { url });
+    const publicSend = mock(async () => {});
+    Object.assign(msg.channel, { send: publicSend });
+    await handleMessageUpdate(createMockMessage(), msg);
+    expect(msg.delete).not.toHaveBeenCalled();
+    expect(publicSend).not.toHaveBeenCalled();
+    expect(send).toHaveBeenCalledTimes(1);
+    expect(send).toHaveBeenCalledWith({
+      content: `📎 **Archivo enviado por un usuario exento** · <@${id}> · <#${msg.channelId}>\n[Ver mensaje original](${url})` +
+        "\n\nPara retirar la exención de archivos:\n```\n" +
+        `m!fileexempt remove <@${id}>` + "\n```",
+      allowedMentions: { parse: [] },
+    });
+    await enforceFileFilter(msg, msg);
+    expect(send).toHaveBeenCalledTimes(1);
+  });
+
+  it("logs moderator uploads but skips normally allowed media", async () => {
+    const { msg, send } = withLogs(createMockMessage({ manageMessages: true, attachments: [zip] }));
+    expect(await enforceFileFilter(msg)).toBeFalse();
+    expect(send).toHaveBeenCalledTimes(1);
+    expect(send.mock.calls[0][0].content).not.toContain("fileexempt remove");
+    const media = withLogs(createMockMessage({ manageMessages: true, attachments: [gif, video] }));
+    expect(await enforceFileFilter(media.msg)).toBeFalse();
+    expect(media.send).not.toHaveBeenCalled();
+  });
 
   it("logs expiry once after the renewed minute without requiring an upload", async () => {
     vi.useFakeTimers();

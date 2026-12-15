@@ -66,15 +66,19 @@ export async function handleAllowFileCommand(
   await message.reply(t.allowfile_granted.replace("{id}", id));
 }
 
-async function notifyBlockedUpload(message: Message, deleted: boolean): Promise<void> {
+async function notifyUpload(
+  message: Message,
+  outcome: "deleted" | "failed" | "storedExemption" | "moderator",
+): Promise<void> {
   if (!message.guild) return;
   const guildId = message.guild.id;
   const t = getTranslation(await LanguageService.getLanguage(guildId)).fileFilter;
   const userId = message.author.id;
+  const blocked = outcome === "deleted" || outcome === "failed";
   let noticeUrl: string | undefined;
 
   try {
-    if (message.channel.isSendable()) {
+    if (blocked && message.channel.isSendable()) {
       const notice = await message.channel.send({
         content: `<@${userId}> ${t.notice}`,
         allowedMentions: { users: [userId] },
@@ -91,16 +95,25 @@ async function notifyBlockedUpload(message: Message, deleted: boolean): Promise<
     const channel = await message.guild.channels.fetch(logId);
     if (!channel?.isSendable()) return;
 
-    const status = deleted ? t.deleted : t.failed;
-    const notice = noticeUrl ? `[${t.viewNotice}](${noticeUrl})` : t.noNotice;
-    const original = deleted ? "" : ` · [${t.viewOriginal}](${message.url})`;
-    const command = codeBlock(`${env.DISCORD_PREFIX}allowfile <@${userId}>`);
+    const status = blocked ? t[outcome] : t.exemptUpload;
+    const header = `📎 **${status}** · <@${userId}> · <#${message.channelId}>`;
+    const original = `[${t.viewOriginal}](${message.url})`;
+    let content = `${header}\n${original}`;
+    if (outcome === "storedExemption") {
+      const command = codeBlock(`${env.DISCORD_PREFIX}fileexempt remove <@${userId}>`);
+      content += `\n\n${t.removeExemptionHint}\n${command}`;
+    } else if (blocked) {
+      const notice = noticeUrl ? `[${t.viewNotice}](${noticeUrl})` : t.noNotice;
+      const links = outcome === "failed" ? `${notice} · ${original}` : notice;
+      const command = codeBlock(`${env.DISCORD_PREFIX}allowfile <@${userId}>`);
+      content = `${header}\n${links}\n\n${t.grantHint}\n${command}`;
+    }
     await channel.send({
-      content: `📎 **${status}** · <@${userId}> · <#${message.channelId}>\n${notice}${original}\n\n${t.grantHint}\n${command}`,
+      content,
       allowedMentions: { parse: [] },
     });
   } catch (error) {
-    logger.error(`Failed to log blocked upload for ${message.id}`, error);
+    logger.error(`Failed to log upload for ${message.id}`, error);
   }
 }
 
@@ -117,18 +130,20 @@ export async function enforceFileFilter(
   }
   if (!blocked) return false;
 
-  if (blocked === 1 && await endUploadGrant(message.guild, message.author.id, "used")) {
+  const storedExemption = await isFileExempt(message.guild.id, message.author.id).catch((error) => {
+    logger.error("Failed to check permanent file exemptions", error);
+    return false;
+  });
+  const exempt = storedExemption || await canManageFiles(message).catch((error) => {
+    logger.error("Failed to check file moderation permissions", error);
+    return false;
+  });
+  if (exempt) {
+    await notifyUpload(message, storedExemption ? "storedExemption" : "moderator");
     return false;
   }
-  try {
-    if (await isFileExempt(message.guild.id, message.author.id)) return false;
-  } catch (error) {
-    logger.error("Failed to check permanent file exemptions", error);
-  }
-  try {
-    if (await canManageFiles(message)) return false;
-  } catch (error) {
-    logger.error("Failed to check file moderation permissions", error);
+  if (blocked === 1 && await endUploadGrant(message.guild, message.author.id, "used")) {
+    return false;
   }
   let deleted = false;
   try {
@@ -137,6 +152,6 @@ export async function enforceFileFilter(
   } catch (error) {
     logger.error(`Failed to remove blocked upload in message ${message.id}`, error);
   }
-  await notifyBlockedUpload(message, deleted);
+  await notifyUpload(message, deleted ? "deleted" : "failed");
   return true;
 }
