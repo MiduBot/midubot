@@ -1,4 +1,5 @@
 import {
+  MessageFlags,
   type ButtonInteraction,
   type StringSelectMenuInteraction,
 } from "discord.js";
@@ -18,7 +19,7 @@ async function replyForbidden(
 ): Promise<void> {
   const opts = {
     content: "❌ Solo quien abrió la ayuda puede usar estos controles.",
-    ephemeral: true,
+    flags: MessageFlags.Ephemeral as const,
   };
   if (interaction.replied || interaction.deferred) {
     await interaction.followUp(opts).catch(() => {});
