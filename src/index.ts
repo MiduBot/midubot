@@ -14,6 +14,7 @@ import {
 } from "@/core/instance-lock";
 import { handleClientReady } from "@/events/client-ready";
 import { handleMessageCreate } from "@/events/message-create";
+import { handleMessageUpdate } from "@/events/message-update";
 import { handleInteractionCreate } from "@/events/interaction-create";
 import { handleMessageDelete } from "@/events/message-delete";
 import { handleChatFeedbackReaction } from "@/features/ai";
@@ -51,6 +52,11 @@ client.once("clientReady", () => {
 });
 
 client.on("messageCreate", (message) => void handleMessageCreate(message, client));
+client.on("messageUpdate", (previous, current) => {
+  void handleMessageUpdate(previous, current).catch((error) =>
+    logger.error(`Failed to check edited message ${current.id}`, error),
+  );
+});
 
 client.on("interactionCreate", (interaction) =>
   void handleInteractionCreate(interaction),
