@@ -18,6 +18,7 @@ function loadPackageInfo(): PackageJson {
 }
 
 const pkg = loadPackageInfo();
+export const botVersion = pkg.version;
 
 export async function handleVersionCommand(message: Message): Promise<void> {
   const embed = {

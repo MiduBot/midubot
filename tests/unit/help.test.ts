@@ -160,6 +160,19 @@ describe("help view builders", () => {
   const userId = "u-1";
 
   for (const lang of ["es", "en"] as const) {
+    it(`shows the package version and both removal commands (${lang})`, async () => {
+      const { version } = await Bun.file("package.json").json();
+      const [home] = buildHelpView({ kind: "home" }, lang, "m!", userId).embeds;
+      const title = lang === "es" ? "Centro de Ayuda" : "Help Center";
+      expect(home.data.title).toBe(`📖 MiduBot (${version}) — ${title}`);
+      for (const name of ["fileexempt", "allowfile"]) {
+        expect(home.data.fields?.some(field => field.value.includes(`m!${name} remove`))).toBeTrue();
+        const view = resolveViewFromSelect(`sub:moderation:${name}-remove`)!;
+        const [detail] = buildHelpView(view, lang, "m!", userId).embeds;
+        expect(detail.data.fields?.[0].value).toContain(`m!${name} remove`);
+      }
+    });
+
     it(`separates categories and lists each command once (${lang})`, () => {
       const catalog = getCatalog(lang);
       const [home] = buildHelpView({ kind: "home" }, lang, "!", userId).embeds;

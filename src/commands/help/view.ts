@@ -16,6 +16,7 @@ import {
   type SubcommandHelp,
 } from "./catalog";
 import { getTranslation, type Language, type Translations } from "@/i18n";
+import { botVersion } from "@/features/system";
 
 export type HelpView =
   | { kind: "home" }
@@ -148,7 +149,7 @@ function buildHomeEmbed(
   const total = catalog.reduce((acc, c) => acc + c.subcommands.length, 0);
   const embed = new EmbedBuilder()
     .setColor(0x2b2d31)
-    .setTitle(t.help.title)
+    .setTitle(t.help.title.replace("{version}", botVersion))
     .setDescription(t.help.home_intro)
     .setTimestamp(new Date());
 

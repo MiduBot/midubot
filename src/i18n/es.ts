@@ -43,7 +43,7 @@ export const es = {
     log_error: "❌ Error al configurar canal de logs: {msg}",
   },
   help: {
-    title: "📖 MiduBot — Centro de Ayuda",
+    title: "📖 MiduBot ({version}) — Centro de Ayuda",
     commands_title: "📸 Comandos",
     sections_title: "📚 Categorías",
     commands_count: "comandos",
