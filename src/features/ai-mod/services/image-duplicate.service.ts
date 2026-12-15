@@ -1,8 +1,7 @@
 import type { Guild, Message } from "discord.js";
-import { ChannelType } from "discord.js";
 import { extractPuffContent } from "@/features/puff";
 import { ImageHashService } from "@/features/images";
-import { isIgnored } from "@/core/discord/ignored-channels";
+import { collectModerationChannels } from "@/core/discord/moderation-channels";
 import { extractImageUrls } from "@/core/discord/moderation";
 import { logger } from "@/core/logger";
 
@@ -21,27 +20,6 @@ async function candidateImageUrls(message: Message): Promise<string[]> {
   const content = extractPuffContent(message);
   if (!content || content.kind !== "image" || !content.imageUrls) return [];
   return content.imageUrls;
-}
-
-async function collectTextChannels(guild: Guild): Promise<Message["channel"][]> {
-  const channels: Message["channel"][] = [];
-  try {
-    const fetched = await guild.channels.fetch();
-    for (const [, channel] of fetched) {
-      if (
-        channel &&
-        (channel.type === ChannelType.GuildText ||
-          channel.type === ChannelType.GuildAnnouncement) &&
-        channel.viewable &&
-        !(await isIgnored(guild.id, { id: channel.id, parentId: channel.parentId ?? null }))
-      ) {
-        channels.push(channel as unknown as Message["channel"]);
-      }
-    }
-  } catch (e) {
-    logger.warn(`image-duplicate: failed to list channels: ${e}`);
-  }
-  return channels;
 }
 
 export class ImageDuplicateService {
@@ -77,11 +55,11 @@ export class ImageDuplicateService {
     const matched: Message[] = [];
     const channelIds = new Set<string>([candidate.channelId]);
 
-    const channels = await collectTextChannels(guild);
+    const channels = await collectModerationChannels(guild);
     for (const channel of channels) {
       if (matched.length >= MAX_MATCHES) break;
       try {
-        const fetched = await (channel as { messages: { fetch: (o: unknown) => Promise<Map<string, Message>> } }).messages.fetch({
+        const fetched = await channel.messages.fetch({
           limit: SCAN_MESSAGES_PER_CHANNEL,
         });
         for (const [, msg] of fetched) {

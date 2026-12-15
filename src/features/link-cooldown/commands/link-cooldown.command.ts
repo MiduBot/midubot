@@ -92,7 +92,7 @@ function requireChannel(
     return null;
   }
   const channel = message.guild?.channels.cache.get(id);
-  if (!channel || channel.type !== ChannelType.GuildText) {
+  if (channel?.type !== ChannelType.GuildText && channel?.type !== ChannelType.GuildVoice) {
     message.reply(t.linkcooldown.channel_not_found).catch(() => {});
     return null;
   }

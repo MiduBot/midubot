@@ -1,9 +1,6 @@
 import {
-  ChannelType,
-  type Guild,
   type GuildMember,
   type Message,
-  type TextChannel,
 } from "discord.js";
 import {
   ImageService,
@@ -16,7 +13,7 @@ import {
   safeDelete,
   safeTimeout,
 } from "@/core/discord/moderation";
-import { isIgnored } from "@/core/discord/ignored-channels";
+import { collectModerationChannels, type ModerationChannel } from "@/core/discord/moderation-channels";
 import { logger } from "@/core/logger";
 
 const ONE_DAY_MS = 24 * 60 * 60 * 1000;
@@ -107,27 +104,6 @@ async function sleep(ms: number): Promise<void> {
   await new Promise((resolve) => setTimeout(resolve, ms));
 }
 
-async function collectTextChannels(guild: Guild): Promise<TextChannel[]> {
-  const channels: TextChannel[] = [];
-  try {
-    const fetched = await guild.channels.fetch();
-    for (const [, channel] of fetched) {
-      if (
-        channel &&
-        (channel.type === ChannelType.GuildText ||
-          channel.type === ChannelType.GuildAnnouncement) &&
-        channel.viewable &&
-        !(await isIgnored(guild.id, { id: channel.id, parentId: channel.parentId ?? null }))
-      ) {
-        channels.push(channel as TextChannel);
-      }
-    }
-  } catch (e) {
-    logger.warn(`Puff: failed to list channels: ${e}`);
-  }
-  return channels;
-}
-
 async function isDuplicate(
   message: Message,
   content: PuffContent,
@@ -162,7 +138,7 @@ async function isDuplicate(
 }
 
 async function scanChannelForDuplicates(
-  channel: TextChannel,
+  channel: ModerationChannel,
   content: PuffContent,
   targetDhashes: Set<string>,
   excludeMessageId: string,
@@ -223,7 +199,7 @@ export async function handlePuff(
   const offenders = new Map<string, Message>();
   offenders.set(target.author.id, target);
 
-  const channels = await collectTextChannels(guild);
+  const channels = await collectModerationChannels(guild);
   let scannedChannels = 0;
 
   for (let i = 0; i < channels.length; i++) {
