@@ -2,7 +2,11 @@ import {
   ActionRowBuilder,
   ButtonBuilder,
   ButtonStyle,
-  EmbedBuilder,
+  ContainerBuilder,
+  MessageFlags,
+  SeparatorBuilder,
+  SeparatorSpacingSize,
+  TextDisplayBuilder,
   StringSelectMenuBuilder,
   StringSelectMenuOptionBuilder,
 } from "discord.js";
@@ -127,9 +131,9 @@ function renderFooter(
   prefix: string,
   userId: string,
   extra?: string,
-): { text: string } {
+): string {
   const base = replacePrefix(t.help.footer_text, prefix).replace("{user}", `<@${userId}>`);
-  return { text: extra ? `${base} • ${extra}` : base };
+  return `-# ${base}${extra ? ` • ${extra}` : ""} • <t:${Math.floor(Date.now() / 1000)}:t>`;
 }
 
 function commandDisplay(sub: SubcommandHelp, prefix: string): string {
@@ -139,145 +143,66 @@ function commandDisplay(sub: SubcommandHelp, prefix: string): string {
   return `*${sub.name}*`;
 }
 
-function buildHomeEmbed(
-  t: Translations,
-  prefix: string,
-  userId: string,
-  lang: Language,
-): EmbedBuilder {
+function buildPanel(color: number, header: string, sections: string[], footer: string): ContainerBuilder {
+  const panel = new ContainerBuilder().setAccentColor(color)
+    .addTextDisplayComponents(new TextDisplayBuilder().setContent(header));
+  for (const section of sections) {
+    panel.addSeparatorComponents(
+      new SeparatorBuilder().setDivider(true).setSpacing(SeparatorSpacingSize.Small),
+    ).addTextDisplayComponents(new TextDisplayBuilder().setContent(section));
+  }
+  return panel.addTextDisplayComponents(new TextDisplayBuilder().setContent(footer));
+}
+
+function buildHome(t: Translations, prefix: string, userId: string, lang: Language) {
   const catalog = getCatalog(lang);
   const total = catalog.reduce((acc, c) => acc + c.subcommands.length, 0);
-  const embed = new EmbedBuilder()
-    .setColor(0x2b2d31)
-    .setTitle(t.help.title.replace("{version}", botVersion))
-    .setDescription(t.help.home_intro)
-    .setTimestamp(new Date());
-
-  for (const [index, cat] of catalog.entries()) {
-    // Discord trims trailing blank lines, so keep the spacer inside the field.
-    const spacer = index < catalog.length - 1 ? "\n\u200b" : "";
-    embed.addFields({
-      name: `${cat.emoji} ${cat.name}`,
-      value: cat.subcommands
-        .map((sub) => `• ${commandDisplay(sub, prefix)} — ${sub.summary}`)
-        .join("\n") + spacer,
-      inline: false,
-    });
-  }
-
-  embed.setFooter(
-    renderFooter(
-      t,
-      prefix,
-      userId,
-      `${catalog.length} ${t.help.stats_categories} • ${total} ${t.help.stats_commands}`,
-    ),
+  const sections = catalog.map((cat) => [
+    `### ${cat.emoji} ${cat.name}`,
+    ...cat.subcommands.map((sub) => `• ${commandDisplay(sub, prefix)} — ${sub.summary}`),
+  ].join("\n"));
+  return buildPanel(
+    0x2b2d31,
+    `## ${t.help.title.replace("{version}", botVersion)}\n${t.help.home_intro}`,
+    sections,
+    renderFooter(t, prefix, userId, `${catalog.length} ${t.help.stats_categories} • ${total} ${t.help.stats_commands}`),
   );
-  return embed;
 }
 
-function buildCategoryEmbed(
-  t: Translations,
-  prefix: string,
-  userId: string,
-  cat: CategoryHelp,
-): EmbedBuilder {
-  const embed = new EmbedBuilder()
-    .setColor(cat.color)
-    .setTitle(`${cat.emoji} ${cat.name}`)
-    .setDescription(cat.longDescription)
-    .setTimestamp(new Date());
-
-  for (const sub of cat.subcommands) {
-    embed.addFields({
-      name: `${sub.emoji} ${commandDisplay(sub, prefix)}`,
-      value: sub.summary,
-      inline: false,
-    });
-  }
-
-  if (cat.subcommands.length > 0) {
-    embed.addFields({
-      name: t.help.cat_hint,
-      value: t.help.cat_hint_value,
-      inline: false,
-    });
-  }
-
-  embed.setFooter(
+function buildCategory(t: Translations, prefix: string, userId: string, cat: CategoryHelp) {
+  const sections = cat.subcommands.map((sub) =>
+    `### ${sub.emoji} ${commandDisplay(sub, prefix)}\n${sub.summary}`);
+  if (sections.length) sections.push(`**${t.help.cat_hint}**\n${t.help.cat_hint_value}`);
+  return buildPanel(
+    cat.color,
+    `## ${cat.emoji} ${cat.name}\n${cat.longDescription}`,
+    sections,
     renderFooter(t, prefix, userId, `${cat.subcommands.length} ${t.help.commands_count}`),
   );
-  return embed;
 }
 
-function buildSubcommandEmbed(
+function buildSubcommand(
   t: Translations,
   prefix: string,
   userId: string,
   cat: CategoryHelp,
   sub: SubcommandHelp,
-): EmbedBuilder {
-  const embed = new EmbedBuilder()
-    .setColor(cat.color)
-    .setTitle(`${cat.emoji} ${cat.name}  ›  ${sub.emoji} ${sub.name}`)
-    .setDescription(replacePrefix(sub.detail, prefix))
-    .setTimestamp(new Date());
-
-  embed.addFields({
-    name: `📋 ${t.help.field_usage}`,
-    value: `\`\`\`\n${replacePrefix(sub.usage, prefix)}\n\`\`\``,
-    inline: false,
-  });
-
-  if (sub.aliases && sub.aliases.length > 0) {
-    embed.addFields({
-      name: `🔗 ${t.help.field_aliases}`,
-      value: sub.aliases.map((a) => `\`${a}\``).join("  "),
-      inline: false,
-    });
-  }
-
-  if (sub.examples.length > 0) {
-    embed.addFields({
-      name: `📂 ${t.help.field_examples}`,
-      value: sub.examples
-        .map((e) => `\`\`\`\n${replacePrefix(e, prefix)}\n\`\`\``)
-        .join(""),
-      inline: false,
-    });
-  }
-
-  embed.addFields({
-    name: `🔐 ${t.help.field_permissions}`,
-    value: sub.permissions,
-    inline: false,
-  });
-
-  if (sub.notes) {
-    embed.addFields({
-      name: `💡 ${t.help.field_notes}`,
-      value: sub.notes,
-      inline: false,
-    });
-  }
-
-  if (sub.related && sub.related.length > 0) {
-    embed.addFields({
-      name: `📎 ${t.help.field_related}`,
-      value: sub.related.map((r) => `\`${replacePrefix(r, prefix)}\``).join("  "),
-      inline: false,
-    });
-  }
-
-  embed.setFooter(
-    renderFooter(
-      t,
-      prefix,
-      userId,
-      `${cat.emoji} ${cat.name} › ${sub.emoji} ${sub.name}`,
-    ),
+) {
+  const title = `${cat.emoji} ${cat.name} › ${sub.emoji} ${sub.name}`;
+  const code = (value: string) => `\`\`\`\n${replacePrefix(value, prefix)}\n\`\`\``;
+  const inline = (value: string) => `\`${replacePrefix(value, prefix)}\``;
+  const sections = [`### 📋 ${t.help.field_usage}\n${code(sub.usage)}`];
+  if (sub.aliases?.length) sections.push(`### 🔗 ${t.help.field_aliases}\n${sub.aliases.map(inline).join("  ")}`);
+  if (sub.examples.length) sections.push(`### 📂 ${t.help.field_examples}\n${sub.examples.map(code).join("\n")}`);
+  sections.push(`### 🔐 ${t.help.field_permissions}\n${sub.permissions}`);
+  if (sub.notes) sections.push(`### 💡 ${t.help.field_notes}\n${sub.notes}`);
+  if (sub.related?.length) sections.push(`### 📎 ${t.help.field_related}\n${sub.related.map(inline).join("  ")}`);
+  return buildPanel(
+    cat.color,
+    `## ${title}\n${replacePrefix(sub.detail, prefix)}`,
+    sections,
+    renderFooter(t, prefix, userId, title),
   );
-  return embed;
 }
 
 function buildCategorySelect(
@@ -377,68 +302,46 @@ function buildButtonRow(
 }
 
 export interface HelpViewResult {
-  embeds: EmbedBuilder[];
-  components: ActionRowBuilder<
-    ButtonBuilder | StringSelectMenuBuilder
-  >[];
+  flags: MessageFlags.IsComponentsV2;
+  allowedMentions: { parse: []; repliedUser: false };
+  components: [
+    ContainerBuilder,
+    ActionRowBuilder<StringSelectMenuBuilder>,
+    ActionRowBuilder<ButtonBuilder>,
+  ];
 }
 
 export function buildHelpView(
   view: HelpView,
-  lang: "es" | "en",
+  lang: Language,
   prefix: string,
   userId: string,
 ): HelpViewResult {
   const t = getTranslation(lang);
-
+  let panel: ContainerBuilder;
+  let select: StringSelectMenuBuilder;
   if (view.kind === "home") {
-    const embed = buildHomeEmbed(t, prefix, userId, lang);
-    const select = buildCategorySelect(t, userId, lang, view);
-    const buttons = buildButtonRow(t, userId, view);
-    return {
-      embeds: [embed],
-      components: [
-        new ActionRowBuilder<StringSelectMenuBuilder>().addComponents(select),
-        buttons,
-      ],
-    };
-  }
-
-  if (view.kind === "cat") {
-    const cat = getCategory(lang, view.id);
-    if (!cat) {
-      return buildHelpView({ kind: "home" }, lang, prefix, userId);
+    panel = buildHome(t, prefix, userId, lang);
+    select = buildCategorySelect(t, userId, lang, view);
+  } else {
+    const cat = getCategory(lang, view.kind === "cat" ? view.id : view.cat);
+    if (!cat) return buildHelpView({ kind: "home" }, lang, prefix, userId);
+    if (view.kind === "sub") {
+      const sub = getSubcommand(lang, view.cat, view.id);
+      if (!sub) return buildHelpView({ kind: "cat", id: view.cat }, lang, prefix, userId);
+      panel = buildSubcommand(t, prefix, userId, cat, sub);
+    } else {
+      panel = buildCategory(t, prefix, userId, cat);
     }
-    const embed = buildCategoryEmbed(t, prefix, userId, cat);
-    const select = buildSubcommandSelect(t, userId, cat, view);
-    const buttons = buildButtonRow(t, userId, view);
-    return {
-      embeds: [embed],
-      components: [
-        new ActionRowBuilder<StringSelectMenuBuilder>().addComponents(select),
-        buttons,
-      ],
-    };
+    select = buildSubcommandSelect(t, userId, cat, view);
   }
-
-  const cat = getCategory(lang, view.cat);
-  if (!cat) {
-    return buildHelpView({ kind: "home" }, lang, prefix, userId);
-  }
-
-  const sub = getSubcommand(lang, view.cat, view.id);
-  if (!sub) {
-    return buildHelpView({ kind: "cat", id: view.cat }, lang, prefix, userId);
-  }
-
-  const embed = buildSubcommandEmbed(t, prefix, userId, cat, sub);
-  const select = buildSubcommandSelect(t, userId, cat, view);
-  const buttons = buildButtonRow(t, userId, view);
   return {
-    embeds: [embed],
+    flags: MessageFlags.IsComponentsV2,
+    allowedMentions: { parse: [], repliedUser: false },
     components: [
+      panel,
       new ActionRowBuilder<StringSelectMenuBuilder>().addComponents(select),
-      buttons,
+      buildButtonRow(t, userId, view),
     ],
   };
 }

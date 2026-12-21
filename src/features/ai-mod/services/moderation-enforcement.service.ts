@@ -19,8 +19,7 @@ import type {
   ModerationCandidate,
   ModerationLabel,
 } from "@/features/ai-moderation";
-import { buildPingString } from "./alert-builder.service";
-import { NotifyTargetsService } from "./notify-targets.service";
+import { alertMentions } from "./alert-mentions.service";
 import { CasesService } from "./cases.service";
 import { SelfpromoBypassService } from "./selfpromo-bypass.service";
 import { classifySelfpromoPlatform } from "./selfpromo-platform.service";
@@ -120,12 +119,12 @@ async function sendRichReviewAlert(input: {
   caseId: number;
   files: AttachmentPayload[];
 }): Promise<void> {
+  const guild = input.report.guild;
+  if (!guild) return;
+  const mentions = await alertMentions(guild.id);
   try {
-    const guild = input.report.guild;
-    if (!guild) return;
     const lang = await LanguageService.getLanguage(guild.id);
     const t = getTranslation(lang);
-    const notifyTargets = await NotifyTargetsService.list(guild.id);
     const attachments = attachmentsForMessage(input.target.message);
     const { embed, components } = buildReviewCard(
       {
@@ -152,7 +151,7 @@ async function sendRichReviewAlert(input: {
       t,
     );
     const payload = {
-      content: buildPingString(notifyTargets) || undefined,
+      ...mentions,
       embeds: [embed],
       components,
     };
@@ -164,6 +163,18 @@ async function sendRichReviewAlert(input: {
     }
   } catch (error) {
     logger.warn(`ai-mod: failed to send rich review card: ${error}`);
+    const { message, targetId } = input.target;
+    const actions = [input.deleted && "delete", input.banned && "ban", input.timeoutUntil && "timeout"]
+      .filter(Boolean).join(" + ") || "none";
+    await input.channel.send({
+      allowedMentions: mentions.allowedMentions,
+      content: [
+        mentions.content,
+        `ai-mod #${targetId} · ${actions} · ${message.author.id} · <#${message.channelId}>`,
+        message.content.slice(0, 1200).replaceAll("@", "@\u200b"),
+      ].filter(Boolean).join("\n"),
+      flags: ["SuppressEmbeds"],
+    }).catch((failure) => logger.error(`ai-mod: log delivery failed for target ${targetId}`, failure));
   }
 }
 

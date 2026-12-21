@@ -1,5 +1,6 @@
 import {
   MessageFlags,
+  TextDisplayBuilder,
   type ButtonInteraction,
   type StringSelectMenuInteraction,
 } from "discord.js";
@@ -37,10 +38,7 @@ async function renderTo(
     ? await LanguageService.getLanguage(guildId)
     : "es";
   const viewData = buildHelpView(view, lang, env.DISCORD_PREFIX, interaction.user.id);
-  await interaction.update({
-    embeds: viewData.embeds,
-    components: viewData.components,
-  });
+  await interaction.update({ ...viewData, embeds: [] });
 }
 
 export async function handleHelpSelect(
@@ -82,7 +80,11 @@ export async function handleHelpButton(
   }
 
   if (parsed.kind === "close") {
-    await interaction.update({ content: "✅", embeds: [], components: [] });
+    await interaction.update({
+      flags: MessageFlags.IsComponentsV2,
+      embeds: [],
+      components: [new TextDisplayBuilder().setContent("✅")],
+    });
     return;
   }
 

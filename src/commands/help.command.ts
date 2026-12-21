@@ -26,8 +26,5 @@ export async function sendHelpMessage(message: Message): Promise<void> {
     message.author.id,
   );
 
-  await message.reply({
-    embeds: view.embeds,
-    components: view.components,
-  });
+  await message.reply(view);
 }

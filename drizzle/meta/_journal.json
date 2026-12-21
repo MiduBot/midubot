@@ -127,6 +127,13 @@
       "when": 1797336505422,
       "tag": "0017_file_exemptions",
       "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "6",
+      "when": 1797874256017,
+      "tag": "0018_ai_mod_quarantine",
+      "breakpoints": true
     }
   ]
 }

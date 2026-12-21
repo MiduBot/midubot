@@ -14,8 +14,9 @@ import { ImageService, ImageHashService } from "@/features/images";
 
 import { AiModConfigService } from "../services/ai-mod-config.service";
 import { ModRoleService } from "../services/mod-role.service";
+import { quarantine } from "../services/quarantine.service";
 import { SelfpromoBypassService } from "../services/selfpromo-bypass.service";
-import { NotifyTargetsService } from "../services/notify-targets.service";
+import { alertMentions } from "../services/alert-mentions.service";
 import { ContextBuilderService } from "../services/context-builder.service";
 import { classifyBatch } from "../services/classifier.service";
 import { ImageDuplicateService } from "../services/image-duplicate.service";
@@ -38,7 +39,6 @@ import { enforceAiModDecision } from "../services/moderation-enforcement.service
 import {
   buildFlaggedEmbed,
   buildPrecautionEmbed,
-  buildPingString,
 } from "../services/alert-builder.service";
 import { buildReviewCard } from "@/features/ai-moderation/services/review-card.service";
 import {
@@ -187,13 +187,17 @@ async function prepareAdjudication(
   const correctionContext = await ModerationReviewService.listCorrectionContext(guildId, "ai-mod");
   const history = await ContextBuilderService.buildContext(guildId);
   const prompts = buildAiModPrompts([history.examples, history.prompts.slice(0, 3000), correctionContext].join("\n"));
+  const userPrompt = buildAiModUserPrompt(evidence.reportContent, evidence.candidates);
+  const repeats = proactive ? recentRepeats(message) : 0;
   const evaluation = await evaluateDual({
     images: proactive?.images,
     candidates: evidence.candidates,
     policy: AI_MOD_POLICY,
     primarySystemPrompt: prompts.primary,
     judgeSystemPrompt: prompts.judge,
-    userPrompt: buildAiModUserPrompt(evidence.reportContent, evidence.candidates),
+    userPrompt: repeats
+      ? `Same author posted identical text ${repeats} more time(s) in this channel in the previous minute. Repetition alone is insufficient.\n${userPrompt}`
+      : userPrompt,
   });
   const adjudication = adjudicate({
     primary: evaluation.primary,
@@ -299,7 +303,6 @@ async function sendRichReviewAlert(input: {
   } catch (error) {
     logger.warn(`ai-mod: failed to prepare review evidence: ${error}`);
   }
-  const targets = await NotifyTargetsService.list(input.guildId);
   const { embed, components } = buildReviewCard(
     {
       targetId: input.targetId,
@@ -316,7 +319,7 @@ async function sendRichReviewAlert(input: {
     input.t,
   );
   await (channel as TextChannel).send({
-    content: buildPingString(targets) || undefined,
+    ...await alertMentions(input.guildId),
     embeds: [embed],
     components,
     files,
@@ -325,18 +328,36 @@ async function sendRichReviewAlert(input: {
 
 let pendingScans = 0;
 const MAX_PENDING_SCANS = 8;
+const MAX_WAITING_SCANS = 64;
+const waitingScans: Array<() => void> = [];
+
+function recentRepeats(message: Message): number {
+  const text = message.content.trim();
+  if (!text) return 0;
+  let count = 0;
+  for (const prior of message.channel.messages.cache?.values() ?? []) {
+    const age = message.createdTimestamp - prior.createdTimestamp;
+    if (age > 0 && age <= 60_000 && prior.author.id === message.author.id &&
+        prior.content.trim() === text) count++;
+  }
+  return count;
+}
 
 async function scanContent(message: Message, guildId: string): Promise<void> {
   const hasImages = env.AI_MOD_VISION_MODEL && message.attachments.some((file) =>
     file.contentType?.startsWith("image/") && file.size <= 8 * 1024 * 1024);
   const text = message.content.trim();
-  if (!hasImages && text.length < 40 && !/https?:|www\.|discord\.gg|@everyone|@here|nitro|crypto|airdrop|gratis|regalo|gift|t\.me\//i.test(text)) return;
-  if (pendingScans >= MAX_PENDING_SCANS || !message.member || !message.deletable) return;
-  pendingScans++;
+  if ((!hasImages && !text) || !message.deletable) return;
+  const logId = await LogChannelService.getLogChannel(guildId);
+  if (!logId || logId === message.channelId) return;
+  if (pendingScans >= MAX_PENDING_SCANS) {
+    if (waitingScans.length >= MAX_WAITING_SCANS) return;
+    await new Promise<void>((resolve) => waitingScans.push(resolve));
+  } else {
+    pendingScans++;
+  }
   try {
-    if (await isAiModerationExempt(message)) return;
-    const logId = await LogChannelService.getLogChannel(guildId);
-    if (!logId || logId === message.channelId) return;
+    if (!await quarantine.record(guildId, message.author.id)) return;
     const candidate = toCandidate(message, 0, text);
     const eligible = candidate.attachments.filter((file) =>
       message.attachments.some((source) => source.url === file.url && source.size <= 8 * 1024 * 1024));
@@ -369,7 +390,9 @@ async function scanContent(message: Message, guildId: string): Promise<void> {
         previous.label === "malicious" && previous.authorId === current.author.id && previous.messageId !== current.id,
     });
   } finally {
-    pendingScans--;
+    const next = waitingScans.shift();
+    if (next) next();
+    else pendingScans--;
   }
 }
 
@@ -377,10 +400,15 @@ export async function handleModMention(message: Message): Promise<void> {
   try {
     if (!message.guild) return;
     const guildId = message.guild.id;
-    if (message.author.bot) return;
+    if (message.author.bot || message.webhookId || !message.member) return;
 
     // If the reporter already has ManageMessages, they can handle it themselves.
-    if (message.member?.permissions.has(PermissionFlagsBits.ManageMessages)) return;
+    if (message.member.permissions.has(PermissionFlagsBits.ManageMessages)) return;
+
+    const mentionedRoleIds = [...message.mentions.roles.keys()];
+    const { joinedTimestamp } = message.member;
+    const eligible = () => quarantine.eligible(guildId, message.author.id, joinedTimestamp);
+    if (!mentionedRoleIds.length && !await eligible()) return;
 
     const parentId = "parentId" in message.channel
       ? (message.channel.parentId ?? null)
@@ -396,17 +424,25 @@ export async function handleModMention(message: Message): Promise<void> {
     if (!enabled) return;
 
     // Mod-role trigger: any mentioned role registered as a mod role.
-    const mentionedRoleIds = [...message.mentions.roles.keys()];
-    const isModMention = await Promise.all(
+    const isModMention = (await Promise.all(
       mentionedRoleIds.map((rid) => ModRoleService.hasRole(guildId, rid)),
-    );
+    )).some(Boolean);
     const mode = await ModerationConfigService.getMode(guildId, "ai-mod");
-    if (!isModMention.some(Boolean)) {
-      if (mode === "autonomous") await scanContent(message, guildId);
+    if (!isModMention) {
+      if (mode !== "autonomous" || (mentionedRoleIds.length && !await eligible())) return;
+      if (!await isAiModerationExempt(message)) await scanContent(message, guildId);
       return;
     }
 
     if (await isAiModerationExempt(message)) return;
+    // A report consumes one slot but only runs the report pipeline.
+    if (mode === "autonomous") {
+      try {
+        if (await eligible()) await quarantine.record(guildId, message.author.id);
+      } catch (error) {
+        logger.warn(`ai-mod: quarantine unavailable for report: ${error}`);
+      }
+    }
     const lang = await LanguageService.getLanguage(guildId);
     const t = getTranslation(lang);
 
@@ -678,8 +714,6 @@ async function sendFlaggedAlert(
   const channel = await trigger.guild?.channels.fetch(logChannelId).catch(() => null);
   if (!channel || channel.type !== ChannelType.GuildText) return;
 
-  const targets = await NotifyTargetsService.list(guildId);
-  const ping = buildPingString(targets);
   const { embed, components } = buildFlaggedEmbed(
     {
       caseId,
@@ -698,7 +732,7 @@ async function sendFlaggedAlert(
     t,
   );
   await (channel as TextChannel).send({
-    content: ping || undefined,
+    ...await alertMentions(guildId),
     embeds: [embed],
     components: includeButtons ? components : undefined,
   });
@@ -718,11 +752,9 @@ async function sendPrecautionAlert(
   const channel = await trigger.guild?.channels.fetch(logChannelId).catch(() => null);
   if (!channel || channel.type !== ChannelType.GuildText) return;
 
-  const targets = await NotifyTargetsService.list(guildId);
-  const ping = buildPingString(targets);
   const { embed, components } = buildPrecautionEmbed(candidates, t);
   await (channel as TextChannel).send({
-    content: ping || undefined,
+    ...await alertMentions(guildId),
     embeds: [embed],
     components,
   });

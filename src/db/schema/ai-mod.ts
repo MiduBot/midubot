@@ -1,5 +1,20 @@
-import { sqliteTable, text, integer, real, uniqueIndex } from "drizzle-orm/sqlite-core";
+import { sqliteTable, text, integer, primaryKey, real, uniqueIndex } from "drizzle-orm/sqlite-core";
 import { sql } from "drizzle-orm";
+
+export const aiModRolloutTable = sqliteTable("ai_mod_rollout", {
+  id: integer("id").primaryKey(),
+  startedAt: integer("started_at").notNull().default(sql`(unixepoch('subsec') * 1000)`),
+});
+
+export const aiModQuarantineTable = sqliteTable(
+  "ai_mod_quarantine",
+  {
+    guildId: text("guild_id").notNull(),
+    userId: text("user_id").notNull(),
+    messageCount: integer("message_count").notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.guildId, t.userId] })],
+);
 
 export const aiModModRolesTable = sqliteTable(
   "ai_mod_mod_roles",

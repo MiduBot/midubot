@@ -18,6 +18,7 @@ import { handleMessageUpdate } from "@/events/message-update";
 import { handleInteractionCreate } from "@/events/interaction-create";
 import { handleMessageDelete } from "@/events/message-delete";
 import { handleChatFeedbackReaction } from "@/features/ai";
+import { quarantine } from "@/features/ai-mod/services/quarantine.service";
 
 const client = new Client({
   intents: [
@@ -83,6 +84,7 @@ process.on("SIGTERM", () => shutdown("SIGTERM"));
 process.on("SIGINT", () => shutdown("SIGINT"));
 
 logger.info("Bot is starting...");
+void quarantine.initialize().catch((error) => logger.error("Failed to initialize ai-mod quarantine", error));
 
 client.login(env.DISCORD_TOKEN).then(() => {
   logger.info("Bot has started successfully!");
