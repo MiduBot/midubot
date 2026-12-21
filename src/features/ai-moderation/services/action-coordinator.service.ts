@@ -34,7 +34,7 @@ async function coordinate(
     runId: number;
     targetId: number;
     idempotencyKey: string;
-    actionType: "delete" | "timeout";
+    actionType: "delete" | "timeout" | "ban";
   },
   effect: () => Promise<boolean>,
 ): Promise<CoordinatedActionResult> {
@@ -85,6 +85,17 @@ export class ModerationActionCoordinator {
       ...input,
       idempotencyKey: `delete:${input.guildId}:${input.messageId}`,
       actionType: "delete",
+    }, effect);
+  }
+
+  static ban(
+    input: { runId: number; targetId: number; guildId: string; messageId: string },
+    effect: () => Promise<boolean>,
+  ): Promise<CoordinatedActionResult> {
+    return coordinate({
+      ...input,
+      idempotencyKey: `ban:${input.guildId}:${input.messageId}`,
+      actionType: "ban",
     }, effect);
   }
 

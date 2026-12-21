@@ -170,6 +170,25 @@ function formatContext(rows: CorrectionRow[]): string {
 }
 
 export class ModerationReviewService {
+  static async previousDecision(guildId: string, content: string) {
+    const [row] = await db.select({
+      authorId: moderationTargetsTable.authorId,
+      messageId: moderationTargetsTable.messageId,
+      label: moderationTargetsTable.finalLabel,
+      action: moderationFeedbackTable.action,
+      expectedLabel: moderationFeedbackTable.expectedLabel,
+    }).from(moderationFeedbackTable)
+      .innerJoin(moderationTargetsTable, eq(moderationFeedbackTable.targetId, moderationTargetsTable.id))
+      .where(and(
+        eq(moderationFeedbackTable.guildId, guildId),
+        eq(moderationFeedbackTable.feature, "ai-mod"),
+        eq(moderationTargetsTable.content, content),
+      ))
+      .orderBy(desc(moderationFeedbackTable.id))
+      .limit(1);
+    return row;
+  }
+
   static confirm(
     targetId: number,
     guildId: string,

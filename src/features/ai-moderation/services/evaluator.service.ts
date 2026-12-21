@@ -18,6 +18,7 @@ export interface DualEvaluationInput {
   primarySystemPrompt: string;
   judgeSystemPrompt: string;
   userPrompt: string;
+  images?: Buffer[];
 }
 
 export interface DualEvaluationResult {
@@ -51,9 +52,14 @@ function normalizeSettledAttempt(
 }
 
 async function runEvaluation(input: DualEvaluationInput): Promise<DualEvaluationResult> {
-  const messages: ChatTurn[] = [{ role: "user", content: input.userPrompt }];
+  const messages: ChatTurn[] = [{
+    role: "user",
+    content: input.images?.length
+      ? [{ type: "text", text: input.userPrompt }, ...input.images.map((image) => ({ type: "image" as const, image }))]
+      : input.userPrompt,
+  }];
   const options = {
-    model: env.AI_MODEL,
+    model: input.images?.length ? env.AI_MOD_VISION_MODEL : env.AI_MODEL,
     temperature: 0,
     timeoutMs: 180_000,
   };

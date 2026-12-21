@@ -1,7 +1,7 @@
 export type ModerationFeature = "ai-mod" | "job-guard";
 export type ModerationMode = "shadow" | "assisted" | "autonomous";
 export type ModerationLabel = "job_offer" | "malicious" | "selfpromo";
-export type EvaluationStatus = "ok" | "timeout" | "invalid_output" | "provider_error";
+export type EvaluationStatus = "ok" | "skipped" | "timeout" | "invalid_output" | "provider_error";
 
 export interface ModerationCandidate {
   index: number;

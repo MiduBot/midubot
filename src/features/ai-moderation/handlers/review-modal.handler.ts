@@ -31,7 +31,7 @@ export async function handleModerationReviewModal(
 
   const target = await ModerationRunsService.getTarget(targetId);
   const run = target ? await ModerationRunsService.getRun(target.runId) : null;
-  if (!target || !run) {
+  if (!target || !run || target.guildId !== interaction.guildId || run.guildId !== interaction.guildId) {
     await interaction.reply({ content: t.aiMod.review_target_missing, flags: MessageFlags.Ephemeral });
     return;
   }
@@ -56,7 +56,8 @@ export async function handleModerationReviewModal(
     return;
   }
 
-  if (expectedLabel === "allow") {
+  // AI-mod sanctions can only be lifted by the case-specific undo button.
+  if (expectedLabel === "allow" && run.feature === "job-guard") {
     const member = await interaction.guild?.members.fetch(target.authorId).catch(() => null);
     if (member?.isCommunicationDisabled()) {
       await member.timeout(null, "moderation review correction: allow").catch(() => {});

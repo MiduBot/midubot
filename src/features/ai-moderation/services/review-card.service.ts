@@ -22,9 +22,11 @@ export interface ReviewCardInput {
   judge: EvaluationAttempt;
   actionLabel: string;
   pending: boolean;
+  imageMatch?: string;
+  enforcement?: { authorId: string; channelId: string; timeoutUntil: number };
 }
 
-const MAX_DESCRIPTION = 3_500;
+const MAX_DESCRIPTION = 1_900;
 const TRUNCATION_SUFFIX = "...[truncated]";
 
 function neutralizeMentions(value: string): string {
@@ -89,7 +91,7 @@ export function buildReviewCard(
   const fields = [
     {
       name: t.aiMod.field_report,
-      value: neutralizeMentions(input.reportContent || "(no report)"),
+      value: neutralizeMentions(input.reportContent || "(no report)").slice(0, 512),
       inline: false,
     },
     {
@@ -114,14 +116,24 @@ export function buildReviewCard(
     },
   ];
 
+  if (input.imageMatch) {
+    fields.splice(0, 3, {
+      name: t.monitor.matched_image,
+      value: neutralizeMentions(input.imageMatch).slice(0, 1024),
+      inline: false,
+    });
+  }
   const embed = new EmbedBuilder()
     .setColor(input.pending ? 0xffaa00 : 0x5865f2)
-    .setTitle(`${input.feature}: ${t.aiMod.review_title}`)
+    .setTitle(input.imageMatch ? t.monitor.duplicate_title : input.enforcement ? t.aiMod.auto_title : `${input.feature}: ${t.aiMod.review_title}`)
     .setDescription(`**${t.aiMod.field_message}**\n${truncateContent(input.content)}`)
     .addFields(fields)
     .setFooter({ text: neutralizeMentions(input.caseRef) })
     .setTimestamp();
 
+  if (input.enforcement) {
+    embed.addFields({ name: t.aiMod.field_author, value: `<@${input.enforcement.authorId}> · <#${input.enforcement.channelId}>` });
+  }
   if (firstImage) embed.setImage(firstImage.url);
 
   if (!input.pending) return { embed, components: [] };
@@ -132,8 +144,10 @@ export function buildReviewCard(
       .setLabel(t.aiMod.review_confirm)
       .setStyle(ButtonStyle.Success),
     new ButtonBuilder()
-      .setCustomId(`modreview_${input.targetId}_correct`)
-      .setLabel(t.aiMod.review_correct)
+      .setCustomId(input.enforcement
+        ? `modreview_${input.targetId}_undo_${input.enforcement.timeoutUntil}`
+        : `modreview_${input.targetId}_correct`)
+      .setLabel(input.enforcement ? t.aiMod.undo : t.aiMod.review_correct)
       .setStyle(ButtonStyle.Danger),
   );
 
