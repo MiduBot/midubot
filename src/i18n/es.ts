@@ -79,7 +79,7 @@ export const es = {
     linkcooldown:
       "Cooldown de links por canal (add, remove, mode, max, window, list, status, reset)",
     not_allowed:
-      "❌ Solo usuarios con **Manage Messages** pueden usar la ayuda.",
+      "❌ Necesitas **Manage Messages** o un rol de moderación configurado para usar la ayuda.",
     home_intro: "Elige una categoría en el menú para ver cómo usar cada comando. **Solo tú** puedes usar estos controles.",
     footer_text: "Prefijo: {prefix} • {user}",
   },

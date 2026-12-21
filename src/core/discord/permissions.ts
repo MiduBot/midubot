@@ -1,6 +1,18 @@
 import { Message, PermissionsString, Snowflake } from "discord.js";
 import { WhitelistService } from "@/features/whitelist";
 import { isSuperdev } from "@/config/env";
+import { ModRoleService } from "@/features/ai-mod/services/mod-role.service";
+
+export async function hasModeratorRole(message: Message): Promise<boolean> {
+  const { guild, member } = message;
+  if (!guild || !member) return false;
+  const roles = await ModRoleService.list(guild.id);
+  return roles.some(({ roleId }) => roleId !== guild.id && member.roles.cache.has(roleId));
+}
+
+export async function canUseSystemCommand(message: Message): Promise<boolean> {
+  return await hasPermission(message) || await hasModeratorRole(message);
+}
 
 export async function hasPermission(message: Message): Promise<boolean> {
   const member = message.member;

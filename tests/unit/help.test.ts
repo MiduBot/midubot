@@ -2,7 +2,8 @@ import { ComponentType, MessageFlags } from "discord.js";
 import { describe, it, expect, beforeEach, mock } from "bun:test";
 import { createMockDb } from "../mocks/db";
 import { appCache } from "@/core/cache";
-import { createMockMessage } from "../mocks/discord";
+import { createMockMember, createMockMessage } from "../mocks/discord";
+import { hasPermission } from "@/core/discord/permissions";
 
 const { db, setTableResult, clear } = createMockDb();
 mock.module("@/db/connection", () => ({ db }));
@@ -40,6 +41,21 @@ describe("sendHelpMessage", () => {
   beforeEach(() => {
     clear();
     appCache.clear();
+    setTableResult("aiModModRolesTable", "findMany", []);
+    setTableResult("whitelistsTable", "findMany", []);
+  });
+
+  it("allows configured moderators to use System without granting general access", async () => {
+    setTableResult("aiModModRolesTable", "findMany", [{ guildId: "g1", roleId: "mods" }]);
+    const msg = createMockMessage();
+    Object.assign(msg, { member: createMockMember({ roleIds: ["mods"] }) });
+    expect(await hasPermission(msg)).toBe(false);
+    for (const command of ["ai", "version", "v", "ver"]) {
+      expect(await getCommand(command)?.canExecute?.(msg)).toBe(true);
+      expect(await getCommand(command)?.canExecute?.(createMockMessage())).toBe(false);
+    }
+    await sendHelpMessage(msg);
+    expect(msg.reply).toHaveBeenCalledWith(expect.objectContaining({ flags: MessageFlags.IsComponentsV2 }));
   });
 
   it("sends interactive Components V2 help to a user with ManageMessages", async () => {

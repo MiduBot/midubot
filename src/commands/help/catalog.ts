@@ -664,7 +664,7 @@ const es: CategoryHelp[] = [
         summary: "Comprueba la disponibilidad de la IA y muestra el modelo y la latencia.",
         detail: "Envía una prueba a cada modelo de texto de chat y moderación. Si comparten modelo, hace una sola consulta. Funciona aunque el chat esté desactivado.",
         examples: ["{prefix}ai ping"],
-        permissions: "Superdev",
+        permissions: "Rol de moderación configurado o superdev",
         related: ["ai", "aimod"],
       },
       {
@@ -677,7 +677,7 @@ const es: CategoryHelp[] = [
         detail:
           "Muestra este menú con todas las categorías y subcomandos. Usa el menú desplegable para navegar y los botones para volver o cerrar.",
         examples: ["{prefix}help", "{prefix}h", "{prefix}?"],
-        permissions: "Manage Messages (único comando restringido)",
+        permissions: "Manage Messages o rol de moderación configurado",
         notes:
           "Los botones y el menú del panel están vinculados a tu usuario: nadie más puede operarlos.",
         related: ["version"],
@@ -692,7 +692,7 @@ const es: CategoryHelp[] = [
         detail:
           "Embed con el nombre y la versión actual del bot, además de la versión de Node en ejecución.",
         examples: ["{prefix}version"],
-        permissions: "Manage Messages o whitelist",
+        permissions: "Manage Messages, whitelist o rol de moderación configurado",
         related: ["help"],
       },
       {
@@ -710,8 +710,8 @@ const es: CategoryHelp[] = [
            "• `{prefix}ai allow add <@usuario|@rol|superdev|mods>` — quién puede hablarle (vacío = cualquiera).\n" +
            "• `{prefix}ai allow any` — volver a dejarla abierta para todos.\n" +
            "• `{prefix}ai status` — ver si está activo, el canal y quién puede usarla.\n" +
-          "• `{prefix}ai ping` — comprobar disponibilidad y latencia (solo superdev).\n" +
-          "• `{prefix}ai test` — probar la conexión con el modelo (solo superdev).",
+          "• `{prefix}ai ping` — comprobar disponibilidad y latencia.\n" +
+          "• `{prefix}ai test` — probar la conexión con el modelo.",
         examples: [
           "{prefix}ai on",
           "{prefix}ai channel #general",
@@ -721,7 +721,7 @@ const es: CategoryHelp[] = [
           "{prefix}ai status",
           "{prefix}ai off",
         ],
-        permissions: "Manage Messages o whitelist (`ping` y `test` solo superdev)",
+        permissions: "Rol de moderación configurado o superdev. Manage Messages y whitelist permiten todo salvo `ping` y `test`.",
         notes:
           "Sin canal, con `on` solo responde a menciones o replies. No responde si el mensaje menciona un rol de mods (eso lo lleva aimod). `allow` (alias `canuse`) restringe quién puede hablarle; los superdevs siempre pueden. `mods` son Manage Messages o whitelist.",
         related: ["aimod"],
@@ -1342,7 +1342,7 @@ const en: CategoryHelp[] = [
         summary: "Check AI availability, model and latency.",
         detail: "Tests each text model used for chat and moderation. Shared models are checked once. Works even when chat is disabled.",
         examples: ["{prefix}ai ping"],
-        permissions: "Superdev",
+        permissions: "Configured moderator role or superdev",
         related: ["ai", "aimod"],
       },
       {
@@ -1355,7 +1355,7 @@ const en: CategoryHelp[] = [
         detail:
           "Shows this menu with every category and subcommand. Use the dropdown to navigate and the buttons to go back or close.",
         examples: ["{prefix}help", "{prefix}h", "{prefix}?"],
-        permissions: "Manage Messages (the only command restricted this way)",
+        permissions: "Manage Messages or a configured moderator role",
         notes:
           "Buttons and the dropdown are bound to your user — nobody else can operate them.",
         related: ["version"],
@@ -1370,7 +1370,7 @@ const en: CategoryHelp[] = [
         detail:
           "Embed with the bot's name and current version, plus the running Node version.",
         examples: ["{prefix}version"],
-        permissions: "Manage Messages or whitelist",
+        permissions: "Manage Messages, whitelist or a configured moderator role",
         related: ["help"],
       },
       {
@@ -1388,8 +1388,8 @@ const en: CategoryHelp[] = [
            "• `{prefix}ai allow add <@user|@role|superdev|mods>` — who can talk to it (empty = anyone).\n" +
            "• `{prefix}ai allow any` — open it back up to everyone.\n" +
            "• `{prefix}ai status` — show whether it is on, the channel, and who can use it.\n" +
-          "• `{prefix}ai ping` — check availability and latency (superdev only).\n" +
-          "• `{prefix}ai test` — ping the model (superdev only).",
+          "• `{prefix}ai ping` — check availability and latency.\n" +
+          "• `{prefix}ai test` — ping the model.",
         examples: [
           "{prefix}ai on",
           "{prefix}ai channel #general",
@@ -1399,7 +1399,7 @@ const en: CategoryHelp[] = [
           "{prefix}ai status",
           "{prefix}ai off",
         ],
-        permissions: "Manage Messages or whitelist (`ping` and `test` are superdev-only)",
+        permissions: "Configured moderator role or superdev. Manage Messages and whitelist grant access to everything except `ping` and `test`.",
         notes:
           "With `on` and no channel, it only replies to mentions or replies. It stays quiet if the message mentions a mod role (aimod handles that). `allow` (alias `canuse`) restricts who can talk to it; superdevs always can. `mods` means Manage Messages or whitelist.",
         related: ["aimod"],

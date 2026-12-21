@@ -79,7 +79,7 @@ export const en = {
     linkcooldown:
       "Per-channel link cooldown (add, remove, mode, max, window, list, status, reset)",
     not_allowed:
-      "❌ Only users with **Manage Messages** can use the help command.",
+      "❌ You need **Manage Messages** or a configured moderator role to use help.",
     home_intro: "Choose a category from the menu to see how to use each command. **Only you** can use these controls.",
     footer_text: "Prefix: {prefix} • {user}",
   },

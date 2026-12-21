@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeEach, afterEach, mock } from "bun:test";
 import { env } from "@/config/env";
 import type { AIGenerationAttempt } from "@/features/ai-mod/services/ai-client.service";
-import { createMockMessage } from "../../mocks/discord";
+import { createMockMember, createMockMessage } from "../../mocks/discord";
 import { ChannelType } from "discord.js";
 
 const configMock = {
@@ -37,6 +37,9 @@ mock.module("@/features/ai/services/ai-chat-allow.service", () => ({
   AiChatAllowService: allowMock,
 }));
 const pingMock = mock(async (): Promise<AIGenerationAttempt> => ({ status: "ok", result: await chatMock() }));
+mock.module("@/features/ai-mod/services/mod-role.service", () => ({
+  ModRoleService: { list: async (guildId: string) => guildId === "g1" ? [{ roleId: "mods" }] : [] },
+}));
 mock.module("@/features/ai-mod", () => ({
   AIClientService: { chatMessagesDetailed: chatMock, chatMessagesAttempt: pingMock },
 }));
@@ -221,13 +224,26 @@ describe("handleAiCommand", () => {
       expect(pingMock).not.toHaveBeenCalled();
     });
 
-    it("keeps the superdev restriction", async () => {
-      await handleAiCommand(createMockMessage(), ["ping"], "m!");
+    it("allows configured moderators to ping and test without Manage Messages", async () => {
+      const msg = createMockMessage();
+      Object.assign(msg, { member: createMockMember({ roleIds: ["mods"] }) });
+      await handleAiCommand(msg, ["ping"], "m!");
+      expect(pingMock).toHaveBeenCalledTimes(1);
+      chatMock.mockClear();
+      await handleAiCommand(msg, ["test"], "m!");
+      expect(chatMock).toHaveBeenCalledTimes(1);
+    });
+
+    it("rejects Manage Messages alone and roles configured in another guild", async () => {
+      await handleAiCommand(createMockMessage({ manageMessages: true }), ["ping"], "m!");
+      const other = createMockMessage({ guildId: "other" });
+      Object.assign(other, { member: createMockMember({ roleIds: ["mods"] }) });
+      await handleAiCommand(other, ["ping"], "m!");
       expect(pingMock).not.toHaveBeenCalled();
     });
   });
 
-  it("denies test to non-superdevs", async () => {
+  it("denies test to ordinary members", async () => {
     const msg = createMockMessage();
     await handleAiCommand(msg, ["test"], "m!");
     expect(chatMock).not.toHaveBeenCalled();

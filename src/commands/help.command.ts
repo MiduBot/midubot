@@ -3,10 +3,11 @@ import { LanguageService } from "@/features/language";
 import { getTranslation } from "@/i18n";
 import { env } from "@/config/env";
 import { buildHelpView } from "./help";
+import { hasModeratorRole } from "@/core/discord/permissions";
 
 export async function sendHelpMessage(message: Message): Promise<void> {
   const member = message.member;
-  if (!member || !member.permissions.has("ManageMessages")) {
+  if (!member || (!member.permissions.has("ManageMessages") && !await hasModeratorRole(message))) {
     const lang = message.guild?.id
       ? await LanguageService.getLanguage(message.guild.id)
       : "es";

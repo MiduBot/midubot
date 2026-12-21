@@ -1,5 +1,6 @@
 import { ChannelType, Message, PermissionFlagsBits } from "discord.js";
 import { env, isSuperdev } from "@/config/env";
+import { hasModeratorRole } from "@/core/discord/permissions";
 import { AIClientService } from "@/features/ai-mod";
 import { LanguageService } from "@/features/language";
 import { getTranslation } from "@/i18n";
@@ -35,7 +36,7 @@ export async function handleAiCommand(
   const sub = args[0].toLowerCase();
 
   if (sub === "test" || sub === "ping") {
-    if (!isSuperdev(message.author.id)) {
+    if (!isSuperdev(message.author.id) && !await hasModeratorRole(message)) {
       await message.reply(t.ai.no_permission);
       return;
     }

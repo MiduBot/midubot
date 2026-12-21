@@ -1,4 +1,5 @@
 import type { Message } from "discord.js";
+import { canUseSystemCommand } from "@/core/discord/permissions";
 import { canManageFiles, handleAllowFileCommand, handleFileExemptCommand } from "@/features/file-filter";
 import { handleImagesCommand } from "@/features/images";
 import { handleLogCommand } from "@/features/log-channel";
@@ -68,6 +69,7 @@ const commands: Command[] = [
   {
     name: "version",
     aliases: ["v", "ver"],
+    canExecute: canUseSystemCommand,
     execute: handleVersionCommand,
   },
   {
@@ -133,6 +135,7 @@ const commands: Command[] = [
   {
     name: "ai",
     aliases: [],
+    canExecute: canUseSystemCommand,
     execute: handleAiCommand,
   },
 ];
