@@ -8,6 +8,7 @@ const reviewMock = {
   correct: mock(async () => true),
 };
 const runsMock = {
+  setTargetAction: mock(async () => {}),
   getTarget: mock(async () => ({
     id: 41,
     runId: 9,
@@ -144,6 +145,62 @@ beforeEach(() => {
 });
 
 describe("moderation review handlers", () => {
+  function undoButton(until: number, current = until, banReason = "") {
+    const button = makeButton(`modreview_41_undo_${until}`, { manageMessages: true });
+    const remove = mock(async () => {});
+    Object.assign(button, {
+      memberPermissions: { has: () => true },
+      deferReply: mock(async () => {}),
+      guild: {
+        id: "g1",
+        members: { fetch: mock(async () => ({
+          communicationDisabledUntilTimestamp: current,
+          isCommunicationDisabled: () => true,
+          timeout: timeoutMock,
+        })) },
+        bans: { fetch: mock(async () => ({ reason: banReason })), remove },
+      },
+    });
+    return { button, remove };
+  }
+
+  it("undo saves allow once and removes only the original timeout", async () => {
+    const { button } = undoButton(Date.now() + 60000);
+    await handleModerationReviewButton(button);
+    expect(reviewMock.correct).toHaveBeenCalledWith(expect.objectContaining({
+      expectedLabel: "allow", targetId: 41, reviewerId: "reviewer", guildId: "g1",
+    }));
+    expect(timeoutMock).toHaveBeenCalledTimes(1);
+    reviewMock.correct.mockResolvedValueOnce(false);
+    await handleModerationReviewButton(button);
+    expect(timeoutMock).toHaveBeenCalledTimes(1);
+  });
+
+  it("leaves a replacement timeout in place", async () => {
+    const { button } = undoButton(Date.now() + 60000, Date.now() + 90000);
+    await handleModerationReviewButton(button);
+    expect(timeoutMock).not.toHaveBeenCalled();
+    expect(runsMock.setTargetAction).toHaveBeenCalledWith(41, "timeout", "undo_partial");
+  });
+
+  it("requires sanction permissions before writing feedback", async () => {
+    const { button } = undoButton(Date.now() + 60000);
+    Object.assign(button, { memberPermissions: { has: () => false } });
+    await handleModerationReviewButton(button);
+    expect(reviewMock.correct).not.toHaveBeenCalled();
+    expect(timeoutMock).not.toHaveBeenCalled();
+  });
+
+  it("unbans only when the current reason matches this automatic case", async () => {
+    const target = await runsMock.getTarget();
+    for (const reason of ["manual", "ai-mod:g1:41"]) {
+      runsMock.getTarget.mockResolvedValueOnce({ ...target, action: "delete+ban" });
+      const { button, remove } = undoButton(0, 0, reason);
+      await handleModerationReviewButton(button);
+      expect(remove).toHaveBeenCalledTimes(reason === "manual" ? 0 : 1);
+    }
+  });
+
   it("rejects unauthorized reviewers", async () => {
     const interaction = makeButton("modreview_41_confirm");
 
@@ -212,7 +269,7 @@ describe("moderation review handlers", () => {
     expect(data.components.map(label => label.component.custom_id)).toEqual(["expected_label", "reason"]);
   });
 
-  it("validates correction label and removes active timeout when corrected to allow", async () => {
+  it("saves modal feedback without lifting an unrelated timeout", async () => {
     const interaction = makeModal("allow");
 
     await handleModerationReviewModal(interaction);
@@ -225,7 +282,7 @@ describe("moderation review handlers", () => {
       reason: "motivo humano",
       reviewerId: "reviewer",
     });
-    expect(timeoutMock).toHaveBeenCalledWith(null, "moderation review correction: allow");
+    expect(timeoutMock).not.toHaveBeenCalled();
     expect(interaction.message.edit).toHaveBeenCalledWith({ components: [] });
   });
 

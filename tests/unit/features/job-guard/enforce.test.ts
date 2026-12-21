@@ -1,4 +1,9 @@
 import { describe, it, expect, beforeEach, mock } from "bun:test";
+mock.module("@/core/discord/permissions", () => ({ hasPermission: async () => false }));
+mock.module("@/features/ai-mod/services/mod-role.service", () => ({ ModRoleService: { list: async () => [] } }));
+mock.module("@/features/file-filter/exemptions", () => ({
+  isFileExempt: async (_guild: string, author: string) => author === "exempt",
+}));
 import { ChannelType } from "discord.js";
 import { createMockMessage } from "../../../mocks/discord";
 
@@ -143,6 +148,12 @@ describe("enforceJobGuard", () => {
     expect(msg.delete).not.toHaveBeenCalled();
   });
 
+  it("skips stored exemptions before either classifier", async () => {
+    await enforceJobGuard(createMockMessage({ channelId: "chan-1", author: { id: "exempt" }, content: "test" }));
+    expect(evaluateDualMock).not.toHaveBeenCalled();
+    expect(classifyMock).not.toHaveBeenCalled();
+  });
+
   it("skips authors with ManageMessages (no AI call)", async () => {
     setVerdict({ ok: true, verdict: "block", confidence: 0.95, reason: "aviso" });
     const msg = createMockMessage({
@@ -217,6 +228,7 @@ describe("enforceJobGuard", () => {
     expect(insertCaseMock).toHaveBeenCalled();
     expect(sendMock).toHaveBeenCalled();
     const payload = JSON.stringify(sendMock.mock.calls[0]?.[0]);
+    expect(payload).toContain(`<@${msg.author.id}>`);
     expect(payload).toContain("jobguard_7_correct");
     expect(payload).toContain("jobguard_7_incorrect");
     expect(payload).toContain("Correcto");
@@ -329,6 +341,7 @@ describe("enforceJobGuard", () => {
       resolved: false,
     }));
     const payload = JSON.stringify(sendMock.mock.calls[0]?.[0]);
+    expect(payload).toContain(`<@${msg.author.id}>`);
     expect(payload).toContain("se busca dev");
     expect(payload).toContain("modreview_101_confirm");
     expect(payload).not.toContain("jobguard_7_");

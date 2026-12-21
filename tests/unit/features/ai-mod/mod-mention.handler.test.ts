@@ -1,4 +1,8 @@
 import { describe, it, expect, beforeEach, mock } from "bun:test";
+
+mock.module("@/features/file-filter/exemptions", () => ({
+  isFileExempt: async (_guild: string, author: string) => author === "exempt",
+}));
 import { createMockMessage, createMockGuild, createMockTextChannel } from "../../../mocks/discord";
 
 const envMock = {
@@ -17,7 +21,7 @@ const envMock = {
 mock.module("@/config/env", () => ({ env: envMock }));
 
 const configMock = { isEnabled: mock(async () => true) };
-const modRoleMock = { hasRole: mock(async () => true) };
+const modRoleMock = { list: async () => [{ roleId: "mod" }], hasRole: mock(async () => true) };
 const bypassMock = { isBypass: mock(async () => false) };
 const notifyMock = { list: mock(async () => []) };
 const contextMock = { buildContext: mock(async () => ({ examples: "", prompts: "" })) };
@@ -37,6 +41,8 @@ const downloadFingerprintMock = mock(async () => ({ hash: "fingerprint" }));
 const addImageMock = mock(async () => undefined);
 const isIgnoredMock = mock(async () => false);
 
+const previousDecision = mock(async (): Promise<{ expectedLabel: string } | undefined> => undefined);
+mock.module("@/core/discord/permissions", () => ({ hasPermission: async () => false }));
 const getModeMock = mock(async () => "shadow");
 const listCorrectionContextMock = mock(async () => "");
 const evaluateDualMock = mock(async () => ({
@@ -103,7 +109,7 @@ mock.module("@/features/puff", () => ({
 }));
 mock.module("@/features/ai-moderation", () => ({
   ModerationConfigService: { getMode: getModeMock },
-  ModerationReviewService: { listCorrectionContext: listCorrectionContextMock },
+  ModerationReviewService: { previousDecision, listCorrectionContext: listCorrectionContextMock },
   ModerationRunsService: {
     create: createRunMock,
     setTargetAction: setTargetActionMock,
@@ -116,6 +122,7 @@ mock.module("@/features/ai-moderation", () => ({
   adjudicate: adjudicateMock,
 }));
 
+import { reviewKnownImage } from "@/features/ai-mod/services/known-image.service";
 import { handleModMention } from "@/features/ai-mod/handlers/mod-mention.handler";
 
 beforeEach(() => {
@@ -337,6 +344,58 @@ describe("handleModMention", () => {
     expect((candidate.member as unknown as { timeout: (d: number | null, r?: string) => Promise<unknown> }).timeout).not.toHaveBeenCalled();
   });
 
+  it("uses the reviewed image fingerprint without inventing model verdicts", async () => {
+    const msg = createMockMessage({ content: "photo" });
+    const match = { name: "scam", similarity: { confidence: 99 } };
+    getModeMock.mockImplementation(async () => "autonomous");
+    logChannelMock.getLogChannel.mockImplementation(async () => "log-1");
+    const log = createMockTextChannel();
+    msg.guild!.channels.fetch = mock(async () => log) as never;
+    previousDecision.mockResolvedValueOnce({ expectedLabel: "allow" });
+    expect(await reviewKnownImage(msg, "abc", match)).toBe("allowed");
+    expect(msg.delete).not.toHaveBeenCalled();
+    expect(await reviewKnownImage(msg, "def", match)).toBe("handled");
+    expect(evaluateDualMock).not.toHaveBeenCalled();
+    expect(msg.delete).toHaveBeenCalledTimes(1);
+    expect(JSON.stringify((log.send as ReturnType<typeof mock>).mock.calls)).toContain("scam (99%)");
+  });
+
+  it("skips stored exemptions and moderator roles before autonomous evaluation", async () => {
+    getModeMock.mockImplementation(async () => "autonomous");
+    logChannelMock.getLogChannel.mockImplementation(async () => "log-1");
+    for (const id of ["exempt", "moderator"]) {
+      const msg = createMockMessage({ content: "https://spam.test", author: { id } });
+      Object.assign(msg, { mentions: { roles: new Map() } });
+      if (id === "moderator") Object.assign(msg.member!.roles.cache, { has: (role: string) => role === "mod" });
+      await handleModMention(msg);
+    }
+    expect(evaluateDualMock).not.toHaveBeenCalled();
+    expect(classifyMock).not.toHaveBeenCalled();
+  });
+
+  it("scans without a mention only in autonomous mode and respects prior corrections", async () => {
+    const msg = createMockMessage({ content: "https://spam.test" });
+    Object.assign(msg, { mentions: { roles: new Map() }, fetch: async () => msg });
+    logChannelMock.getLogChannel.mockImplementation(async () => "log-1");
+    msg.guild!.channels.fetch = mock(async () => createMockTextChannel()) as never;
+    await handleModMention(msg);
+    expect(evaluateDualMock).not.toHaveBeenCalled();
+    getModeMock.mockImplementation(async () => "autonomous");
+    previousDecision.mockResolvedValueOnce({ expectedLabel: "allow" });
+    await handleModMention(msg);
+    expect(evaluateDualMock).not.toHaveBeenCalled();
+    await handleModMention(msg);
+    expect(evaluateDualMock).toHaveBeenCalledTimes(1);
+    expect(msg.delete).not.toHaveBeenCalled();
+    adjudicateMock.mockImplementation(() => ({
+      kind: "auto_violation",
+      targets: [{ candidateIndex: 0, label: "malicious" }],
+      reason: "agreement_violation",
+    }) as never);
+    await handleModMention(msg);
+    expect(msg.delete).toHaveBeenCalledTimes(1);
+  });
+
   it("uses persisted dual adjudication for autonomous mode", async () => {
     getModeMock.mockImplementation(async () => "autonomous");
     adjudicateMock.mockImplementation(() => ({
@@ -347,6 +406,9 @@ describe("handleModMention", () => {
     const candidate = createMockMessage({ id: "cand1", content: "send me a DM", channelId: "c1", guildId: "g1" });
     const msg = makeReportMessage("r1", { channelMessages: [candidate] });
 
+    logChannelMock.getLogChannel.mockImplementation(async () => "log-1");
+    const logChannel = createMockTextChannel({ id: "log-1", guildId: "g1" });
+    msg.guild!.channels.fetch = mock(async () => logChannel) as never;
     await handleModMention(msg);
 
     expect(classifyMock).not.toHaveBeenCalled();

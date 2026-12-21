@@ -48,11 +48,13 @@ function makeInteraction(
       members: {
         fetch: mock(async (id: string) => ({
           id,
+          communicationDisabledUntilTimestamp: 1900000000000,
           isCommunicationDisabled: () => offenderInTimeout,
           timeout: mock(async () => {}),
         })),
       },
     },
+    memberPermissions: { has: () => !!opts.manageMessages },
     member: {
       permissions: { has: () => !!opts.manageMessages },
       roles: { cache: { has: (r: string) => memberRoles.has(r) } },
@@ -153,7 +155,7 @@ describe("handleFeedbackButton", () => {
   });
 
   it("incorrect: removes timeout, generates prompt, marks resolved, summary lists all", async () => {
-    const ix = makeInteraction("aimod_7_incorrect", { manageMessages: true });
+    const ix = makeInteraction("aimod_7_incorrect_1900000000000", { manageMessages: true });
     await handleFeedbackButton(ix);
     expect(ix.replyMock).toHaveBeenCalled();
     expect(maliciousMock.addIfAbsent).toHaveBeenCalledWith("g1", "send me a DM", false);
@@ -170,7 +172,7 @@ describe("handleFeedbackButton", () => {
 
   it("incorrect with AI failure: removes timeout, pending, buttons kept", async () => {
     feedbackMock.generateAntiFpPrompt.mockImplementation(async () => null);
-    const ix = makeInteraction("aimod_7_incorrect", { manageMessages: true });
+    const ix = makeInteraction("aimod_7_incorrect_1900000000000", { manageMessages: true });
     await handleFeedbackButton(ix);
     expect(maliciousMock.addIfAbsent).toHaveBeenCalledWith("g1", "send me a DM", false);
     expect(promptsMock.add).not.toHaveBeenCalled();
@@ -200,7 +202,7 @@ describe("handleFeedbackButton", () => {
   });
 
   it("incorrect when author not in timeout: summary reports that step explicitly", async () => {
-    const ix = makeInteraction("aimod_7_incorrect", { manageMessages: true, offenderInTimeout: false });
+    const ix = makeInteraction("aimod_7_incorrect_1900000000000", { manageMessages: true, offenderInTimeout: false });
     await handleFeedbackButton(ix);
     const summary = lastEditReplyContent(ix);
     expect(summary).toContain("no estaba en timeout");
@@ -208,7 +210,7 @@ describe("handleFeedbackButton", () => {
   });
 
   it("incorrect when author not in timeout: alert note does not claim timeout removed", async () => {
-    const ix = makeInteraction("aimod_7_incorrect", { manageMessages: true, offenderInTimeout: false });
+    const ix = makeInteraction("aimod_7_incorrect_1900000000000", { manageMessages: true, offenderInTimeout: false });
     await handleFeedbackButton(ix);
     const editCalls = (ix.message.edit as unknown as { mock: { calls: unknown[][] } }).mock.calls;
     expect(editCalls.length).toBe(1);

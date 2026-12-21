@@ -1,4 +1,8 @@
 import type { Message } from "discord.js";
+mock.module("@/core/discord/permissions", () => ({ hasPermission: async () => false }));
+mock.module("@/features/file-filter/exemptions", () => ({
+  isFileExempt: async (_guild: string, author: string) => author === "exempt",
+}));
 import { describe, it, expect, beforeEach, mock } from "bun:test";
 
 // --- ALL mock.module calls MUST come before any import that uses the mocked module ---
@@ -41,7 +45,7 @@ mock.module("@/features/ai-moderation", () => ({
 }));
 
 const configMock = { isEnabled: mock(async () => true) };
-const modRoleMock = { hasRole: mock(async () => true) };
+const modRoleMock = { list: async () => [], hasRole: mock(async () => true) };
 const bypassMock = { isBypass: mock(async () => false) };
 const notifyMock = { list: mock(async () => []) };
 const contextMock = { buildContext: mock(async () => ({ examples: "", prompts: "" })) };

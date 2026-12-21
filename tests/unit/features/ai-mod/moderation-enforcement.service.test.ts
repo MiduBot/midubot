@@ -5,7 +5,8 @@ const safeDeleteMock = mock(async (message: { delete: () => Promise<unknown> }) 
   await message.delete();
   return true;
 });
-const safeTimeoutMock = mock(async (member: { timeout: (duration: number, reason?: string) => Promise<unknown> }, duration: number) => {
+const safeTimeoutMock = mock(async (member: { timeout: (duration: number, reason?: string) => Promise<unknown> }, duration: number, _reason: string, applied: (until: number) => void) => {
+  applied(1900000000000);
   await member.timeout(duration);
   return true;
 });
@@ -50,8 +51,14 @@ const coordinateTimeoutMock = mock(async (_input: unknown, effect: () => Promise
   status: (await effect()) ? "succeeded" : "failed",
   error: null,
 }));
+const coordinateBanMock = mock(async (_input: unknown, effect: () => Promise<boolean>) => ({
+  executed: true,
+  status: (await effect()) ? "succeeded" : "failed",
+  error: null,
+}));
 mock.module("@/features/ai-moderation", () => ({
   ModerationActionCoordinator: {
+    ban: coordinateBanMock,
     delete: coordinateDeleteMock,
     timeout: coordinateTimeoutMock,
   },
@@ -92,6 +99,7 @@ function setup() {
   report.guild!.members.fetch = mock(async () => member);
   report.guild!.channels.fetch = mock(async () => ({
     type: 0,
+    permissionsFor: () => ({ has: () => true }),
     send: logSendMock,
   }) as never);
   const target1 = createMockMessage({ id: "target-1", author: { id: "author-1" }, content: "spam one" });
@@ -148,6 +156,30 @@ describe("enforceAiModDecision", () => {
     expect(target1.delete).toHaveBeenCalledTimes(1);
     expect(target2.delete).toHaveBeenCalledTimes(1);
     expect(insertCaseMock).toHaveBeenCalledTimes(2);
+    expect(logSendMock).toHaveBeenCalledTimes(2);
+    const alerts = JSON.stringify(logSendMock.mock.calls);
+    expect(alerts).toContain("modreview_101_undo_1900000000000");
+    expect(alerts).toContain("modreview_102_undo_0");
+  });
+
+  it("marks the ban with its case and skips timeout for a confirmed repeat offender", async () => {
+    const { report, target1 } = setup();
+    const ban = mock(async () => {});
+    report.guild!.members.fetch = mock(async () => ({
+      bannable: true, isCommunicationDisabled: () => false, ban,
+    })) as never;
+    await enforceAiModDecision({
+      report, runId: 11, banRepeatOffender: true,
+      targetIdsByCandidate: new Map([[0, 101]]), messagesByIndex: new Map([[0, target1]]),
+      adjudication: {
+        kind: "auto_violation", targets: [{ candidateIndex: 0, label: "malicious" }],
+        reason: "agreement_violation",
+      },
+      evaluations,
+    });
+    expect(ban).toHaveBeenCalledWith({ reason: "ai-mod:g1:101" });
+    expect(coordinateTimeoutMock).not.toHaveBeenCalled();
+    expect(insertCaseMock).toHaveBeenCalledWith(expect.objectContaining({ actionTaken: "delete+ban" }));
   });
 
   it("uses one-hour timeout for temporary actions", async () => {

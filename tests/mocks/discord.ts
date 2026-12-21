@@ -79,6 +79,7 @@ export function createMockMember(
       highest: { position: overrides.highestPosition ?? 1 },
     },
     moderatable: overrides.moderatable ?? true,
+    isCommunicationDisabled: () => false,
     timeout: mock(() => Promise.resolve()),
   } as unknown as GuildMember;
 }
@@ -104,6 +105,7 @@ export function createMockTextChannel(
     type: 0,
     guildId: overrides.guildId ?? "g1",
     viewable: true,
+    permissionsFor: () => ({ has: () => true }),
     isSendable: () => overrides.isSendable ?? true,
     isTextBased: () => true,
     isText: () => true,
@@ -139,7 +141,10 @@ export function createMockGuild(
     },
     members: {
       me,
-      fetch: mock(async () => new Map()),
+      fetch: mock(async (query?: string | { user?: string }) => {
+        const user = typeof query === "string" ? query : query?.user;
+        return user ? createMockMember({ id: user }) : new Map();
+      }),
       cache: new Map(),
     },
   } as unknown as Guild;

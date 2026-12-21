@@ -1,4 +1,9 @@
 import { beforeEach, describe, expect, it, mock } from "bun:test";
+mock.module("@/core/discord/permissions", () => ({ hasPermission: async () => false }));
+mock.module("@/features/ai-mod/services/mod-role.service", () => ({ ModRoleService: { list: async () => [] } }));
+mock.module("@/features/file-filter/exemptions", () => ({
+  isFileExempt: async (_guild: string, author: string) => author === "exempt",
+}));
 import { createMockMessage, createMockTextChannel } from "../../../mocks/discord";
 
 const isIgnoredMock = mock(async () => false);
@@ -61,7 +66,8 @@ describe("collectReportEvidence", () => {
   it("filters reporter, bots, and staff from recent candidates", async () => {
     const reporter = createMockMessage({ id: "reporter", content: "own post", author: { id: "reporter" } });
     const bot = createMockMessage({ id: "bot", content: "bot post", author: { id: "bot", bot: true } });
-    const staff = createMockMessage({ id: "staff", content: "staff post", manageMessages: true });
+    const staff = createMockMessage({ id: "staff", author: { id: "staff" }, content: "staff post", manageMessages: true });
+    const exempt = createMockMessage({ id: "exempt", author: { id: "exempt" }, content: "private" });
     const target = createMockMessage({ id: "target", content: "candidate" });
     const channel = createMockTextChannel({
       id: "channel-1",
@@ -70,6 +76,7 @@ describe("collectReportEvidence", () => {
         [reporter.id, reporter],
         [bot.id, bot],
         [staff.id, staff],
+        [exempt.id, exempt],
         [target.id, target],
       ]),
     });

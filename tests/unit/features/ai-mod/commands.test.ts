@@ -1,6 +1,10 @@
 import { describe, it, expect, beforeEach, mock } from "bun:test";
 import { createMockMessage } from "../../../mocks/discord";
 
+const setMode = mock(async () => {});
+mock.module("@/features/ai-moderation/services/config.service", () => ({
+  ModerationConfigService: { setMode, getMode: async () => "shadow" },
+}));
 const configMock = {
   isEnabled: mock(async () => false),
   setEnabled: mock(async () => {}),
@@ -84,6 +88,14 @@ beforeEach(() => {
 });
 
 describe("handleAimodCommand", () => {
+  it("switches autonomous scans off without disabling reports", async () => {
+    const msg = makeMsg();
+    await handleAimodCommand(msg, ["mode", "autonomous"], "m!");
+    expect(setMode).toHaveBeenCalledWith("g1", "ai-mod", "autonomous");
+    await handleAimodCommand(msg, ["mode", "off"], "m!");
+    expect(setMode).toHaveBeenLastCalledWith("g1", "ai-mod", "assisted");
+    expect(configMock.setEnabled).not.toHaveBeenCalled();
+  });
   it("shows usage with no subcommand", async () => {
     const msg = makeMsg();
     await handleAimodCommand(msg, [], "m!");
