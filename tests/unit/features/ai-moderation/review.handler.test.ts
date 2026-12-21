@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, mock } from "bun:test";
 import type { ButtonInteraction, ModalSubmitInteraction } from "discord.js";
+import { ActionRow, ButtonStyle, ComponentType } from "discord.js";
 
 import type { WithReplyMock } from "../../../mocks/discord";
 
@@ -181,6 +182,26 @@ describe("moderation review handlers", () => {
     await handleModerationReviewButton(button);
     expect(timeoutMock).not.toHaveBeenCalled();
     expect(runsMock.setTargetAction).toHaveBeenCalledWith(41, "timeout", "undo_partial");
+  });
+
+  it("revokes only the selected check action and keeps the copyable block", async () => {
+    const { button } = undoButton(Date.now() + 60_000);
+    const customId = button.customId + "_check";
+    Object.assign(button, { customId });
+    const row = new ActionRow({
+      type: ComponentType.ActionRow,
+      components: [customId, "modreview_42_undo_0_check"].map((id) => ({
+        type: ComponentType.Button, custom_id: id, label: id, style: ButtonStyle.Danger,
+      })),
+    });
+    Object.assign(button.message, { components: [row] });
+    await handleModerationReviewButton(button);
+    expect(timeoutMock).toHaveBeenCalledTimes(1);
+    const patch = (button.message.edit as ReturnType<typeof mock>).mock.calls[0][0];
+    expect(patch.content).toBeUndefined();
+    const buttons = patch.components[0].toJSON().components;
+    expect(buttons[0].disabled).toBe(true);
+    expect(buttons[1].disabled).toBeFalsy();
   });
 
   it("requires sanction permissions before writing feedback", async () => {

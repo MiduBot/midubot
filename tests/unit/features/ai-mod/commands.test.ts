@@ -10,6 +10,7 @@ const configMock = {
   setEnabled: mock(async () => {}),
 };
 const casesMock = {
+  recentActions: mock(async () => []),
   list: mock(async () => []),
   count: mock(async () => 0),
   get: mock(async () => null),
@@ -72,6 +73,7 @@ beforeEach(() => {
   configMock.isEnabled.mockClear();
   configMock.setEnabled.mockClear();
   casesMock.list.mockClear();
+  casesMock.recentActions.mockClear();
   casesMock.count.mockClear();
   casesMock.get.mockClear();
   casesMock.list.mockImplementation(async () => []);
@@ -112,11 +114,27 @@ describe("handleAimodCommand", () => {
     await handleAimodCommand(msg, ["off"], "m!");
     expect(configMock.setEnabled).toHaveBeenCalledWith("g1", false);
   });
-  it("reports status on 'status'", async () => {
-    configMock.isEnabled.mockImplementation(async () => true);
+  it("returns a copyable empty check without buttons and retires status", async () => {
     const msg = makeMsg();
+    await handleAimodCommand(msg, ["check"], "m!");
+    expect(casesMock.recentActions).toHaveBeenCalledWith("g1");
+    expect(msg.reply).toHaveBeenCalledWith(expect.objectContaining({
+      content: expect.stringMatching(/^```[\s\S]*```$/), components: [],
+    }));
     await handleAimodCommand(msg, ["status"], "m!");
-    expect(configMock.isEnabled).toHaveBeenCalledWith("g1");
+    expect(msg.reply).toHaveBeenLastCalledWith(expect.stringContaining("check"));
+    expect(casesMock.recentActions).toHaveBeenCalledTimes(1);
+  });
+  it("limits the moderator role to check and rejects non-moderators", async () => {
+    const msg = makeMsg(false);
+    await handleAimodCommand(msg, ["check"], "m!");
+    expect(casesMock.recentActions).not.toHaveBeenCalled();
+    modRoleMock.list.mockResolvedValueOnce([{ roleId: "mods" }] as never);
+    Object.assign(msg.member!.roles.cache, { has: (id: string) => id === "mods" });
+    await handleAimodCommand(msg, ["check"], "m!");
+    await handleAimodCommand(msg, ["off"], "m!");
+    expect(casesMock.recentActions).toHaveBeenCalledTimes(1);
+    expect(configMock.setEnabled).not.toHaveBeenCalled();
   });
   it("denies without ManageGuild", async () => {
     const msg = makeMsg(false);

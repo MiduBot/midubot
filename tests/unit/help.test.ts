@@ -110,9 +110,25 @@ describe("catalog", () => {
   it("getCatalog returns the full catalog per language", () => {
     const es = getCatalog("es");
     const en = getCatalog("en");
-    expect(es.length).toBe(CATEGORY_ORDER.length);
-    expect(en.length).toBe(CATEGORY_ORDER.length);
-    expect(es[0].id).toBe(en[0].id);
+    for (const catalog of [es, en]) {
+      expect(catalog.map(cat => cat.id)).toEqual(CATEGORY_ORDER);
+      expect(catalog.find(cat => cat.id === "files")?.subcommands.map(sub => sub.id))
+        .toEqual(["fileexempt", "fileexempt-remove", "allowfile", "allowfile-remove"]);
+      for (const cat of catalog) {
+        for (const sub of cat.subcommands) {
+          if (sub.name.startsWith("aimod")) expect(cat.id).toBe("aimod");
+          if (/^(fileexempt|allowfile)/.test(sub.name)) expect(cat.id).toBe("files");
+        }
+      }
+    }
+    expect(getCategory("es", "files")).toMatchObject({ name: "Ficheros", emoji: "📂" });
+    expect(getCategory("es", "aimod")).toMatchObject({ name: "Moderación AI", emoji: "🛡️" });
+  });
+
+  it("redirects older help controls to their new categories", () => {
+    expect(resolveViewFromTarget("cat:autonomous")).toEqual({ kind: "cat", id: "aimod" });
+    expect(resolveViewFromSelect("sub:autonomous:aimod-on")).toEqual({ kind: "sub", cat: "aimod", id: "aimod-on" });
+    expect(resolveViewFromSelect("sub:moderation:allowfile-remove")).toEqual({ kind: "sub", cat: "files", id: "allowfile-remove" });
   });
 
   it("getCategory returns the category by id", () => {
@@ -198,7 +214,7 @@ describe("help view builders", () => {
       expect(home[0]).toContain(`📖 MiduBot (${version}) — ${title}`);
       for (const name of ["fileexempt", "allowfile"]) {
         expect(home.join("\n")).toContain(`m!${name} remove`);
-        const view = resolveViewFromSelect(`sub:moderation:${name}-remove`)!;
+        const view = resolveViewFromSelect(`sub:files:${name}-remove`)!;
         expect(sections(buildHelpView(view, lang, "m!", userId))[1]).toContain(`m!${name} remove`);
       }
     });
@@ -212,6 +228,7 @@ describe("help view builders", () => {
         expect(field).toStartWith(`### ${cat.emoji} ${cat.name}`);
         expect(field.match(/^• /gm)).toHaveLength(cat.subcommands.length);
         const options = sections(buildHelpView({ kind: "cat", id: cat.id }, lang, "m!", userId));
+        expect(options[0]).not.toContain("{prefix}");
         for (const [i, sub] of cat.subcommands.entries()) {
           expect(options[i + 1]).toContain(sub.usage.startsWith("{prefix}") ? `m!${sub.name}` : sub.name);
           expect(options[i + 1]).toContain(sub.summary);

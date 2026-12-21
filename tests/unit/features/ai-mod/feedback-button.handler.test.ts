@@ -102,6 +102,17 @@ function firstReplyContent(ix: WithReplyMock<ButtonInteraction>): string {
 }
 
 describe("handleFeedbackButton", () => {
+  it("checks the stored timeout before accepting a check button", async () => {
+    const row = await casesMock.get();
+    const ix = makeInteraction("aimod_7_incorrect_1900000000000_check", { manageMessages: true });
+    Object.assign(ix.message, { components: [] });
+    casesMock.get.mockResolvedValueOnce({ ...row, timeoutUntil: 1900000001000 });
+    await handleFeedbackButton(ix);
+    expect(maliciousMock.addIfAbsent).not.toHaveBeenCalled();
+    casesMock.get.mockResolvedValueOnce({ ...row, timeoutUntil: 1900000000000 });
+    await handleFeedbackButton(ix);
+    expect(casesMock.markResolved).toHaveBeenCalledWith(7, "clicker", "incorrect");
+  });
   it("replies no-permission when the clicker lacks perms and is not a mod/notify target", async () => {
     const ix = makeInteraction("aimod_7_correct", {});
     await handleFeedbackButton(ix);
