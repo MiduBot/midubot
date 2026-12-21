@@ -1,3 +1,4 @@
+import { MessageFlags } from "discord.js";
 import { describe, it, expect, beforeEach, mock } from "bun:test";
 import { createMockDb } from "../../mocks/db";
 import { appCache } from "@/core/cache";
@@ -67,11 +68,13 @@ describe("handleHelpSelect", () => {
     await handleHelpSelect(i);
     expect(i.update).toHaveBeenCalled();
     const call = (i.update as ReturnType<typeof mock>).mock.calls[0]?.[0] as {
+      flags: number;
       embeds?: unknown[];
       components?: unknown[];
     };
-    expect(call?.embeds?.length).toBe(1);
-    expect(call?.components?.length).toBe(2);
+    expect(call?.flags).toBe(MessageFlags.IsComponentsV2);
+    expect(call?.embeds).toEqual([]);
+    expect(call?.components?.length).toBe(3);
   });
 
   it("updates the message to a subcommand view", async () => {
@@ -114,16 +117,19 @@ describe("handleHelpButton", () => {
     expect(i.update).toHaveBeenCalled();
   });
 
-  it("close button empties the message", async () => {
+  it("close button replaces the controls with a check mark", async () => {
     const i = makeButtonInteraction({ kind: "close" });
     await handleHelpButton(i);
     expect(i.update).toHaveBeenCalled();
     const call = (i.update as ReturnType<typeof mock>).mock.calls[0]?.[0] as {
+      flags: number;
       embeds?: unknown[];
       components?: unknown[];
     };
     expect(call?.embeds).toEqual([]);
-    expect(call?.components).toEqual([]);
+    expect(call?.flags).toBe(MessageFlags.IsComponentsV2);
+    expect(call?.components).toHaveLength(1);
+    expect(JSON.stringify(call?.components)).toContain("✅");
   });
 
   it("back button updates the view to its target category", async () => {

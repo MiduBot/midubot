@@ -37,8 +37,12 @@ mock.module("@/features/log-channel", () => ({
 mock.module("@/features/language", () => ({
   LanguageService: { getLanguage: mock(async () => "es") },
 }));
+const notifyList = mock(async (): Promise<{ targetId: string; targetType: string }[]> => []);
 mock.module("@/features/ai-mod/services/notify-targets.service", () => ({
-  NotifyTargetsService: { list: mock(async () => []) },
+  NotifyTargetsService: { list: notifyList },
+}));
+mock.module("@/features/ai-mod/services/mod-role.service", () => ({
+  ModRoleService: { list: async () => [{ roleId: "mods" }, { roleId: "mods" }, { roleId: "g1" }] },
 }));
 
 const coordinateDeleteMock = mock(async (_input: unknown, effect: () => Promise<boolean>) => ({
@@ -157,12 +161,21 @@ describe("enforceAiModDecision", () => {
     expect(target2.delete).toHaveBeenCalledTimes(1);
     expect(insertCaseMock).toHaveBeenCalledTimes(2);
     expect(logSendMock).toHaveBeenCalledTimes(2);
+    expect(report.guild!.channels.fetch).toHaveBeenCalledWith("log-1");
+    expect(logSendMock).toHaveBeenCalledWith(expect.objectContaining({
+      content: "<@&mods>",
+      allowedMentions: { parse: [], roles: ["mods"], users: [] },
+    }));
     const alerts = JSON.stringify(logSendMock.mock.calls);
     expect(alerts).toContain("modreview_101_undo_1900000000000");
     expect(alerts).toContain("modreview_102_undo_0");
   });
 
   it("marks the ban with its case and skips timeout for a confirmed repeat offender", async () => {
+    notifyList.mockResolvedValueOnce([
+      { targetType: "role", targetId: "staff" },
+      { targetType: "user", targetId: "admin" },
+    ]);
     const { report, target1 } = setup();
     const ban = mock(async () => {});
     report.guild!.members.fetch = mock(async () => ({
@@ -180,6 +193,33 @@ describe("enforceAiModDecision", () => {
     expect(ban).toHaveBeenCalledWith({ reason: "ai-mod:g1:101" });
     expect(coordinateTimeoutMock).not.toHaveBeenCalled();
     expect(insertCaseMock).toHaveBeenCalledWith(expect.objectContaining({ actionTaken: "delete+ban" }));
+    expect(logSendMock).toHaveBeenCalledWith(expect.objectContaining({
+      content: "<@&staff> <@admin>",
+      allowedMentions: { parse: [], roles: ["staff"], users: ["admin"] },
+    }));
+  });
+
+  it("falls back to a text log with a safe moderator ping when the card fails", async () => {
+    const { report, target1 } = setup();
+    target1.content = "@everyone <@123> spam";
+    notifyList.mockRejectedValueOnce(new Error("notify unavailable"));
+    logSendMock.mockRejectedValueOnce(new Error("card rejected"));
+    await enforceAiModDecision({
+      report, runId: 11,
+      targetIdsByCandidate: new Map([[0, 101]]), messagesByIndex: new Map([[0, target1]]),
+      adjudication: {
+        kind: "auto_violation", targets: [{ candidateIndex: 0, label: "malicious" }],
+        reason: "agreement_violation",
+      },
+      evaluations,
+    });
+    expect(logSendMock).toHaveBeenCalledTimes(2);
+    expect(logSendMock).toHaveBeenLastCalledWith(expect.objectContaining({
+      content: expect.stringContaining("<@&mods>\nai-mod #101 · delete + timeout"),
+      allowedMentions: { parse: [], roles: ["mods"], users: [] },
+    }));
+    expect(JSON.stringify(logSendMock.mock.calls[1])).not.toContain("@everyone");
+    expect(target1.delete).toHaveBeenCalledTimes(1);
   });
 
   it("uses one-hour timeout for temporary actions", async () => {

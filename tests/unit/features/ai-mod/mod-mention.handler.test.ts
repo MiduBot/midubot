@@ -21,6 +21,8 @@ const envMock = {
 mock.module("@/config/env", () => ({ env: envMock }));
 
 const configMock = { isEnabled: mock(async () => true) };
+const quarantine = { eligible: mock(async () => true), record: mock(async () => true) };
+mock.module("@/features/ai-mod/services/quarantine.service", () => ({ quarantine }));
 const modRoleMock = { list: async () => [{ roleId: "mod" }], hasRole: mock(async () => true) };
 const bypassMock = { isBypass: mock(async () => false) };
 const notifyMock = { list: mock(async () => []) };
@@ -126,6 +128,8 @@ import { reviewKnownImage } from "@/features/ai-mod/services/known-image.service
 import { handleModMention } from "@/features/ai-mod/handlers/mod-mention.handler";
 
 beforeEach(() => {
+  quarantine.eligible.mockReset().mockResolvedValue(true);
+  quarantine.record.mockReset().mockResolvedValue(true);
   isIgnoredMock.mockClear();
   isIgnoredMock.mockImplementation(async () => false);
   configMock.isEnabled.mockImplementation(async () => true);
@@ -168,6 +172,55 @@ beforeEach(() => {
 });
 
 describe("handleModMention", () => {
+  it("scans short messages 4 and 5, skips 6 and still handles reports", async () => {
+    getModeMock.mockResolvedValue("autonomous");
+    logChannelMock.getLogChannel.mockResolvedValue("log-1");
+    const msg = createMockMessage({ content: "hola" });
+    Object.assign(msg, { mentions: { roles: new Map() } });
+    for (const n of [4, 5, 6]) {
+      Object.assign(msg, { id: String(n) });
+      quarantine.eligible.mockResolvedValue(n <= 5);
+      await handleModMention(msg);
+      expect(evaluateDualMock).toHaveBeenCalledTimes(Math.min(n - 3, 2));
+    }
+    const candidate = createMockMessage({ id: "target", content: "spam" });
+    await handleModMention(makeReportMessage("mod", { channelMessages: [candidate] }));
+    expect(evaluateDualMock).toHaveBeenCalledTimes(3);
+    expect(quarantine.record).toHaveBeenCalledTimes(2);
+  });
+
+  it("counts a report once during quarantine without a second scan", async () => {
+    getModeMock.mockResolvedValue("autonomous");
+    const candidate = createMockMessage({ id: "target", content: "spam" });
+    await handleModMention(makeReportMessage("mod", { channelMessages: [candidate] }));
+    expect(quarantine.record).toHaveBeenCalledTimes(1);
+    expect(evaluateDualMock).toHaveBeenCalledTimes(1);
+    expect(createRunMock.mock.calls[0]?.[0].candidates[0]).toMatchObject({ messageId: "target" });
+  });
+
+  it("adds only recent repetitions by the same author to the scan", async () => {
+    getModeMock.mockResolvedValue("autonomous");
+    logChannelMock.getLogChannel.mockResolvedValue("log-1");
+    const msg = createMockMessage({ content: "hola" });
+    Object.assign(msg, { mentions: { roles: new Map() }, createdTimestamp: 100_000 });
+    Object.assign(msg.channel.messages, { cache: new Map([
+      ["recent", { ...msg, createdTimestamp: 99_000 }],
+      ["old", { ...msg, createdTimestamp: 1 }],
+      ["other", { ...msg, createdTimestamp: 99_000, author: { id: "another" } }],
+    ]) });
+    await handleModMention(msg);
+    expect(evaluateDualMock).toHaveBeenCalledWith(expect.objectContaining({
+      userPrompt: expect.stringContaining("identical text 1 more time"),
+    }));
+  });
+
+  it("ignores webhook reports", async () => {
+    const msg = makeReportMessage("mod");
+    Object.assign(msg, { webhookId: "hook" });
+    await handleModMention(msg);
+    expect(getModeMock).not.toHaveBeenCalled();
+  });
+
   it("returns early when the feature is disabled", async () => {
     configMock.isEnabled.mockImplementation(async () => false);
     const msg = makeReportMessage("r1");

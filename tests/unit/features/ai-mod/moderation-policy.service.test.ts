@@ -34,8 +34,8 @@ describe("ai-mod moderation policy", () => {
       temporaryThreshold: 0.7,
       allowThreshold: 0.8,
       temporaryActionEnabled: true,
-      primaryPromptVersion: "ai-mod-primary-v1",
-      judgePromptVersion: "ai-mod-judge-v1",
+      primaryPromptVersion: "ai-mod-primary-v2",
+      judgePromptVersion: "ai-mod-judge-v2",
     });
   });
 
@@ -45,6 +45,10 @@ describe("ai-mod moderation policy", () => {
     );
 
     expect(prompts.primary).not.toBe(prompts.judge);
+    for (const prompt of Object.values(prompts)) {
+      expect(prompt).toContain("Message language alone is never a violation");
+      expect(prompt).toContain("phishing");
+    }
     expect(prompts.primary).toContain('"outcome":"allow"|"violation"|"abstain"');
     expect(prompts.primary).toContain('"label":"malicious"|"selfpromo"');
     expect(prompts.judge).toContain("abstain");
