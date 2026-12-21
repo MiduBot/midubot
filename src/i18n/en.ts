@@ -347,6 +347,8 @@ export const en = {
     revoke: "Revoke",
     revoked: "Revoked",
     not_revocable: "Cannot revoke",
+    autonomous_on: "🛡️ Autonomous mode: **on**",
+    autonomous_off: "🛡️ Autonomous mode: **off**",
     check_empty: "No AI moderation actions recorded.",
     auto_ban: "Ban applied",
     undone: "False positive saved. Sanction lifted or already expired",

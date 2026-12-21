@@ -16,7 +16,7 @@ beforeAll(async () => {
     CREATE TABLE ai_mod_cases (
       id INTEGER PRIMARY KEY, guild_id TEXT, created_at INTEGER, action_taken TEXT,
       moderation_target_id INTEGER, feedback_action TEXT, verdict INTEGER DEFAULT 1,
-      confidence REAL DEFAULT 0.95, resolved INTEGER DEFAULT 0
+      confidence REAL DEFAULT 0.95, resolved INTEGER DEFAULT 0, author_id TEXT DEFAULT '123'
     );
     INSERT INTO ai_mod_cases (id,guild_id,created_at,action_taken,moderation_target_id,feedback_action) VALUES
       (1,'g','2024-01-01 00:00:00','delete',NULL,NULL),
@@ -36,7 +36,13 @@ beforeAll(async () => {
 it("selects only the five latest guild actions across timestamp formats", async () => {
   const rows = await CasesService.recentActions("g");
   expect(rows.map(row => row.id)).toEqual([6, 5, 4, 3, 2]);
-  const check = buildActionCheck(rows, getTranslation("es"));
+  const check = buildActionCheck(rows, getTranslation("es"), new Map([["123", "test.user_1"]]), true);
+  expect(check.content).toContain("Modo autónomo: **activado**");
+  expect(check.content).toContain("UTC | @test.user_1 | delete+timeout");
+  expect(check.allowedMentions.parse).toEqual([]);
+  const off = buildActionCheck(rows, getTranslation("en"), new Map(), false);
+  expect(off.content).toContain("Autonomous mode: **off**");
+  expect(off.content).toContain("UTC | ID 123 |");
   expect(check.content.match(/^#/gm)).toHaveLength(5);
   expect(check.content).toContain("#6 | 2024-01-05 00:00 UTC");
   expect(check.content).toContain("Revocada");

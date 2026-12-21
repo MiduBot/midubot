@@ -19,7 +19,9 @@ function undoId(row: Action): string | null {
   return `aimod_${row.id}_incorrect_${until}_check`;
 }
 
-export function buildActionCheck(actions: Action[], t: Translations) {
+export function buildActionCheck(
+  actions: Action[], t: Translations, usernames: ReadonlyMap<string, string>, autonomous: boolean,
+) {
   const buttons = new ActionRowBuilder<ButtonBuilder>();
   const lines = actions.map((row) => {
     const id = undoId(row);
@@ -35,11 +37,16 @@ export function buildActionCheck(actions: Action[], t: Translations) {
     const state = row.targetStatus === "undo_partial" ? t.aiMod.undo_partial
       : row.targetStatus === "undone" || (!row.targetId && row.feedback === "incorrect")
         ? t.aiMod.revoked : row.feedback ? t.aiMod.case_status_resolved : !id ? t.aiMod.not_revocable : "";
-    return [`#${row.id}`, `${date} UTC`, action, `${verdict} ${Math.round(row.confidence * 100)}%`, state]
+    const username = usernames.get(row.authorId);
+    const author = username ? `@${username.replace(/[`\r\n]/g, " ")}` : `ID ${row.authorId}`;
+    return [`#${row.id}`, `${date} UTC`, author, action, `${verdict} ${Math.round(row.confidence * 100)}%`, state]
       .filter(Boolean).join(" | ");
   });
   return {
-    content: codeBlock(lines.join("\n") || t.aiMod.check_empty),
+    content: [
+      autonomous ? t.aiMod.autonomous_on : t.aiMod.autonomous_off,
+      codeBlock(lines.join("\n") || t.aiMod.check_empty),
+    ].join("\n"),
     components: actions.length ? [buttons] : [],
     allowedMentions: { parse: [], repliedUser: false },
   } satisfies MessageReplyOptions;

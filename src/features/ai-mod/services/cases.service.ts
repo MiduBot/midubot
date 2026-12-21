@@ -51,7 +51,7 @@ export class CasesService {
     // Older rows use SQLite timestamps, newer rows use Unix seconds.
     const at = sql<number>`unixepoch(${c.createdAt}, 'auto')`;
     return db.select({
-      id: c.id, at, verdict: c.verdict, confidence: c.confidence,
+      id: c.id, authorId: c.authorId, at, verdict: c.verdict, confidence: c.confidence,
       action: c.actionTaken, timeoutUntil: c.timeoutUntil,
       resolved: c.resolved, feedback: c.feedbackAction,
       targetId: c.moderationTargetId, targetStatus: target.actionStatus,

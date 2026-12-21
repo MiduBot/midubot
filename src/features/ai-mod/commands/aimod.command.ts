@@ -89,7 +89,17 @@ export async function handleAimodCommand(
       await ModerationConfigService.setMode(guildId, "ai-mod", mode);
       await message.reply(t.aiMod.mode.replace("{mode}", mode));
     } else if (sub === "check") {
-      await message.reply(buildActionCheck(await CasesService.recentActions(guildId), t));
+      const [actions, enabled, mode] = await Promise.all([
+        CasesService.recentActions(guildId),
+        AiModConfigService.isEnabled(guildId),
+        ModerationConfigService.getMode(guildId, "ai-mod"),
+      ]);
+      const usernames = new Map<string, string>();
+      await Promise.all([...new Set(actions.map(row => row.authorId))].map(async id => {
+        const user = await message.client.users.fetch(id).catch(() => null);
+        if (user) usernames.set(id, user.username);
+      }));
+      await message.reply(buildActionCheck(actions, t, usernames, enabled && mode === "autonomous"));
     } else if (sub === "cases") {
       await handleCasesList(message, guildId, args.slice(1), t, usage);
     } else if (sub === "case") {

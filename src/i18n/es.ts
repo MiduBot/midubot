@@ -348,6 +348,8 @@ export const es = {
     revoke: "Revocar",
     revoked: "Revocada",
     not_revocable: "No revocable",
+    autonomous_on: "🛡️ Modo autónomo: **activado**",
+    autonomous_off: "🛡️ Modo autónomo: **desactivado**",
     check_empty: "No hay acciones de moderación IA registradas.",
     auto_ban: "Veto aplicado",
     undone: "Falso positivo guardado. Sanción retirada o ya caducada",

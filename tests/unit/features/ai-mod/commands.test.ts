@@ -2,8 +2,9 @@ import { describe, it, expect, beforeEach, mock } from "bun:test";
 import { createMockMessage } from "../../../mocks/discord";
 
 const setMode = mock(async () => {});
+const getMode = mock(async () => "shadow");
 mock.module("@/features/ai-moderation/services/config.service", () => ({
-  ModerationConfigService: { setMode, getMode: async () => "shadow" },
+  ModerationConfigService: { setMode, getMode },
 }));
 const configMock = {
   isEnabled: mock(async () => false),
@@ -119,11 +120,37 @@ describe("handleAimodCommand", () => {
     await handleAimodCommand(msg, ["check"], "m!");
     expect(casesMock.recentActions).toHaveBeenCalledWith("g1");
     expect(msg.reply).toHaveBeenCalledWith(expect.objectContaining({
-      content: expect.stringMatching(/^```[\s\S]*```$/), components: [],
+      content: expect.stringMatching(/\n```[\s\S]*```$/), components: [],
     }));
     await handleAimodCommand(msg, ["status"], "m!");
     expect(msg.reply).toHaveBeenLastCalledWith(expect.stringContaining("check"));
     expect(casesMock.recentActions).toHaveBeenCalledTimes(1);
+  });
+  it("looks up each handle once and keeps actions when a user is unavailable", async () => {
+    const msg = makeMsg();
+    const fetch = mock(async (id: string) => {
+      if (id === "2") throw new Error("Unknown user");
+      return { username: "test.user_1", displayName: "Nickname" };
+    });
+    Object.assign(msg, { client: { users: { fetch } } });
+    casesMock.recentActions.mockResolvedValueOnce(["1", "1", "2"].map((authorId, id) => ({
+      id, authorId, at: 1704412800, action: "delete", confidence: 1, verdict: 1,
+    })) as never);
+    getMode.mockResolvedValueOnce("autonomous");
+    configMock.isEnabled.mockResolvedValueOnce(true);
+    await handleAimodCommand(msg, ["check"], "m!");
+    expect(fetch).toHaveBeenCalledTimes(2);
+    expect(msg.reply).toHaveBeenCalledWith(expect.objectContaining({
+      content: expect.stringMatching(/\*\*(activado|on)\*\*[\s\S]*@test\.user_1[\s\S]*@test\.user_1[\s\S]*ID 2/),
+    }));
+  });
+  it("shows autonomous as off when AI moderation is disabled", async () => {
+    const msg = makeMsg();
+    getMode.mockResolvedValueOnce("autonomous");
+    await handleAimodCommand(msg, ["check"], "m!");
+    expect(msg.reply).toHaveBeenCalledWith(expect.objectContaining({
+      content: expect.stringMatching(/\*\*(desactivado|off)\*\*/),
+    }));
   });
   it("limits the moderator role to check and rejects non-moderators", async () => {
     const msg = makeMsg(false);
