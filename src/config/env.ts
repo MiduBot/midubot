@@ -1,6 +1,17 @@
 import { z } from "zod";
 
 const OWNER_ID = "398321973404368927";
+const DECISION_MODEL = "nvidia/nemotron-3.5-decision-8b";
+
+function parseDecisionModel(value: string | undefined): typeof DECISION_MODEL | undefined {
+  const model = value?.trim().replace(/^(["'])(.*)\1$/, "$2").trim().toLowerCase();
+  if (!model) return undefined;
+  if (model === DECISION_MODEL || model === "nemotron-3.5-decision-8b") return DECISION_MODEL;
+
+  // The logger depends on env. Never print the supplied value during startup.
+  console.warn(`Unsupported AI_MOD_DECISION_MODEL. Expected ${DECISION_MODEL}. Using AI_MODEL for moderation.`);
+  return undefined;
+}
 
 const envSchema = z.object({
   DISCORD_TOKEN: z.string().min(1, "DISCORD_TOKEN is required"),
@@ -14,7 +25,7 @@ const envSchema = z.object({
   AI_API_URL: z.url().optional(),
   AI_API_KEY: z.string().optional(),
   AI_MODEL: z.string().default("deepseek-v4-flash"),
-  AI_MOD_DECISION_MODEL: z.literal("nvidia/nemotron-3.5-decision-8b").optional(),
+  AI_MOD_DECISION_MODEL: z.string().optional().transform(parseDecisionModel),
   AI_MOD_DECISION_FALLBACK: z.enum(["true", "false"]).default("false").transform((value) => value === "true"),
   AI_MOD_AUTO_BAN: z.enum(["true", "false"]).default("false").transform((value) => value === "true"),
   AI_MOD_VISION_MODEL: z.string().min(1).optional(),
