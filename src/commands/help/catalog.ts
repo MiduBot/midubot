@@ -30,6 +30,7 @@ export type HelpCategoryId =
   | "channels"
   | "moderation"
   | "aimod"
+  | "autonomous"
   | "apps"
   | "system";
 
@@ -39,6 +40,7 @@ export const CATEGORY_ORDER: HelpCategoryId[] = [
   "channels",
   "moderation",
   "aimod",
+  "autonomous",
   "apps",
   "system",
 ];
@@ -278,7 +280,7 @@ const es: CategoryHelp[] = [
         emoji: "📂",
         usage: "{prefix}fileexempt add|remove <@usuario | ID> · {prefix}fileexempt list [página]",
         summary: "Gestiona exenciones permanentes del filtro de archivos.",
-        detail: "La exención se aplica en todo el servidor hasta que se retire. Para un solo archivo usa allowfile.",
+        detail: "La exención se aplica al filtro de archivos y a la moderación con IA del servidor hasta que se retire. Para un solo archivo usa allowfile.",
         examples: ["{prefix}fileexempt add @usuario", "{prefix}fileexempt list", "{prefix}fileexempt remove @usuario"],
         permissions: "Administradores y moderadores, solo en el canal de logs del bot.",
       },
@@ -443,6 +445,46 @@ const es: CategoryHelp[] = [
     ],
   },
   {
+    id: "autonomous",
+    name: "Modo autónomo",
+    emoji: "🛡️",
+    color: 0x2980b9,
+    shortDescription: "Activar o detener el análisis sin reportes",
+    longDescription: "Configura Midulog, activa la moderación con IA y elige el modo autónomo. Se omiten administradores, moderadores y usuarios exentos con `fileexempt`.",
+    subcommands: [
+      {
+        id: "aimod-on",
+        name: "aimod on",
+        emoji: "⚡",
+        usage: "{prefix}aimod on",
+        summary: "Activa la moderación con IA.",
+        detail: "Conserva el modo guardado. Consulta el modo activo con `{prefix}aimod status`.",
+        examples: ["{prefix}aimod on"],
+        permissions: "Manage Guild",
+      },
+      {
+        id: "aimod-mode-autonomous",
+        name: "aimod mode autonomous",
+        emoji: "🔎",
+        usage: "{prefix}aimod mode autonomous",
+        summary: "Analiza mensajes sin esperar un reporte.",
+        detail: "Requiere Midulog y la moderación con IA activada. Usa Deshacer en Midulog para retirar una sanción y guardar la corrección.",
+        examples: ["{prefix}aimod mode autonomous"],
+        permissions: "Manage Guild",
+      },
+      {
+        id: "aimod-mode-off",
+        name: "aimod mode off",
+        emoji: "⏹️",
+        usage: "{prefix}aimod mode off",
+        summary: "Detiene el análisis autónomo y conserva los reportes.",
+        detail: "Cambia a `assisted`. Para desactivar toda la moderación de aimod usa `{prefix}aimod off`.",
+        examples: ["{prefix}aimod mode off"],
+        permissions: "Manage Guild",
+      },
+    ],
+  },
+  {
     id: "aimod",
     name: "Moderación IA",
     emoji: "🤖",
@@ -456,11 +498,13 @@ const es: CategoryHelp[] = [
         name: "aimod",
         emoji: "⚡",
         aliases: ["aimod"],
-        usage: "{prefix}aimod <on|off|status|cases [pending|resolved|all] [página]|case <id>>",
+        usage: "{prefix}aimod <on|off|status|mode <shadow|assisted|autonomous|off>|cases [pending|resolved|all] [página]|case <id>>",
         summary: "Activa, desactiva, consulta estado o lista casos de la moderación IA.",
         detail:
           "• `{prefix}aimod on` — activa el feature en este servidor.\n" +
           "• `{prefix}aimod off` — lo desactiva.\n" +
+          "• `{prefix}aimod mode autonomous` — analiza contenido sin reporte. Requiere Midulog. Deshacer retira la sanción y guarda la corrección.\n" +
+          "• `{prefix}aimod mode off` — vuelve a `assisted` y mantiene los reportes por mención.\n" +
           "• `{prefix}aimod status` — muestra si está activado.\n" +
           "• `{prefix}aimod cases [pending|resolved|all] [página]` — lista casos (default: pending).\n" +
           "• `{prefix}aimod case <id>` — detalle de un caso.\n\n" +
@@ -902,7 +946,7 @@ const en: CategoryHelp[] = [
         emoji: "📂",
         usage: "{prefix}fileexempt add|remove <@user | ID> · {prefix}fileexempt list [page]",
         summary: "Manage permanent file filter exemptions.",
-        detail: "Exemptions apply throughout the server until removed. Use allowfile for a single upload.",
+        detail: "Exemptions apply to file filtering and AI moderation across the server until removed. Use allowfile for a single upload.",
         examples: ["{prefix}fileexempt add @user", "{prefix}fileexempt list", "{prefix}fileexempt remove @user"],
         permissions: "Administrators and moderators in the bot’s log channel only.",
       },
@@ -1067,6 +1111,46 @@ const en: CategoryHelp[] = [
     ],
   },
   {
+    id: "autonomous",
+    name: "Autonomous mode",
+    emoji: "🛡️",
+    color: 0x2980b9,
+    shortDescription: "Start or stop scanning without reports",
+    longDescription: "Configure Midulog, enable AI moderation and select autonomous mode. Admins, moderators and users listed by `fileexempt` are skipped.",
+    subcommands: [
+      {
+        id: "aimod-on",
+        name: "aimod on",
+        emoji: "⚡",
+        usage: "{prefix}aimod on",
+        summary: "Enable AI moderation.",
+        detail: "Keeps the saved mode. Check it with `{prefix}aimod status`.",
+        examples: ["{prefix}aimod on"],
+        permissions: "Manage Guild",
+      },
+      {
+        id: "aimod-mode-autonomous",
+        name: "aimod mode autonomous",
+        emoji: "🔎",
+        usage: "{prefix}aimod mode autonomous",
+        summary: "Scan messages without waiting for a report.",
+        detail: "Requires Midulog and AI moderation. Use Undo in Midulog to reverse a sanction and save the correction.",
+        examples: ["{prefix}aimod mode autonomous"],
+        permissions: "Manage Guild",
+      },
+      {
+        id: "aimod-mode-off",
+        name: "aimod mode off",
+        emoji: "⏹️",
+        usage: "{prefix}aimod mode off",
+        summary: "Stop autonomous scans and keep reports enabled.",
+        detail: "Switches to `assisted`. To disable all aimod moderation, use `{prefix}aimod off`.",
+        examples: ["{prefix}aimod mode off"],
+        permissions: "Manage Guild",
+      },
+    ],
+  },
+  {
     id: "aimod",
     name: "AI Moderation",
     emoji: "🤖",
@@ -1080,11 +1164,13 @@ const en: CategoryHelp[] = [
         name: "aimod",
         emoji: "⚡",
         aliases: ["aimod"],
-        usage: "{prefix}aimod <on|off|status|cases [pending|resolved|all] [page]|case <id>>",
+        usage: "{prefix}aimod <on|off|status|mode <shadow|assisted|autonomous|off>|cases [pending|resolved|all] [page]|case <id>>",
         summary: "Enable, disable, check status, or list AI moderation cases.",
         detail:
           "• `{prefix}aimod on` — enable the feature in this server.\n" +
           "• `{prefix}aimod off` — disable it.\n" +
+          "• `{prefix}aimod mode autonomous` — scan content without a report. Requires Midulog. Undo removes the sanction and saves feedback.\n" +
+          "• `{prefix}aimod mode off` — return to `assisted` and keep mention reports enabled.\n" +
           "• `{prefix}aimod status` — show whether it's enabled.\n" +
           "• `{prefix}aimod cases [pending|resolved|all] [page]` — list cases (default: pending).\n" +
           "• `{prefix}aimod case <id>` — show case detail.\n\n" +

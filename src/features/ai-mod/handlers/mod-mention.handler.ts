@@ -1,3 +1,5 @@
+import { createHash } from "node:crypto";
+import { isAiModerationExempt } from "@/features/ai-moderation/services/exemptions.service";
 import type { Message, TextChannel, Guild } from "discord.js";
 import { ChannelType, PermissionFlagsBits } from "discord.js";
 import { env } from "@/config/env";
@@ -29,6 +31,7 @@ import {
 } from "../services/selfpromo-platform.service";
 import {
   collectReportEvidence,
+  toCandidate,
   type ReportEvidence,
 } from "../services/report-evidence.service";
 import { enforceAiModDecision } from "../services/moderation-enforcement.service";
@@ -179,10 +182,13 @@ async function prepareAdjudication(
   mode: ModerationMode,
   evidence: ReportEvidence,
   t: ReturnType<typeof getTranslation>,
+  proactive?: { images: Buffer[] },
 ): Promise<PreparedAdjudication | null> {
   const correctionContext = await ModerationReviewService.listCorrectionContext(guildId, "ai-mod");
-  const prompts = buildAiModPrompts(correctionContext);
+  const history = await ContextBuilderService.buildContext(guildId);
+  const prompts = buildAiModPrompts([history.examples, history.prompts.slice(0, 3000), correctionContext].join("\n"));
   const evaluation = await evaluateDual({
+    images: proactive?.images,
     candidates: evidence.candidates,
     policy: AI_MOD_POLICY,
     primarySystemPrompt: prompts.primary,
@@ -195,13 +201,16 @@ async function prepareAdjudication(
     policy: AI_MOD_POLICY,
   });
 
+  // Don't retain ordinary conversations or sanction on weak or conflicting signals.
+  if (proactive && (adjudication.kind !== "auto_violation" || adjudication.targets.length !== 1)) return null;
+
   try {
     const persisted = await ModerationRunsService.create({
       guildId,
       feature: "ai-mod",
       mode,
       triggerMessageId: message.id,
-      reporterId: message.author.id,
+      reporterId: proactive ? null : message.author.id,
       reportContent: evidence.reportContent,
       candidates: evidence.candidates,
       evaluation,
@@ -314,6 +323,56 @@ async function sendRichReviewAlert(input: {
   });
 }
 
+let pendingScans = 0;
+const MAX_PENDING_SCANS = 8;
+
+async function scanContent(message: Message, guildId: string): Promise<void> {
+  const hasImages = env.AI_MOD_VISION_MODEL && message.attachments.some((file) =>
+    file.contentType?.startsWith("image/") && file.size <= 8 * 1024 * 1024);
+  const text = message.content.trim();
+  if (!hasImages && text.length < 40 && !/https?:|www\.|discord\.gg|@everyone|@here|nitro|crypto|airdrop|gratis|regalo|gift|t\.me\//i.test(text)) return;
+  if (pendingScans >= MAX_PENDING_SCANS || !message.member || !message.deletable) return;
+  pendingScans++;
+  try {
+    if (await isAiModerationExempt(message)) return;
+    const logId = await LogChannelService.getLogChannel(guildId);
+    if (!logId || logId === message.channelId) return;
+    const candidate = toCandidate(message, 0, text);
+    const eligible = candidate.attachments.filter((file) =>
+      message.attachments.some((source) => source.url === file.url && source.size <= 8 * 1024 * 1024));
+    const files = hasImages ? await prepareEvidenceFiles(eligible) : [];
+    const images = files.map((file) => file.attachment);
+    for (const image of images) {
+      candidate.content += `${candidate.content ? "\n" : ""}[image:${createHash("sha256").update(image).digest("hex")}]`;
+    }
+    if (!candidate.content.trim()) return;
+    const previous = await ModerationReviewService.previousDecision(guildId, candidate.content);
+    if (previous?.expectedLabel === "allow") return;
+    const evidence: ReportEvidence = {
+      selection: "fixed", reportContent: "", candidates: [candidate],
+      messagesByIndex: new Map([[0, message]]),
+    };
+    const t = getTranslation(await LanguageService.getLanguage(guildId));
+    const prepared = await prepareAdjudication(message, guildId, "autonomous", evidence, t, { images });
+    if (!prepared) return;
+    const current = await message.fetch(true).catch(() => null);
+    if (!current || current.content.trim() !== text || current.editedTimestamp !== message.editedTimestamp ||
+        current.attachments.size !== message.attachments.size || !current.attachments.every((file) => message.attachments.has(file.id)) ||
+        !current.member || !current.deletable || await isAiModerationExempt(current) || !await AiModConfigService.isEnabled(guildId) ||
+        await ModerationConfigService.getMode(guildId, "ai-mod") !== "autonomous") return;
+
+    await enforceAiModDecision({
+      report: current, runId: prepared.runId, targetIdsByCandidate: prepared.targetIdsByCandidate,
+      messagesByIndex: new Map([[0, current]]), adjudication: prepared.adjudication,
+      evaluations: prepared.evaluation,
+      banRepeatOffender: env.AI_MOD_AUTO_BAN && previous?.action === "confirm" &&
+        previous.label === "malicious" && previous.authorId === current.author.id && previous.messageId !== current.id,
+    });
+  } finally {
+    pendingScans--;
+  }
+}
+
 export async function handleModMention(message: Message): Promise<void> {
   try {
     if (!message.guild) return;
@@ -338,16 +397,19 @@ export async function handleModMention(message: Message): Promise<void> {
 
     // Mod-role trigger: any mentioned role registered as a mod role.
     const mentionedRoleIds = [...message.mentions.roles.keys()];
-    if (mentionedRoleIds.length === 0) return;
     const isModMention = await Promise.all(
       mentionedRoleIds.map((rid) => ModRoleService.hasRole(guildId, rid)),
     );
-    if (!isModMention.some(Boolean)) return;
+    const mode = await ModerationConfigService.getMode(guildId, "ai-mod");
+    if (!isModMention.some(Boolean)) {
+      if (mode === "autonomous") await scanContent(message, guildId);
+      return;
+    }
 
+    if (await isAiModerationExempt(message)) return;
     const lang = await LanguageService.getLanguage(guildId);
     const t = getTranslation(lang);
 
-    const mode = await ModerationConfigService.getMode(guildId, "ai-mod");
     const evidence = await collectReportEvidence(message);
     if (evidence.candidates.length === 0) return;
 
@@ -468,6 +530,7 @@ export async function handleModMention(message: Message): Promise<void> {
 
       await sweepCrossChannelMessages(message.guild, crossChannel);
 
+      let timeoutUntil = 0;
       let actionLabel = t.aiMod.action_timeout;
       try {
         const member = await message.guild.members.fetch(authorId).catch(() => null);
@@ -475,7 +538,7 @@ export async function handleModMention(message: Message): Promise<void> {
           if (member.isCommunicationDisabled()) {
             actionLabel = t.aiMod.action_already_timeout;
           } else {
-            const ok = await safeTimeout(member, ONE_DAY_MS, `ai-mod: ${primary.reason}`);
+            const ok = await safeTimeout(member, ONE_DAY_MS, `ai-mod: ${primary.reason}`, (until) => { timeoutUntil = until; });
             if (!ok) actionLabel = t.aiMod.action_no_permission;
           }
         }
@@ -511,7 +574,7 @@ export async function handleModMention(message: Message): Promise<void> {
         actionTaken: actionLabel,
       });
       SanctionCache.set(guildId, authorId, caseId, primary.message.channelId);
-      await sendFlaggedAlert(message, guildId, t, primary, actionLabel, caseId);
+      await sendFlaggedAlert(message, guildId, t, primary, actionLabel, caseId, true, timeoutUntil);
     }
 
     // Precaution alert (inconclusive + borderline), only if none actionable.
@@ -605,6 +668,7 @@ async function sendFlaggedAlert(
   actionLabel: string,
   caseId: number,
   includeButtons = true,
+  timeoutUntil = 0,
 ): Promise<void> {
   const logChannelId = await LogChannelService.getLogChannel(guildId);
   if (!logChannelId) {
@@ -619,6 +683,7 @@ async function sendFlaggedAlert(
   const { embed, components } = buildFlaggedEmbed(
     {
       caseId,
+      timeoutUntil,
       authorTag: f.message.author.tag,
       authorId: f.message.author.id,
       channelId: f.message.channelId,

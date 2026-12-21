@@ -62,7 +62,7 @@ export async function handleFeedbackButton(
   });
 
   const caseRow = await CasesService.get(caseId);
-  if (!caseRow || caseRow.resolved) {
+  if (!caseRow || caseRow.guildId !== guildId || caseRow.resolved) {
     await interaction.editReply({ content: t.aiMod.case_already_resolved });
     return;
   }
@@ -81,10 +81,12 @@ export async function handleFeedbackButton(
     try {
       const guild = interaction.guild;
       if (guild) {
-        const offender = await guild.members.fetch(caseRow.authorId).catch(() => null);
+        const offender = await guild.members.fetch({ user: caseRow.authorId, force: true }).catch(() => null);
         if (!offender) {
           steps.push(t.aiMod.feedback_action_timeout_not_removed);
-        } else if (!offender.isCommunicationDisabled()) {
+        } else if (!offender.isCommunicationDisabled() ||
+            offender.communicationDisabledUntilTimestamp !== Number(parts[3]) ||
+            !interaction.memberPermissions?.has(PermissionFlagsBits.ModerateMembers)) {
           steps.push(t.aiMod.feedback_action_timeout_not_removed);
         } else {
           try {

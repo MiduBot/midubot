@@ -117,7 +117,7 @@ export const moderationActionsTable = sqliteTable(
     targetId: integer("target_id")
       .notNull()
       .references(() => moderationTargetsTable.id, { onDelete: "cascade" }),
-    actionType: text("action_type", { enum: ["delete", "timeout"] }).notNull(),
+    actionType: text("action_type", { enum: ["delete", "timeout", "ban"] }).notNull(),
     status: text("status", { enum: ["pending", "succeeded", "failed"] }).notNull(),
     error: text("error"),
     createdAt: integer("created_at", { mode: "timestamp" })

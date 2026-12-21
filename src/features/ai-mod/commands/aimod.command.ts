@@ -1,4 +1,5 @@
 import { Message, PermissionFlagsBits } from "discord.js";
+import { ModerationConfigService } from "@/features/ai-moderation/services/config.service";
 import { AiModConfigService } from "../services/ai-mod-config.service";
 import {
   CasesService,
@@ -73,9 +74,22 @@ export async function handleAimodCommand(
     } else if (sub === "off") {
       await AiModConfigService.setEnabled(guildId, false);
       await message.reply(t.aiMod.enabled_off);
+    } else if (sub === "mode") {
+      const requested = args[1]?.toLowerCase();
+      const mode = requested === "off" ? "assisted" : requested;
+      if (mode !== "autonomous" && mode !== "assisted" && mode !== "shadow") {
+        await message.reply(usage);
+        return;
+      }
+      await ModerationConfigService.setMode(guildId, "ai-mod", mode);
+      await message.reply(t.aiMod.mode.replace("{mode}", mode));
     } else if (sub === "status") {
       const enabled = await AiModConfigService.isEnabled(guildId);
-      await message.reply(enabled ? t.aiMod.enabled_status_on : t.aiMod.enabled_status_off);
+      const mode = await ModerationConfigService.getMode(guildId, "ai-mod");
+      await message.reply([
+        enabled ? t.aiMod.enabled_status_on : t.aiMod.enabled_status_off,
+        t.aiMod.mode.replace("{mode}", mode),
+      ].join("\n"));
     } else if (sub === "cases") {
       await handleCasesList(message, guildId, args.slice(1), t, usage);
     } else if (sub === "case") {

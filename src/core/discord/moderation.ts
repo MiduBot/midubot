@@ -20,10 +20,14 @@ export async function safeTimeout(
   member: GuildMember,
   durationMs: number,
   reason?: string,
+  onApplied?: (until: number) => void,
 ): Promise<boolean> {
   try {
     if (member.moderatable) {
-      await member.timeout(durationMs, reason);
+      const updated = await member.timeout(durationMs, reason);
+      if (updated?.communicationDisabledUntilTimestamp) {
+        onApplied?.(updated.communicationDisabledUntilTimestamp);
+      }
       return true;
     }
   } catch (error) {

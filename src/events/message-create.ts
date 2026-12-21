@@ -86,16 +86,16 @@ export async function handleMessageCreate(
     void enforceJobGuard(message).catch((e) => {
       logger.error("Error in enforceJobGuard", e);
     });
-    // ai-mod may wait a long time for the LLM; do not block the rest of the pipeline.
-    void handleModMention(message).catch((e) => {
-      logger.error("Error in handleModMention", e);
-    });
     void handleChatbot(message).catch((e) => {
       logger.error("Error in handleChatbot", e);
     });
 
     if (message.attachments.size > 0 || containsImageUrl(message.content)) {
-      await monitorImages(message);
+      if (await monitorImages(message)) return;
     }
+    // A known image has already been handled by the fingerprint filter.
+    void handleModMention(message).catch((e) => {
+      logger.error("Error in handleModMention", e);
+    });
   }
 }
