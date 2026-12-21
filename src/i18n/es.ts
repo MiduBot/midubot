@@ -437,6 +437,7 @@ export const es = {
     moderation: "Moderación",
     available: "Disponible",
     unavailable: "Sin respuesta válida",
+    decision_fallback: "Respaldo de moderación configurado",
     unconfigured: "Falta configurar la API",
     timeout: "Tiempo de espera agotado",
     testing: "🔄 Probando conexión con la IA...",

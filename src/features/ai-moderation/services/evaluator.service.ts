@@ -10,7 +10,7 @@ import type {
   ModerationCandidate,
   ModerationPolicy,
 } from "../types";
-import { parseModelEvaluation } from "./output-parser.service";
+import { moderationResponseSchema, parseModelEvaluation } from "./output-parser.service";
 import { evaluateDecisions } from "./decision.service";
 
 export interface DualEvaluationInput {
@@ -54,10 +54,13 @@ function normalizeSettledAttempt(
 }
 
 async function runEvaluation(input: DualEvaluationInput): Promise<DualEvaluationResult> {
+  let fallback = false;
   if (env.AI_MOD_DECISION_MODEL && input.policy.feature === "ai-mod" &&
       !input.images?.length && input.candidates.length &&
       input.candidates.every((candidate) => candidate.content.trim() && candidate.content !== "(image)" && !candidate.attachments.length)) {
-    return evaluateDecisions(input);
+    const decision = await evaluateDecisions(input);
+    if (decision) return decision;
+    fallback = true;
   }
   const messages: ChatTurn[] = [{
     role: "user",
@@ -66,9 +69,11 @@ async function runEvaluation(input: DualEvaluationInput): Promise<DualEvaluation
       : input.userPrompt,
   }];
   const options = {
+    ...(!input.images?.length && env.AI_MODEL === "nvidia/nemotron-3.5-lightning-30b-a3b" &&
+      { responseSchema: moderationResponseSchema }),
     model: input.images?.length ? env.AI_MOD_VISION_MODEL : env.AI_MODEL,
     temperature: 0,
-    timeoutMs: 180_000,
+    timeoutMs: fallback ? 20_000 : 180_000,
   };
   const [primarySettled, judgeSettled] = await Promise.allSettled([
     AIClientService.chatMessagesAttempt(input.primarySystemPrompt, messages, options),

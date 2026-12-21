@@ -424,7 +424,10 @@ async function runPing(
       .catch((error) => {
         const status = error instanceof Error && error.name === "TimeoutError" ? t.ai.timeout : t.ai.unavailable;
         const degraded = error instanceof Error && error.message.endsWith("DEGRADED");
-        return `❌ ${name} · ${degraded ? "DEGRADED" : status}`;
+        const fallback = env.AI_MOD_DECISION_FALLBACK
+          ? `\n↪️ ${t.ai.decision_fallback} · \`${env.AI_MODEL}\``
+          : "";
+        return `❌ ${name} · ${degraded ? "DEGRADED" : status}${fallback}`;
       }));
   }
   const lines = await Promise.all(checks);

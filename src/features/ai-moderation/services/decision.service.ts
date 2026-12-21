@@ -4,6 +4,10 @@ import { logger } from "@/core/logger";
 import type { EvaluationAttempt, EvaluationTarget } from "../types";
 import type { DualEvaluationInput, DualEvaluationResult } from "./evaluator.service";
 
+const RETRY_AFTER_MS = 60_000;
+let retryAt = 0;
+class DecisionUnavailable extends Error {}
+
 const responseSchema = z.object({
   model: z.literal("nvidia/nemotron-3.5-decision-8b"),
   answers: z.record(z.string(), z.object({
@@ -46,17 +50,21 @@ async function requestDecision(state: string, questions: ReturnType<typeof quest
     method: "POST",
     headers: { Authorization: `Bearer ${env.AI_API_KEY}`, "Content-Type": "application/json" },
     body: JSON.stringify({ model: env.AI_MOD_DECISION_MODEL, state, questions }),
-    signal: AbortSignal.timeout(25_000),
+    signal: AbortSignal.timeout(env.AI_MOD_DECISION_FALLBACK ? 5_000 : 25_000),
     redirect: "error",
   });
   if (!response.ok) {
     const degraded = (await response.text()).includes("DEGRADED");
-    throw new Error(`NVIDIA Decision HTTP ${response.status}${degraded ? " DEGRADED" : ""}`);
+    if (degraded || response.status === 408 || response.status === 429 || response.status >= 500) {
+      throw new DecisionUnavailable(`NVIDIA Decision HTTP ${response.status}${degraded ? " DEGRADED" : ""}`);
+    }
+    throw new Error(`NVIDIA Decision HTTP ${response.status}`);
   }
   const data = responseSchema.parse(await response.json());
   if (Object.keys(questions).some((key) => !data.answers[key])) {
     throw new Error("Incomplete NVIDIA Decision response");
   }
+  retryAt = 0;
   return { ...data, latencyMs: Date.now() - start };
 }
 
@@ -100,7 +108,9 @@ function toAttempt(
   };
 }
 
-export async function evaluateDecisions(input: DualEvaluationInput): Promise<DualEvaluationResult> {
+// A null result delegates to the existing dual evaluator, never to an automatic verdict.
+export async function evaluateDecisions(input: DualEvaluationInput): Promise<DualEvaluationResult | null> {
+  if (env.AI_MOD_DECISION_FALLBACK && Date.now() < retryAt) return null;
   const questions: ReturnType<typeof questionsFor> = {};
   for (const candidate of input.candidates) Object.assign(questions, questionsFor(candidate.index));
   try {
@@ -116,6 +126,11 @@ export async function evaluateDecisions(input: DualEvaluationInput): Promise<Dua
     };
   } catch (error) {
     const status = error instanceof Error && error.name === "TimeoutError" ? "timeout" : "provider_error";
+    if (env.AI_MOD_DECISION_FALLBACK && (status === "timeout" || error instanceof DecisionUnavailable)) {
+      retryAt = Date.now() + RETRY_AFTER_MS;
+      logger.warn(`ai-mod: ${error}; using ${env.AI_MODEL} for 60s`);
+      return null;
+    }
     const failure: EvaluationAttempt = { status, error: error instanceof z.ZodError ? "Invalid decision response" : String(error) };
     logger.warn(`ai-mod: ${failure.error}`);
     return { primary: failure, judge: failure, primaryGeneration: null, judgeGeneration: null };

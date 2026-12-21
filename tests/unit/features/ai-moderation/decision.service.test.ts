@@ -16,6 +16,7 @@ mock.module("@/features/ai-mod/services/ai-client.service", () => ({
 }));
 import { evaluateDual } from "@/features/ai-moderation/services/evaluator.service";
 import { pingDecision } from "@/features/ai-moderation/services/decision.service";
+import { env } from "@/config/env";
 
 const input = {
   policy: AI_MOD_POLICY,
@@ -41,11 +42,55 @@ function response(flag: number, clear: number) {
 }
 
 afterEach(() => {
+  env.AI_MOD_DECISION_FALLBACK = false;
   mock.restore();
   generate.mockClear();
 });
 
 describe("NVIDIA Decision", () => {
+  it("uses the bounded dual fallback on timeout, skips the outage and recovers after a ping", async () => {
+    env.AI_MOD_DECISION_FALLBACK = true;
+    const request = spyOn(globalThis, "fetch")
+      .mockRejectedValueOnce(new DOMException("timeout", "TimeoutError"))
+      .mockResolvedValueOnce(response(0.01, 0.99))
+      .mockResolvedValueOnce(response(0.01, 0.99));
+    const result = await evaluateDual(input);
+    expect(adjudicate({ ...result, policy: AI_MOD_POLICY }).kind).toBe("technical_error");
+    expect(generate).toHaveBeenCalledTimes(2);
+    expect(generate).toHaveBeenCalledWith("primary", expect.any(Array), expect.objectContaining({ timeoutMs: 20_000 }));
+    await evaluateDual(input);
+    expect(request).toHaveBeenCalledTimes(1);
+    expect(generate).toHaveBeenCalledTimes(4);
+    await pingDecision();
+    const recovered = await evaluateDual(input);
+    expect(adjudicate({ ...recovered, policy: AI_MOD_POLICY }).kind).toBe("auto_allow");
+    expect(generate).toHaveBeenCalledTimes(4);
+  });
+
+  it("uses the fallback for NVIDIA DEGRADED and retries Decision after one minute", async () => {
+    env.AI_MOD_DECISION_FALLBACK = true;
+    const now = Date.now();
+    const clock = spyOn(Date, "now").mockReturnValue(now);
+    const request = spyOn(globalThis, "fetch")
+      .mockResolvedValueOnce(new Response("DEGRADED", { status: 400 }))
+      .mockResolvedValueOnce(response(0.01, 0.99));
+    await evaluateDual(input);
+    expect(generate).toHaveBeenCalledTimes(2);
+    clock.mockReturnValue(now + 60_001);
+    await evaluateDual(input);
+    expect(request).toHaveBeenCalledTimes(2);
+    expect(generate).toHaveBeenCalledTimes(2);
+  });
+
+  it("does not bypass validation or authentication errors with a fallback", async () => {
+    env.AI_MOD_DECISION_FALLBACK = true;
+    spyOn(globalThis, "fetch").mockResolvedValueOnce(response(1.2, 0.02))
+      .mockResolvedValueOnce(new Response("unauthorized", { status: 401 }));
+    await evaluateDual(input);
+    await evaluateDual(input);
+    expect(generate).not.toHaveBeenCalled();
+  });
+
   it("uses one structured request, preserves evidence and counts usage once", async () => {
     const request = spyOn(globalThis, "fetch").mockResolvedValue(response(0.98, 0.01));
     const result = await evaluateDual(input);

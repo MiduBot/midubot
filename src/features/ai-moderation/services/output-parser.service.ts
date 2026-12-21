@@ -1,9 +1,22 @@
+import { z } from "zod";
 import type {
   EvaluationAttempt,
   EvaluationTarget,
   ModerationCandidate,
   ModerationPolicy,
 } from "../types";
+
+// Constrain decoding on providers that support it. Always validate evidence below.
+export const moderationResponseSchema = z.toJSONSchema(z.strictObject({
+  outcome: z.enum(["allow", "violation", "abstain"]),
+  confidence: z.number().min(0).max(1),
+  targets: z.array(z.strictObject({
+    candidateIndex: z.int(),
+    label: z.enum(["malicious", "selfpromo", "job_offer"]),
+    evidence: z.array(z.strictObject({ quote: z.string(), policyTag: z.string() })),
+  })),
+  reason: z.string(),
+}));
 
 function normalize(value: string): string {
   return value.replace(/\s+/g, " ").trim().toLocaleLowerCase();

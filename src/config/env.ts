@@ -15,6 +15,7 @@ const envSchema = z.object({
   AI_API_KEY: z.string().optional(),
   AI_MODEL: z.string().default("deepseek-v4-flash"),
   AI_MOD_DECISION_MODEL: z.literal("nvidia/nemotron-3.5-decision-8b").optional(),
+  AI_MOD_DECISION_FALLBACK: z.enum(["true", "false"]).default("false").transform((value) => value === "true"),
   AI_MOD_AUTO_BAN: z.enum(["true", "false"]).default("false").transform((value) => value === "true"),
   AI_MOD_VISION_MODEL: z.string().min(1).optional(),
   AI_CHAT_MODEL: z.string().min(1).optional(),

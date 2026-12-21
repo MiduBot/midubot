@@ -22,6 +22,7 @@ export type AIGenerationAttempt =
   | { status: "timeout" | "provider_error"; error: string };
 
 export interface ChatOptions {
+  responseSchema?: Record<string, unknown>;
   temperature?: number;
   timeoutMs?: number;
   maxOutputTokens?: number;
@@ -145,6 +146,7 @@ export class AIClientService {
       temperature: options?.temperature ?? 0.9,
       timeoutMs: options?.timeoutMs ?? 25_000,
       maxOutputTokens: options?.maxOutputTokens,
+      responseSchema: options?.responseSchema,
       model: options?.model ?? env.AI_CHAT_MODEL ?? env.AI_MODEL,
     });
   }
@@ -153,6 +155,7 @@ export class AIClientService {
     systemPrompt: string,
     messages: ChatTurn[],
     options: {
+      responseSchema?: Record<string, unknown>;
       temperature: number;
       timeoutMs: number;
       maxOutputTokens?: number;
@@ -181,6 +184,19 @@ export class AIClientService {
         baseURL: normalizeBaseUrl(env.AI_API_URL),
         apiKey: env.AI_API_KEY,
         fetch: clineFetch,
+        // Keep short replies and moderation JSON within their output budget.
+        transformRequestBody: options.model === "nvidia/nemotron-3.5-lightning-30b-a3b"
+          ? (body) => ({
+              ...body,
+              chat_template_kwargs: { enable_thinking: false },
+              ...(options.responseSchema && {
+                response_format: {
+                  type: "json_schema",
+                  json_schema: { name: "moderation", strict: true, schema: options.responseSchema },
+                },
+              }),
+            })
+          : undefined,
       });
 
       const result = await generateText({
