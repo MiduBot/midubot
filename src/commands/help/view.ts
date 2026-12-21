@@ -220,7 +220,7 @@ function buildSubcommandEmbed(
   const embed = new EmbedBuilder()
     .setColor(cat.color)
     .setTitle(`${cat.emoji} ${cat.name}  ›  ${sub.emoji} ${sub.name}`)
-    .setDescription(sub.detail)
+    .setDescription(replacePrefix(sub.detail, prefix))
     .setTimestamp(new Date());
 
   embed.addFields({

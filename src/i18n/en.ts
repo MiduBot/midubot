@@ -431,7 +431,12 @@ export const en = {
   },
   ai: {
     no_permission: "You don't have permission to use this.",
-    usage: "Usage: `{prefix}ai <on|off|channel|mode|allow|status|test>`",
+    usage: "Usage: `{prefix}ai <on|off|channel|mode|allow|status|ping|test>`",
+    moderation: "Moderation",
+    available: "Available",
+    unavailable: "No valid response",
+    unconfigured: "API not configured",
+    timeout: "Timed out",
     testing: "🔄 Testing AI connection...",
     ok: "✅ AI responds in {elapsed}ms (model {model}):\n```\n{response}\n```",
     fail: "❌ Could not connect to AI. Check configuration.",

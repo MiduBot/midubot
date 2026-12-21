@@ -1,5 +1,5 @@
 import { ChannelType, Message, PermissionFlagsBits } from "discord.js";
-import { isSuperdev } from "@/config/env";
+import { env, isSuperdev } from "@/config/env";
 import { AIClientService } from "@/features/ai-mod";
 import { LanguageService } from "@/features/language";
 import { getTranslation } from "@/i18n";
@@ -34,12 +34,13 @@ export async function handleAiCommand(
 
   const sub = args[0].toLowerCase();
 
-  if (sub === "test") {
+  if (sub === "test" || sub === "ping") {
     if (!isSuperdev(message.author.id)) {
       await message.reply(t.ai.no_permission);
       return;
     }
-    await runTest(message, t);
+    if (sub === "ping") await runPing(message, t);
+    else await runTest(message, t);
     return;
   }
 
@@ -384,6 +385,37 @@ async function handleChannel(
 
   await AiChatConfigService.setChannel(guildId, channelId);
   await message.reply(t.ai.channel_set.replace("{channelId}", channelId));
+}
+
+async function runPing(
+  message: Message,
+  t: ReturnType<typeof getTranslation>,
+): Promise<void> {
+  const reply = await message.reply(t.ai.testing);
+  const chat = env.AI_CHAT_MODEL ?? env.AI_MODEL;
+  const models = chat === env.AI_MODEL
+    ? [[`Chat + ${t.ai.moderation}`, chat]]
+    : [["Chat", chat], [t.ai.moderation, env.AI_MODEL]];
+
+  const lines = await Promise.all(models.map(async ([label, model]) => {
+    const name = `**${label}** · \`${model}\``;
+    if (!env.AI_API_URL || !env.AI_API_KEY) return `⚠️ ${name} · ${t.ai.unconfigured}`;
+    try {
+      const attempt = await AIClientService.chatMessagesAttempt(
+        "Reply with OK only.",
+        [{ role: "user", content: "ping" }],
+        { model, temperature: 0, timeoutMs: 15_000, maxOutputTokens: 64 },
+      );
+      if (attempt.status === "timeout") return `⏱️ ${name} · ${t.ai.timeout}`;
+      if (attempt.status === "ok" && attempt.result.text.trim()) {
+        return `✅ ${name} · ${t.ai.available} · ${attempt.result.latencyMs} ms`;
+      }
+    } catch (error) {
+      logger.error("ai ping command error", error);
+    }
+    return `❌ ${name} · ${t.ai.unavailable}`;
+  }));
+  await reply.edit(lines.join("\n"));
 }
 
 async function runTest(

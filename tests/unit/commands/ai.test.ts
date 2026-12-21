@@ -1,4 +1,6 @@
-import { describe, it, expect, beforeEach, mock } from "bun:test";
+import { describe, it, expect, beforeEach, afterEach, mock } from "bun:test";
+import { env } from "@/config/env";
+import type { AIGenerationAttempt } from "@/features/ai-mod/services/ai-client.service";
 import { createMockMessage } from "../../mocks/discord";
 import { ChannelType } from "discord.js";
 
@@ -34,8 +36,9 @@ mock.module("@/features/ai/services/ai-chat-config.service", () => ({
 mock.module("@/features/ai/services/ai-chat-allow.service", () => ({
   AiChatAllowService: allowMock,
 }));
+const pingMock = mock(async (): Promise<AIGenerationAttempt> => ({ status: "ok", result: await chatMock() }));
 mock.module("@/features/ai-mod", () => ({
-  AIClientService: { chatMessagesDetailed: chatMock },
+  AIClientService: { chatMessagesDetailed: chatMock, chatMessagesAttempt: pingMock },
 }));
 
 import { handleAiCommand } from "@/features/ai/commands/ai.command";
@@ -164,6 +167,64 @@ describe("handleAiCommand", () => {
     const msg = createMockMessage();
     await handleAiCommand(msg, ["channel", "nope"], "m!");
     expect(configMock.setChannel).not.toHaveBeenCalled();
+  });
+
+  describe("ai ping", () => {
+    const original = { ...env };
+    beforeEach(() => {
+      pingMock.mockClear();
+      Object.assign(env, {
+        AI_API_URL: "https://example.test", AI_API_KEY: "test",
+        AI_MODEL: "shared", AI_CHAT_MODEL: undefined,
+      });
+    });
+    afterEach(() => {
+      Object.assign(env, original);
+      env.AI_CHAT_MODEL = original.AI_CHAT_MODEL;
+    });
+
+    async function ping() {
+      const msg = createMockMessage({ author: { id: OWNER_ID } });
+      const edit = mock(async (_text: string) => {});
+      Object.assign(msg, { reply: async () => ({ edit }) });
+      await handleAiCommand(msg, ["ping"], "m!");
+      return edit.mock.calls[0][0];
+    }
+
+    it("checks a shared model once and shows its latency", async () => {
+      const result = await ping();
+      expect(pingMock).toHaveBeenCalledTimes(1);
+      expect(result).toContain("✅");
+      expect(result).toContain("shared");
+      expect(result).toContain("1 ms");
+    });
+
+    it("reports each model independently without exposing errors", async () => {
+      env.AI_CHAT_MODEL = "chat-only";
+      pingMock.mockResolvedValueOnce({ status: "ok", result: await chatMock() });
+      pingMock.mockResolvedValueOnce({ status: "timeout", error: "internal details" });
+      const result = await ping();
+      expect(pingMock).toHaveBeenCalledTimes(2);
+      expect(result).toMatch(/✅.*chat-only/);
+      expect(result).toMatch(/⏱️.*shared/);
+      expect(result).not.toContain("internal details");
+    });
+
+    it("does not report empty output as available", async () => {
+      pingMock.mockResolvedValueOnce({ status: "ok", result: { ...await chatMock(), text: " " } });
+      expect(await ping()).toContain("❌");
+    });
+
+    it("skips requests when credentials are missing", async () => {
+      env.AI_API_KEY = undefined;
+      expect(await ping()).toContain("⚠️");
+      expect(pingMock).not.toHaveBeenCalled();
+    });
+
+    it("keeps the superdev restriction", async () => {
+      await handleAiCommand(createMockMessage(), ["ping"], "m!");
+      expect(pingMock).not.toHaveBeenCalled();
+    });
   });
 
   it("denies test to non-superdevs", async () => {

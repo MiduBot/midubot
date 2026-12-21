@@ -657,6 +657,17 @@ const es: CategoryHelp[] = [
     longDescription: "Comandos de utilidad sobre el propio bot.",
     subcommands: [
       {
+        id: "ai-ping",
+        name: "ai ping",
+        emoji: "📡",
+        usage: "{prefix}ai ping",
+        summary: "Comprueba la disponibilidad de la IA y muestra el modelo y la latencia.",
+        detail: "Envía una prueba a cada modelo de texto de chat y moderación. Si comparten modelo, hace una sola consulta. Funciona aunque el chat esté desactivado.",
+        examples: ["{prefix}ai ping"],
+        permissions: "Superdev",
+        related: ["ai", "aimod"],
+      },
+      {
         id: "help",
         name: "help",
         emoji: "📖",
@@ -688,7 +699,7 @@ const es: CategoryHelp[] = [
         id: "ai",
         name: "ai",
         emoji: "💬",
-        usage: "{prefix}ai <on|off|channel|mode|allow|status|test>",
+        usage: "{prefix}ai <on|off|channel|mode|allow|status|ping|test>",
         summary: "Chatbot de IA en un canal (apagado por defecto).",
         detail:
           "El bot puede hablar como un usuario más: rompe el silencio (~15 min) en el canal configurado, sigue el hilo un rato y responde si lo mencionan en cualquier canal.\n\n" +
@@ -699,6 +710,7 @@ const es: CategoryHelp[] = [
            "• `{prefix}ai allow add <@usuario|@rol|superdev|mods>` — quién puede hablarle (vacío = cualquiera).\n" +
            "• `{prefix}ai allow any` — volver a dejarla abierta para todos.\n" +
            "• `{prefix}ai status` — ver si está activo, el canal y quién puede usarla.\n" +
+          "• `{prefix}ai ping` — comprobar disponibilidad y latencia (solo superdev).\n" +
           "• `{prefix}ai test` — probar la conexión con el modelo (solo superdev).",
         examples: [
           "{prefix}ai on",
@@ -709,7 +721,7 @@ const es: CategoryHelp[] = [
           "{prefix}ai status",
           "{prefix}ai off",
         ],
-        permissions: "Manage Messages o whitelist (`test` solo superdev)",
+        permissions: "Manage Messages o whitelist (`ping` y `test` solo superdev)",
         notes:
           "Sin canal, con `on` solo responde a menciones o replies. No responde si el mensaje menciona un rol de mods (eso lo lleva aimod). `allow` (alias `canuse`) restringe quién puede hablarle; los superdevs siempre pueden. `mods` son Manage Messages o whitelist.",
         related: ["aimod"],
@@ -1323,6 +1335,17 @@ const en: CategoryHelp[] = [
     longDescription: "Utility commands about the bot itself.",
     subcommands: [
       {
+        id: "ai-ping",
+        name: "ai ping",
+        emoji: "📡",
+        usage: "{prefix}ai ping",
+        summary: "Check AI availability, model and latency.",
+        detail: "Tests each text model used for chat and moderation. Shared models are checked once. Works even when chat is disabled.",
+        examples: ["{prefix}ai ping"],
+        permissions: "Superdev",
+        related: ["ai", "aimod"],
+      },
+      {
         id: "help",
         name: "help",
         emoji: "📖",
@@ -1354,7 +1377,7 @@ const en: CategoryHelp[] = [
         id: "ai",
         name: "ai",
         emoji: "💬",
-        usage: "{prefix}ai <on|off|channel|mode|allow|status|test>",
+        usage: "{prefix}ai <on|off|channel|mode|allow|status|ping|test>",
         summary: "AI chatbot in a channel (off by default).",
         detail:
           "The bot can talk like another user: it breaks the silence (~15 min) in the configured channel, keeps the thread going for a bit, and replies when mentioned in any channel.\n\n" +
@@ -1365,6 +1388,7 @@ const en: CategoryHelp[] = [
            "• `{prefix}ai allow add <@user|@role|superdev|mods>` — who can talk to it (empty = anyone).\n" +
            "• `{prefix}ai allow any` — open it back up to everyone.\n" +
            "• `{prefix}ai status` — show whether it is on, the channel, and who can use it.\n" +
+          "• `{prefix}ai ping` — check availability and latency (superdev only).\n" +
           "• `{prefix}ai test` — ping the model (superdev only).",
         examples: [
           "{prefix}ai on",
@@ -1375,7 +1399,7 @@ const en: CategoryHelp[] = [
           "{prefix}ai status",
           "{prefix}ai off",
         ],
-        permissions: "Manage Messages or whitelist (`test` is superdev-only)",
+        permissions: "Manage Messages or whitelist (`ping` and `test` are superdev-only)",
         notes:
           "With `on` and no channel, it only replies to mentions or replies. It stays quiet if the message mentions a mod role (aimod handles that). `allow` (alias `canuse`) restricts who can talk to it; superdevs always can. `mods` means Manage Messages or whitelist.",
         related: ["aimod"],

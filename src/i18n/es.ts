@@ -433,7 +433,12 @@ export const es = {
   ai: {
     no_permission: "No tienes permiso para usar esto.",
     usage:
-      "Uso: `{prefix}ai <on|off|channel|mode|allow|status|test>`",
+      "Uso: `{prefix}ai <on|off|channel|mode|allow|status|ping|test>`",
+    moderation: "Moderación",
+    available: "Disponible",
+    unavailable: "Sin respuesta válida",
+    unconfigured: "Falta configurar la API",
+    timeout: "Tiempo de espera agotado",
     testing: "🔄 Probando conexión con la IA...",
     ok: "✅ IA responde en {elapsed}ms (modelo {model}):\n```\n{response}\n```",
     fail: "❌ No se pudo conectar con la IA. Revisa la configuración.",
