@@ -79,6 +79,7 @@ async function insertCase(
   actionTaken: string,
   resolved: boolean,
   resolvedAction: string | null,
+  timeoutUntil = 0,
 ): Promise<number> {
   return CasesService.insert({
     moderationTargetId: target.targetId,
@@ -92,6 +93,7 @@ async function insertCase(
     platform: target.label === "selfpromo" ? 2 : 0,
     reason: reasonForEvaluation(input.evaluations) || input.adjudication.reason,
     actionTaken,
+    timeoutUntil: timeoutUntil || null,
     resolved,
     resolvedBy: resolved ? "system" : null,
     resolvedAction,
@@ -288,7 +290,7 @@ export async function enforceAiModDecision(input: AiModEnforcementInput): Promis
       let caseId = 0;
       try {
         await ModerationRunsService.setTargetAction(target.targetId, actionTaken, resolved ? "succeeded" : "pending");
-        caseId = await insertCase(input, target, actionTaken, resolved, resolved ? "auto" : null);
+        caseId = await insertCase(input, target, actionTaken, resolved, resolved ? "auto" : null, timeoutUntil);
       } catch (error) {
         logger.error("ai-mod: failed to record action", error);
       }

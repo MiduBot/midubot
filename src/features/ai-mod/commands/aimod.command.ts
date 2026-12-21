@@ -10,6 +10,8 @@ import { LanguageService } from "@/features/language";
 import { getTranslation } from "@/i18n";
 import { isSuperdev } from "@/config/env";
 import { logger } from "@/core/logger";
+import { hasModeratorRole } from "@/core/discord/permissions";
+import { buildActionCheck } from "../services/check.service";
 
 const PAGE_SIZE = 10;
 
@@ -56,7 +58,11 @@ export async function handleAimodCommand(
   const t = getTranslation(lang);
   const usage = t.aiMod.usage_aimod.replace("{prefix}", prefix);
 
-  if (!isSuperdev(message.author.id) && !message.member?.permissions.has(PermissionFlagsBits.ManageGuild)) {
+  const sub = args[0]?.toLowerCase();
+  const permissions = message.member?.permissions;
+  const admin = isSuperdev(message.author.id) || permissions?.has(PermissionFlagsBits.ManageGuild);
+  if (!admin && !(sub === "check" &&
+      (permissions?.has(PermissionFlagsBits.ManageMessages) || await hasModeratorRole(message)))) {
     await message.reply(t.aiMod.no_permission);
     return;
   }
@@ -66,7 +72,6 @@ export async function handleAimodCommand(
     return;
   }
 
-  const sub = args[0].toLowerCase();
   try {
     if (sub === "on") {
       await AiModConfigService.setEnabled(guildId, true);
@@ -83,13 +88,8 @@ export async function handleAimodCommand(
       }
       await ModerationConfigService.setMode(guildId, "ai-mod", mode);
       await message.reply(t.aiMod.mode.replace("{mode}", mode));
-    } else if (sub === "status") {
-      const enabled = await AiModConfigService.isEnabled(guildId);
-      const mode = await ModerationConfigService.getMode(guildId, "ai-mod");
-      await message.reply([
-        enabled ? t.aiMod.enabled_status_on : t.aiMod.enabled_status_off,
-        t.aiMod.mode.replace("{mode}", mode),
-      ].join("\n"));
+    } else if (sub === "check") {
+      await message.reply(buildActionCheck(await CasesService.recentActions(guildId), t));
     } else if (sub === "cases") {
       await handleCasesList(message, guildId, args.slice(1), t, usage);
     } else if (sub === "case") {

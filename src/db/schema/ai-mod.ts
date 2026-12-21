@@ -116,6 +116,7 @@ export const aiModCasesTable = sqliteTable("ai_mod_cases", {
   platform: integer("platform").notNull().default(0),
   reason: text("reason"),
   actionTaken: text("action_taken"),
+  timeoutUntil: integer("timeout_until_ms"),
   resolved: integer("resolved", { mode: "boolean" }).notNull().default(false),
   resolvedBy: text("resolved_by"),
   resolvedAction: text("resolved_action"),

@@ -344,6 +344,10 @@ export const en = {
     auto_timeout: "Timeout applied",
     auto_no_timeout: "No new timeout",
     undo: "Undo and mark as allowed",
+    revoke: "Revoke",
+    revoked: "Revoked",
+    not_revocable: "Cannot revoke",
+    check_empty: "No AI moderation actions recorded.",
     auto_ban: "Ban applied",
     undone: "False positive saved. Sanction lifted or already expired",
     undo_partial: "False positive saved. Check the sanction manually",
@@ -389,7 +393,7 @@ export const en = {
     feedback_action_prompt_pending:
       "⚠ Case #{id} prompt pending — retry the button when AI is available",
     usage_aimod:
-      "Usage: `{prefix}aimod <on | off | status | mode <shadow|assisted|autonomous|off> | cases [pending|resolved|all] [page] | case <id>>`",
+      "Usage: `{prefix}aimod <on | off | check | mode <shadow|assisted|autonomous|off> | cases [pending|resolved|all] [page] | case <id>>`",
     usage_modrole: "Usage: `{prefix}modrole <add | remove> <@role>`",
     usage_ignorechannel: "Usage: `{prefix}ignorechannel <add | remove> <#channel | category-id>`",
     usage_notify: "Usage: `{prefix}notify <add | remove> <@user | @role>`",

@@ -1,6 +1,6 @@
 import { db } from "@/db/connection";
-import { aiModCasesTable } from "@/db/schema";
-import { and, count, desc, eq, SQL } from "drizzle-orm";
+import { aiModCasesTable, moderationTargetsTable } from "@/db/schema";
+import { and, count, desc, eq, notInArray, sql, SQL } from "drizzle-orm";
 
 export interface CaseInsertPayload {
   moderationTargetId?: number | null;
@@ -14,6 +14,7 @@ export interface CaseInsertPayload {
   platform: number;
   reason: string;
   actionTaken: string;
+  timeoutUntil?: number | null;
   resolved?: boolean;
   resolvedBy?: string | null;
   resolvedAction?: string | null;
@@ -44,6 +45,23 @@ function filterWhere(guildId: string, filter: CaseFilter): SQL {
 }
 
 export class CasesService {
+  static async recentActions(guildId: string) {
+    const c = aiModCasesTable;
+    const target = moderationTargetsTable;
+    // Older rows use SQLite timestamps, newer rows use Unix seconds.
+    const at = sql<number>`unixepoch(${c.createdAt}, 'auto')`;
+    return db.select({
+      id: c.id, at, verdict: c.verdict, confidence: c.confidence,
+      action: c.actionTaken, timeoutUntil: c.timeoutUntil,
+      resolved: c.resolved, feedback: c.feedbackAction,
+      targetId: c.moderationTargetId, targetStatus: target.actionStatus,
+    }).from(c)
+      .leftJoin(target, and(eq(target.id, c.moderationTargetId), eq(target.guildId, guildId)))
+      .where(and(eq(c.guildId, guildId), notInArray(c.actionTaken, ["none", "bypass", ""])))
+      .orderBy(desc(at), desc(c.id))
+      .limit(5);
+  }
+
   static async insert(payload: CaseInsertPayload): Promise<number> {
     const result = (await db.insert(aiModCasesTable).values({ ...payload, createdAt: new Date() })) as unknown as {
       lastInsertRowid?: bigint | number;

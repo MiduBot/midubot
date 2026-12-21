@@ -95,6 +95,10 @@ function viewToSelectValue(view: HelpView): string {
 function parseSelectValue(
   value: string,
 ): HelpView | null {
+  // Keep navigation working in help messages sent before the categories moved.
+  if (value === "cat:autonomous") return { kind: "cat", id: "aimod" };
+  value = value.replace(/^sub:autonomous:/, "sub:aimod:")
+    .replace(/^sub:moderation:(?=(?:fileexempt|allowfile)(?:-remove)?$)/, "sub:files:");
   if (value === "home") return { kind: "home" };
   if (value.startsWith("cat:")) {
     const id = value.slice(4);
@@ -175,7 +179,7 @@ function buildCategory(t: Translations, prefix: string, userId: string, cat: Cat
   if (sections.length) sections.push(`**${t.help.cat_hint}**\n${t.help.cat_hint_value}`);
   return buildPanel(
     cat.color,
-    `## ${cat.emoji} ${cat.name}\n${cat.longDescription}`,
+    `## ${cat.emoji} ${cat.name}\n${replacePrefix(cat.longDescription, prefix)}`,
     sections,
     renderFooter(t, prefix, userId, `${cat.subcommands.length} ${t.help.commands_count}`),
   );

@@ -8,6 +8,7 @@ import { NotifyTargetsService } from "../services/notify-targets.service";
 import { LanguageService } from "@/features/language";
 import { getTranslation } from "@/i18n";
 import { logger } from "@/core/logger";
+import { disableCheckButton } from "../services/check.service";
 
 type FeedbackAction = "correct" | "incorrect";
 
@@ -25,6 +26,7 @@ export async function handleFeedbackButton(
   if (parts.length < 3) return;
   const caseId = Number(parts[1]);
   const action = parts[2] as FeedbackAction;
+  const fromCheck = parts[4] === "check";
   if (Number.isNaN(caseId) || (action !== "correct" && action !== "incorrect")) return;
 
   // Permission: ManageMessages, OR a role in mod_roles, OR a user in notify_targets.
@@ -47,7 +49,7 @@ export async function handleFeedbackButton(
       modRoles.some((r) => memberRoleIds?.has(r.roleId)) ||
       notifyTargets.some((n) => n.targetType === "user" && n.targetId === interaction.user.id);
   }
-  if (!allowed) {
+  if (!allowed || (fromCheck && !interaction.memberPermissions?.has(PermissionFlagsBits.ModerateMembers))) {
     await interaction.reply({ content: t.aiMod.no_permission, flags: MessageFlags.Ephemeral });
     return;
   }
@@ -62,8 +64,10 @@ export async function handleFeedbackButton(
   });
 
   const caseRow = await CasesService.get(caseId);
-  if (!caseRow || caseRow.guildId !== guildId || caseRow.resolved) {
+  if (!caseRow || caseRow.guildId !== guildId || caseRow.resolved ||
+      (fromCheck && (caseRow.moderationTargetId || caseRow.feedbackAction || caseRow.timeoutUntil !== Number(parts[3])))) {
     await interaction.editReply({ content: t.aiMod.case_already_resolved });
+    if (fromCheck) await disableCheckButton(interaction);
     return;
   }
 
@@ -150,7 +154,9 @@ export async function handleFeedbackButton(
     steps.join("\n");
   await interaction.editReply({ content: summary });
 
-  if (promptSaved) {
+  if (fromCheck) {
+    await disableCheckButton(interaction);
+  } else if (promptSaved) {
     await disableButtonsAndNote(interaction, action, clickerTag, t, timeoutRemoved);
   }
 }

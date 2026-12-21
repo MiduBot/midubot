@@ -10,7 +10,7 @@ export async function hasModeratorRole(message: Message): Promise<boolean> {
   return roles.some(({ roleId }) => roleId !== guild.id && member.roles.cache.has(roleId));
 }
 
-export async function canUseSystemCommand(message: Message): Promise<boolean> {
+export async function hasPermissionOrModeratorRole(message: Message): Promise<boolean> {
   return await hasPermission(message) || await hasModeratorRole(message);
 }
 

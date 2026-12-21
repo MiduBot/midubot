@@ -26,21 +26,21 @@ export interface CategoryHelp {
 
 export type HelpCategoryId =
   | "images"
+  | "files"
   | "whitelist"
   | "channels"
   | "moderation"
   | "aimod"
-  | "autonomous"
   | "apps"
   | "system";
 
 export const CATEGORY_ORDER: HelpCategoryId[] = [
   "images",
+  "files",
   "whitelist",
   "channels",
   "moderation",
   "aimod",
-  "autonomous",
   "apps",
   "system",
 ];
@@ -147,9 +147,59 @@ const es: CategoryHelp[] = [
     ],
   },
   {
+    id: "files",
+    name: "Ficheros",
+    emoji: "📂",
+    color: 0xf5b942,
+    shortDescription: "Permisos temporales y exenciones permanentes",
+    longDescription: "Usa `{prefix}allowfile` para permitir un solo fichero durante un minuto o `{prefix}fileexempt` para conceder una exención permanente.",
+    subcommands: [
+      {
+        id: "fileexempt",
+        name: "fileexempt",
+        emoji: "📂",
+        usage: "{prefix}fileexempt add|remove <@usuario | ID> · {prefix}fileexempt list [página]",
+        summary: "Gestiona exenciones permanentes del filtro de archivos.",
+        detail: "La exención se aplica al filtro de archivos y a la moderación con IA del servidor hasta que se retire. Para un solo archivo usa allowfile.",
+        examples: ["{prefix}fileexempt add @usuario", "{prefix}fileexempt list", "{prefix}fileexempt remove @usuario"],
+        permissions: "Administradores y moderadores, solo en el canal de logs del bot.",
+      },
+      {
+        id: "fileexempt-remove",
+        name: "fileexempt remove",
+        emoji: "🗑️",
+        usage: "{prefix}fileexempt remove <@usuario | ID>",
+        summary: "Retira una exención permanente del filtro de archivos.",
+        detail: "Elimina la exención guardada para este servidor. Los administradores y moderadores siguen exentos por sus permisos.",
+        examples: ["{prefix}fileexempt remove @usuario"],
+        permissions: "Administradores y moderadores, solo en el canal de logs del bot.",
+      },
+      {
+        id: "allowfile",
+        name: "allowfile",
+        emoji: "📎",
+        usage: "{prefix}allowfile [remove] <@usuario | ID>",
+        summary: "Permite subir un archivo durante un minuto.",
+        detail: "El permiso vale para un solo archivo en cualquier canal del servidor. Las imágenes, los GIF y los vídeos no lo consumen. El bot avisa en el canal de logs cuando el permiso se usa, caduca o se revoca. Usa `remove` para retirarlo sin cambiar las exenciones permanentes.",
+        examples: ["{prefix}allowfile @usuario", "{prefix}allowfile remove @usuario"],
+        permissions: "Administradores y moderadores, exentos del filtro.",
+      },
+      {
+        id: "allowfile-remove",
+        name: "allowfile remove",
+        emoji: "⏱️",
+        usage: "{prefix}allowfile remove <@usuario | ID>",
+        summary: "Cancela el permiso temporal de un minuto.",
+        detail: "Retira el permiso antes de que se use o caduque. Las exenciones permanentes se mantienen.",
+        examples: ["{prefix}allowfile remove @usuario"],
+        permissions: "Administradores y moderadores.",
+      },
+    ],
+  },
+  {
     id: "whitelist",
     name: "Whitelist",
-    emoji: "🛡️",
+    emoji: "🔐",
     color: 0x57f287,
     shortDescription: "Roles, usuarios y permisos autorizados",
     longDescription:
@@ -270,50 +320,9 @@ const es: CategoryHelp[] = [
     name: "Moderación",
     emoji: "🛠️",
     color: 0xed4245,
-    shortDescription: "Filtros automáticos de moderación",
-    longDescription:
-      "Filtros de archivos adjuntos, líneas excesivas y enlaces por canal o antigüedad del miembro.",
+    shortDescription: "Filtros, notas e historial",
+    longDescription: "Configura los filtros de mensajes y enlaces. Consulta notas, historial y estadísticas de moderación.",
     subcommands: [
-      {
-        id: "fileexempt",
-        name: "fileexempt",
-        emoji: "📂",
-        usage: "{prefix}fileexempt add|remove <@usuario | ID> · {prefix}fileexempt list [página]",
-        summary: "Gestiona exenciones permanentes del filtro de archivos.",
-        detail: "La exención se aplica al filtro de archivos y a la moderación con IA del servidor hasta que se retire. Para un solo archivo usa allowfile.",
-        examples: ["{prefix}fileexempt add @usuario", "{prefix}fileexempt list", "{prefix}fileexempt remove @usuario"],
-        permissions: "Administradores y moderadores, solo en el canal de logs del bot.",
-      },
-      {
-        id: "fileexempt-remove",
-        name: "fileexempt remove",
-        emoji: "🗑️",
-        usage: "{prefix}fileexempt remove <@usuario | ID>",
-        summary: "Retira una exención permanente del filtro de archivos.",
-        detail: "Elimina la exención guardada para este servidor. Los administradores y moderadores siguen exentos por sus permisos.",
-        examples: ["{prefix}fileexempt remove @usuario"],
-        permissions: "Administradores y moderadores, solo en el canal de logs del bot.",
-      },
-      {
-        id: "allowfile",
-        name: "allowfile",
-        emoji: "📎",
-        usage: "{prefix}allowfile [remove] <@usuario | ID>",
-        summary: "Permite subir un archivo durante un minuto.",
-        detail: "El permiso vale para un solo archivo en cualquier canal del servidor. Las imágenes, los GIF y los vídeos no lo consumen. El bot avisa en el canal de logs cuando el permiso se usa, caduca o se revoca. Usa `remove` para retirarlo sin cambiar las exenciones permanentes.",
-        examples: ["{prefix}allowfile @usuario", "{prefix}allowfile remove @usuario"],
-        permissions: "Administradores y moderadores, exentos del filtro.",
-      },
-      {
-        id: "allowfile-remove",
-        name: "allowfile remove",
-        emoji: "⏱️",
-        usage: "{prefix}allowfile remove <@usuario | ID>",
-        summary: "Cancela el permiso temporal de un minuto.",
-        detail: "Retira el permiso antes de que se use o caduque. Las exenciones permanentes se mantienen.",
-        examples: ["{prefix}allowfile remove @usuario"],
-        permissions: "Administradores y moderadores.",
-      },
       {
         id: "linefilter",
         name: "linefilter",
@@ -445,20 +454,48 @@ const es: CategoryHelp[] = [
     ],
   },
   {
-    id: "autonomous",
-    name: "Modo autónomo",
+    id: "aimod",
+    name: "Moderación AI",
     emoji: "🛡️",
     color: 0x2980b9,
-    shortDescription: "Activar o detener el análisis sin reportes",
-    longDescription: "Configura Midulog, activa la moderación con IA y elige el modo autónomo. Se omiten administradores, moderadores y usuarios exentos con `fileexempt`.",
+    shortDescription: "Cuarentena, reportes y revisión de casos",
+    longDescription: "Configura la cuarentena y los reportes por mención. Usa `{prefix}aimod check` para revisar las últimas cinco acciones.",
     subcommands: [
+      {
+        id: "aimod",
+        name: "aimod",
+        emoji: "⚡",
+        aliases: ["aimod"],
+        usage: "{prefix}aimod <on|off|check|mode <shadow|assisted|autonomous|off>|cases [pending|resolved|all] [página]|case <id>>",
+        summary: "Configura la moderación IA y consulta sus casos.",
+        detail:
+          "• `{prefix}aimod on` — activa el feature en este servidor.\n" +
+          "• `{prefix}aimod off` — lo desactiva.\n" +
+          "• `{prefix}aimod mode autonomous` — activa la cuarentena de miembros nuevos. Requiere Midulog.\n" +
+          "• `{prefix}aimod mode off` — vuelve a `assisted` y mantiene los reportes por mención.\n" +
+          "• `{prefix}aimod check` — muestra las cinco últimas acciones.\n" +
+          "• `{prefix}aimod cases [pending|resolved|all] [página]` — lista casos (default: pending).\n" +
+          "• `{prefix}aimod case <id>` — detalle de un caso.\n\n" +
+          "El feature solo actúa cuando está activado **y** las variables de entorno de la IA están configuradas. " +
+          "Correcto/Incorrecto no cierra el caso hasta generar el prompt de aprendizaje; si la IA falla, reintenta el botón.",
+        examples: [
+          "{prefix}aimod on",
+          "{prefix}aimod check",
+          "{prefix}aimod cases",
+          "{prefix}aimod case 42",
+        ],
+        permissions: "Manage Guild",
+        notes:
+          "Requiere haber configurado al menos un rol de mod con `modrole` para que las menciones disparen el análisis.",
+        related: ["modrole", "notify"],
+      },
       {
         id: "aimod-on",
         name: "aimod on",
         emoji: "⚡",
         usage: "{prefix}aimod on",
         summary: "Activa la moderación con IA.",
-        detail: "Conserva el modo guardado. Consulta el modo activo con `{prefix}aimod status`.",
+        detail: "Activa la moderación y conserva el modo guardado.",
         examples: ["{prefix}aimod on"],
         permissions: "Manage Guild",
       },
@@ -467,7 +504,7 @@ const es: CategoryHelp[] = [
         name: "aimod mode autonomous",
         emoji: "🔎",
         usage: "{prefix}aimod mode autonomous",
-        summary: "Analiza mensajes sin esperar un reporte.",
+        summary: "Analiza los primeros mensajes de miembros nuevos.",
         detail: "Requiere Midulog y la moderación con IA activada. Usa Deshacer en Midulog para retirar una sanción y guardar la corrección.",
         examples: ["{prefix}aimod mode autonomous"],
         permissions: "Manage Guild",
@@ -482,44 +519,15 @@ const es: CategoryHelp[] = [
         examples: ["{prefix}aimod mode off"],
         permissions: "Manage Guild",
       },
-    ],
-  },
-  {
-    id: "aimod",
-    name: "Moderación IA",
-    emoji: "🤖",
-    color: 0x9b59b6,
-    shortDescription: "Detección de spam/estafas con IA al mencionar @mod",
-    longDescription:
-      "Sistema de moderación con IA. Cuando alguien menciona un rol de moderador configurado, el bot analiza el mensaje denunciado (o los últimos 10 del canal) con un LLM para detectar estafas, spam y autopromoción no deseada. Aplica timeout de 24h a los infractores y avisa a los moderadores con botones de Correcto/Incorrecto para que el modelo aprenda de los errores.",
-    subcommands: [
       {
-        id: "aimod",
-        name: "aimod",
-        emoji: "⚡",
-        aliases: ["aimod"],
-        usage: "{prefix}aimod <on|off|status|mode <shadow|assisted|autonomous|off>|cases [pending|resolved|all] [página]|case <id>>",
-        summary: "Activa, desactiva, consulta estado o lista casos de la moderación IA.",
-        detail:
-          "• `{prefix}aimod on` — activa el feature en este servidor.\n" +
-          "• `{prefix}aimod off` — lo desactiva.\n" +
-          "• `{prefix}aimod mode autonomous` — analiza contenido sin reporte. Requiere Midulog. Deshacer retira la sanción y guarda la corrección.\n" +
-          "• `{prefix}aimod mode off` — vuelve a `assisted` y mantiene los reportes por mención.\n" +
-          "• `{prefix}aimod status` — muestra si está activado.\n" +
-          "• `{prefix}aimod cases [pending|resolved|all] [página]` — lista casos (default: pending).\n" +
-          "• `{prefix}aimod case <id>` — detalle de un caso.\n\n" +
-          "El feature solo actúa cuando está activado **y** las variables de entorno de la IA están configuradas. " +
-          "Correcto/Incorrecto no cierra el caso hasta generar el prompt de aprendizaje; si la IA falla, reintenta el botón.",
-        examples: [
-          "{prefix}aimod on",
-          "{prefix}aimod status",
-          "{prefix}aimod cases",
-          "{prefix}aimod case 42",
-        ],
-        permissions: "Manage Guild",
-        notes:
-          "Requiere haber configurado al menos un rol de mod con `modrole` para que las menciones disparen el análisis.",
-        related: ["modrole", "notify"],
+        id: "aimod-check",
+        name: "aimod check",
+        emoji: "📋",
+        usage: "{prefix}aimod check",
+        summary: "Consulta las cinco últimas acciones y revoca decisiones.",
+        detail: "Copia el bloque de acciones o pulsa Revocar junto al número de caso. Se guarda la corrección y se intenta retirar la sanción original. Los mensajes borrados no se pueden restaurar.",
+        examples: ["{prefix}aimod check"],
+        permissions: "Rol de moderación, Manage Messages o Manage Guild. Para revocar se requieren los permisos de la sanción.",
       },
       {
         id: "modrole",
@@ -827,9 +835,59 @@ const en: CategoryHelp[] = [
     ],
   },
   {
+    id: "files",
+    name: "Files",
+    emoji: "📂",
+    color: 0xf5b942,
+    shortDescription: "Temporary permissions and permanent exemptions",
+    longDescription: "Use `{prefix}allowfile` to allow a single file for one minute or `{prefix}fileexempt` to grant a permanent exemption.",
+    subcommands: [
+      {
+        id: "fileexempt",
+        name: "fileexempt",
+        emoji: "📂",
+        usage: "{prefix}fileexempt add|remove <@user | ID> · {prefix}fileexempt list [page]",
+        summary: "Manage permanent file filter exemptions.",
+        detail: "Exemptions apply to file filtering and AI moderation across the server until removed. Use allowfile for a single upload.",
+        examples: ["{prefix}fileexempt add @user", "{prefix}fileexempt list", "{prefix}fileexempt remove @user"],
+        permissions: "Administrators and moderators in the bot’s log channel only.",
+      },
+      {
+        id: "fileexempt-remove",
+        name: "fileexempt remove",
+        emoji: "🗑️",
+        usage: "{prefix}fileexempt remove <@user | ID>",
+        summary: "Remove a permanent file filter exemption.",
+        detail: "Remove the exemption stored for this server. Administrators and moderators remain exempt through their permissions.",
+        examples: ["{prefix}fileexempt remove @user"],
+        permissions: "Administrators and moderators in the bot’s log channel only.",
+      },
+      {
+        id: "allowfile",
+        name: "allowfile",
+        emoji: "📎",
+        usage: "{prefix}allowfile [remove] <@user | ID>",
+        summary: "Allow one file upload within a minute.",
+        detail: "The permission covers one file in any channel of this server. Images, GIFs and videos do not consume it. The bot logs when it is used, expires or is revoked. Use `remove` to revoke it without changing permanent exemptions.",
+        examples: ["{prefix}allowfile @user", "{prefix}allowfile remove @user"],
+        permissions: "Administrators and moderators, who are exempt from the filter.",
+      },
+      {
+        id: "allowfile-remove",
+        name: "allowfile remove",
+        emoji: "⏱️",
+        usage: "{prefix}allowfile remove <@user | ID>",
+        summary: "Cancel the one-minute upload permission.",
+        detail: "Revoke the permission before it is used or expires. Permanent exemptions stay in place.",
+        examples: ["{prefix}allowfile remove @user"],
+        permissions: "Administrators and moderators.",
+      },
+    ],
+  },
+  {
     id: "whitelist",
     name: "Whitelist",
-    emoji: "🛡️",
+    emoji: "🔐",
     color: 0x57f287,
     shortDescription: "Authorized roles, users and permissions",
     longDescription:
@@ -948,50 +1006,9 @@ const en: CategoryHelp[] = [
     name: "Moderation",
     emoji: "🛠️",
     color: 0xed4245,
-    shortDescription: "Automatic moderation filters",
-    longDescription:
-      "Filters for attachments, excessive lines and links by channel or member age.",
+    shortDescription: "Filters, notes and history",
+    longDescription: "Configure message and link filters. Review moderation notes, history and statistics.",
     subcommands: [
-      {
-        id: "fileexempt",
-        name: "fileexempt",
-        emoji: "📂",
-        usage: "{prefix}fileexempt add|remove <@user | ID> · {prefix}fileexempt list [page]",
-        summary: "Manage permanent file filter exemptions.",
-        detail: "Exemptions apply to file filtering and AI moderation across the server until removed. Use allowfile for a single upload.",
-        examples: ["{prefix}fileexempt add @user", "{prefix}fileexempt list", "{prefix}fileexempt remove @user"],
-        permissions: "Administrators and moderators in the bot’s log channel only.",
-      },
-      {
-        id: "fileexempt-remove",
-        name: "fileexempt remove",
-        emoji: "🗑️",
-        usage: "{prefix}fileexempt remove <@user | ID>",
-        summary: "Remove a permanent file filter exemption.",
-        detail: "Remove the exemption stored for this server. Administrators and moderators remain exempt through their permissions.",
-        examples: ["{prefix}fileexempt remove @user"],
-        permissions: "Administrators and moderators in the bot’s log channel only.",
-      },
-      {
-        id: "allowfile",
-        name: "allowfile",
-        emoji: "📎",
-        usage: "{prefix}allowfile [remove] <@user | ID>",
-        summary: "Allow one file upload within a minute.",
-        detail: "The permission covers one file in any channel of this server. Images, GIFs and videos do not consume it. The bot logs when it is used, expires or is revoked. Use `remove` to revoke it without changing permanent exemptions.",
-        examples: ["{prefix}allowfile @user", "{prefix}allowfile remove @user"],
-        permissions: "Administrators and moderators, who are exempt from the filter.",
-      },
-      {
-        id: "allowfile-remove",
-        name: "allowfile remove",
-        emoji: "⏱️",
-        usage: "{prefix}allowfile remove <@user | ID>",
-        summary: "Cancel the one-minute upload permission.",
-        detail: "Revoke the permission before it is used or expires. Permanent exemptions stay in place.",
-        examples: ["{prefix}allowfile remove @user"],
-        permissions: "Administrators and moderators.",
-      },
       {
         id: "linefilter",
         name: "linefilter",
@@ -1123,20 +1140,48 @@ const en: CategoryHelp[] = [
     ],
   },
   {
-    id: "autonomous",
-    name: "Autonomous mode",
+    id: "aimod",
+    name: "AI Moderation",
     emoji: "🛡️",
     color: 0x2980b9,
-    shortDescription: "Start or stop scanning without reports",
-    longDescription: "Configure Midulog, enable AI moderation and select autonomous mode. Admins, moderators and users listed by `fileexempt` are skipped.",
+    shortDescription: "Quarantine, reports and case review",
+    longDescription: "Configure quarantine and mention reports. Use `{prefix}aimod check` to review the five latest actions.",
     subcommands: [
+      {
+        id: "aimod",
+        name: "aimod",
+        emoji: "⚡",
+        aliases: ["aimod"],
+        usage: "{prefix}aimod <on|off|check|mode <shadow|assisted|autonomous|off>|cases [pending|resolved|all] [page]|case <id>>",
+        summary: "Configure AI moderation and review cases.",
+        detail:
+          "• `{prefix}aimod on` — enable the feature in this server.\n" +
+          "• `{prefix}aimod off` — disable it.\n" +
+          "• `{prefix}aimod mode autonomous` — enable quarantine for new members. Requires Midulog.\n" +
+          "• `{prefix}aimod mode off` — return to `assisted` and keep mention reports enabled.\n" +
+          "• `{prefix}aimod check` — show the five latest actions.\n" +
+          "• `{prefix}aimod cases [pending|resolved|all] [page]` — list cases (default: pending).\n" +
+          "• `{prefix}aimod case <id>` — show case detail.\n\n" +
+          "The feature only acts when enabled **and** the AI environment variables are configured. " +
+          "Correct/Incorrect does not resolve a case until the learning prompt is generated; if AI fails, retry the button.",
+        examples: [
+          "{prefix}aimod on",
+          "{prefix}aimod check",
+          "{prefix}aimod cases",
+          "{prefix}aimod case 42",
+        ],
+        permissions: "Manage Guild",
+        notes:
+          "Requires at least one mod role configured with `modrole` for mentions to trigger analysis.",
+        related: ["modrole", "notify"],
+      },
       {
         id: "aimod-on",
         name: "aimod on",
         emoji: "⚡",
         usage: "{prefix}aimod on",
         summary: "Enable AI moderation.",
-        detail: "Keeps the saved mode. Check it with `{prefix}aimod status`.",
+        detail: "Enables moderation and keeps the saved mode.",
         examples: ["{prefix}aimod on"],
         permissions: "Manage Guild",
       },
@@ -1145,7 +1190,7 @@ const en: CategoryHelp[] = [
         name: "aimod mode autonomous",
         emoji: "🔎",
         usage: "{prefix}aimod mode autonomous",
-        summary: "Scan messages without waiting for a report.",
+        summary: "Scan new members’ first messages.",
         detail: "Requires Midulog and AI moderation. Use Undo in Midulog to reverse a sanction and save the correction.",
         examples: ["{prefix}aimod mode autonomous"],
         permissions: "Manage Guild",
@@ -1160,44 +1205,15 @@ const en: CategoryHelp[] = [
         examples: ["{prefix}aimod mode off"],
         permissions: "Manage Guild",
       },
-    ],
-  },
-  {
-    id: "aimod",
-    name: "AI Moderation",
-    emoji: "🤖",
-    color: 0x9b59b6,
-    shortDescription: "AI spam/scam detection triggered by @mod mentions",
-    longDescription:
-      "AI-powered moderation. When someone mentions a configured moderator role, the bot analyzes the reported message (or the last 10 in the channel) with an LLM to detect scams, spam and unwanted self-promotion. It applies a 24h timeout to offenders and alerts moderators with Correct/Incorrect buttons so the model learns from its mistakes.",
-    subcommands: [
       {
-        id: "aimod",
-        name: "aimod",
-        emoji: "⚡",
-        aliases: ["aimod"],
-        usage: "{prefix}aimod <on|off|status|mode <shadow|assisted|autonomous|off>|cases [pending|resolved|all] [page]|case <id>>",
-        summary: "Enable, disable, check status, or list AI moderation cases.",
-        detail:
-          "• `{prefix}aimod on` — enable the feature in this server.\n" +
-          "• `{prefix}aimod off` — disable it.\n" +
-          "• `{prefix}aimod mode autonomous` — scan content without a report. Requires Midulog. Undo removes the sanction and saves feedback.\n" +
-          "• `{prefix}aimod mode off` — return to `assisted` and keep mention reports enabled.\n" +
-          "• `{prefix}aimod status` — show whether it's enabled.\n" +
-          "• `{prefix}aimod cases [pending|resolved|all] [page]` — list cases (default: pending).\n" +
-          "• `{prefix}aimod case <id>` — show case detail.\n\n" +
-          "The feature only acts when enabled **and** the AI environment variables are configured. " +
-          "Correct/Incorrect does not resolve a case until the learning prompt is generated; if AI fails, retry the button.",
-        examples: [
-          "{prefix}aimod on",
-          "{prefix}aimod status",
-          "{prefix}aimod cases",
-          "{prefix}aimod case 42",
-        ],
-        permissions: "Manage Guild",
-        notes:
-          "Requires at least one mod role configured with `modrole` for mentions to trigger analysis.",
-        related: ["modrole", "notify"],
+        id: "aimod-check",
+        name: "aimod check",
+        emoji: "📋",
+        usage: "{prefix}aimod check",
+        summary: "Review the five latest actions and revoke decisions.",
+        detail: "Copy the action block or click Revoke for a case number. The bot saves your correction and attempts to undo the original sanction. Deleted messages cannot be restored.",
+        examples: ["{prefix}aimod check"],
+        permissions: "Moderator role, Manage Messages or Manage Guild. Undo requires the relevant sanction permissions.",
       },
       {
         id: "modrole",

@@ -345,6 +345,10 @@ export const es = {
     auto_timeout: "Silencio aplicado",
     auto_no_timeout: "Sin nuevo silencio",
     undo: "Deshacer y marcar como permitido",
+    revoke: "Revocar",
+    revoked: "Revocada",
+    not_revocable: "No revocable",
+    check_empty: "No hay acciones de moderación IA registradas.",
     auto_ban: "Veto aplicado",
     undone: "Falso positivo guardado. Sanción retirada o ya caducada",
     undo_partial: "Falso positivo guardado. Revisa la sanción manualmente",
@@ -390,7 +394,7 @@ export const es = {
     feedback_action_prompt_pending:
       "⚠ Caso #{id} pendiente de prompt — reintenta el botón cuando la IA esté disponible",
     usage_aimod:
-      "Uso: `{prefix}aimod <on | off | status | mode <shadow|assisted|autonomous|off> | cases [pending|resolved|all] [página] | case <id>>`",
+      "Uso: `{prefix}aimod <on | off | check | mode <shadow|assisted|autonomous|off> | cases [pending|resolved|all] [página] | case <id>>`",
     usage_modrole: "Uso: `{prefix}modrole <add | remove> <@rol>`",
     usage_ignorechannel: "Uso: `{prefix}ignorechannel <add | remove> <#canal | id-categoria>`",
     usage_notify: "Uso: `{prefix}notify <add | remove> <@usuario | @rol>`",

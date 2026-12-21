@@ -610,6 +610,7 @@ export async function handleModMention(message: Message): Promise<void> {
         platform: primary.platform,
         reason: primary.reason,
         actionTaken: actionLabel,
+        timeoutUntil: timeoutUntil || null,
       });
       SanctionCache.set(guildId, authorId, caseId, primary.message.channelId);
       await sendFlaggedAlert(message, guildId, t, primary, actionLabel, caseId, true, timeoutUntil);

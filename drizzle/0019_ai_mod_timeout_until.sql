@@ -1,0 +1,1 @@
+ALTER TABLE `ai_mod_cases` ADD `timeout_until_ms` integer;

@@ -12,8 +12,9 @@ import { getTranslation } from "@/i18n";
 import { ModerationReviewService } from "../services/review.service";
 import { ModerationRunsService } from "../services/runs.service";
 import { canReviewModeration } from "../services/review-permissions.service";
+import { disableCheckButton } from "@/features/ai-mod/services/check.service";
 
-const REVIEW_BUTTON = /^modreview_(\d+)_(confirm|correct|undo_(\d+))$/;
+const REVIEW_BUTTON = /^modreview_(\d+)_(confirm|correct|undo_(\d+)(_check)?)$/;
 
 export async function handleModerationReviewButton(
   interaction: ButtonInteraction,
@@ -64,6 +65,7 @@ export async function handleModerationReviewButton(
     });
     if (!claimed) {
       await interaction.editReply(t.aiMod.case_already_resolved);
+      if (match[4]) await disableCheckButton(interaction);
       return;
     }
 
@@ -95,9 +97,13 @@ export async function handleModerationReviewButton(
     const result = !complete ? t.aiMod.undo_partial
       : banned || timeoutUntil ? t.aiMod.undone : t.aiMod.review_corrected;
     await ModerationRunsService.setTargetAction(targetId, target.action, complete ? "undone" : "undo_partial");
-    await interaction.message.edit({
-      content: `${result} · <@${interaction.user.id}>`, components: [], allowedMentions: { parse: [] },
-    });
+    if (match[4]) {
+      await disableCheckButton(interaction);
+    } else {
+      await interaction.message.edit({
+        content: `${result} · <@${interaction.user.id}>`, components: [], allowedMentions: { parse: [] },
+      });
+    }
     await interaction.editReply(result);
     return;
   }
