@@ -4,10 +4,10 @@ import {
   ButtonStyle,
   ChannelType,
   EmbedBuilder,
-  PermissionFlagsBits,
   type Message,
 } from "discord.js";
 import { env } from "@/config/env";
+import { isAiModerationExempt } from "@/features/ai-moderation/services/exemptions.service";
 import { LanguageService } from "@/features/language";
 import { getTranslation } from "@/i18n";
 import { classify, type ClassifyResult } from "../services/classifier.service";
@@ -279,10 +279,8 @@ export async function enforceJobGuard(message: Message): Promise<void> {
   if (message.channelId !== env.JOB_CHANNEL_ID) return;
   if (!message.guild) return;
 
-  if (message.member?.permissions.has(PermissionFlagsBits.ManageMessages)) return;
-
   const content = message.content?.trim();
-  if (!content) return;
+  if (!content || await isAiModerationExempt(message)) return;
 
   const boundedContent = content.slice(0, MAX_INPUT);
   const mode = await ModerationConfigService.getMode(message.guild.id, "job-guard");
@@ -375,6 +373,7 @@ async function notifyMods(
     const logChannel = await message.guild!.channels.fetch(logChannelId);
     if (!logChannel || logChannel.type !== ChannelType.GuildText) return;
 
+    const author = `<@${message.author.id}> · ${message.author.username} (${message.author.id})`;
     if (rich) {
       const lang = await LanguageService.getLanguage(guildId);
       const t = getTranslation(lang);
@@ -393,6 +392,7 @@ async function notifyMods(
         },
         t,
       );
+      embed.addFields({ name: t.aiMod.field_author, value: author, inline: true });
       await logChannel.send({
         embeds: [embed],
         components,
@@ -411,7 +411,7 @@ async function notifyMods(
       .addFields(
         {
           name: "Autor",
-          value: `${message.author.username} (${message.author.id})`,
+          value: author,
           inline: true,
         },
         { name: "Canal", value: `<#${message.channelId}>`, inline: true },

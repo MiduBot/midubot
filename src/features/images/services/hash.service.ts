@@ -1,7 +1,9 @@
+import { createHash } from "node:crypto";
 import sharp from "sharp";
 import { logger } from "@/core/logger";
 
 export interface ImageFingerprint {
+  sha256?: string;
   dhash: string;
   phash: string;
   ahash: string;
@@ -89,6 +91,7 @@ export class ImageHashService {
         ]);
 
       return {
+        sha256: createHash("sha256").update(buffer).digest("hex"),
         dhash: this.computeDHash(dhashPixels),
         phash: this.computePHash(phashPixels),
         ahash: this.computeAHash(ahashPixels),

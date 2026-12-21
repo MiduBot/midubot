@@ -1,4 +1,5 @@
 import { ChannelType, type Message } from "discord.js";
+import { reviewKnownImage } from "@/features/ai-mod/services/known-image.service";
 import { ImageService } from "../services/image.service";
 import { ImageHashService } from "../services/hash.service";
 import { LogChannelService } from "@/features/log-channel";
@@ -14,8 +15,8 @@ import { isIgnored } from "@/core/discord/ignored-channels";
 const isDev = env.NODE_ENV === "development";
 const _24hoursInMs = 24 * 60 * 60 * 1000;
 
-export async function monitorImages(message: Message): Promise<void> {
-  if (!message.guild) return;
+export async function monitorImages(message: Message): Promise<boolean> {
+  if (!message.guild) return false;
 
   if (
     await isIgnored(message.guild.id, {
@@ -23,10 +24,10 @@ export async function monitorImages(message: Message): Promise<void> {
       parentId: (message.channel as { parentId?: string | null } | null)?.parentId ?? null,
     })
   )
-    return;
+    return false;
 
   const ignoreWhitelist = false;
-  if ((await hasPermission(message)) && !isDev && !ignoreWhitelist) return;
+  if ((await hasPermission(message)) && !isDev && !ignoreWhitelist) return false;
 
   const ignoreModerators = true;
   if (
@@ -34,12 +35,12 @@ export async function monitorImages(message: Message): Promise<void> {
     ignoreModerators &&
     !isDev
   )
-    return;
+    return false;
 
   const guildId = message.guild.id;
 
   const images = await ImageService.listImages(guildId);
-  if (images.length === 0) return;
+  if (images.length === 0) return false;
 
   const imageUrls: string[] = [];
 
@@ -62,6 +63,12 @@ export async function monitorImages(message: Message): Promise<void> {
       );
 
       if (!similar.length) continue;
+
+      if (fingerprint.sha256) {
+        const result = await reviewKnownImage(message, fingerprint.sha256, similar[0]);
+        if (result === "allowed") continue;
+        if (result === "handled") return true;
+      }
 
       let deleted = false;
       if (message.deletable) {
@@ -89,9 +96,9 @@ export async function monitorImages(message: Message): Promise<void> {
 
       try {
         const logChannelId = await LogChannelService.getLogChannel(guildId);
-        if (!logChannelId) return;
+        if (!logChannelId) return true;
         const logChannel = await message.guild.channels.fetch(logChannelId);
-        if (logChannel?.type !== ChannelType.GuildText) return;
+        if (logChannel?.type !== ChannelType.GuildText) return true;
 
         if (message.member?.moderatable) {
           await message.member
@@ -168,11 +175,12 @@ export async function monitorImages(message: Message): Promise<void> {
       } catch (error) {
         logger.error("Failed to report duplicate image", error);
       }
-      return;
+      return true;
     } catch (error) {
       logger.error("Error processing image", error);
     }
   }
+  return false;
 }
 
 export { containsImageUrl };
