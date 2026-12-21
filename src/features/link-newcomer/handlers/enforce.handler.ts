@@ -10,6 +10,7 @@ import { getTranslation } from "@/i18n";
 import { LogChannelService } from "@/features/log-channel";
 import { ModActionService } from "@/features/mod-actions";
 import { logger } from "@/core/logger";
+import { appCache } from "@/core/cache";
 
 export async function enforceLinkNewcomer(message: Message): Promise<void> {
   if (!message.guild || message.author.bot) return;
@@ -65,23 +66,39 @@ export async function enforceLinkNewcomer(message: Message): Promise<void> {
     `Link newcomer filter triggered: user=${message.author.id} channel=${message.channelId} thresholdMs=${config.thresholdMs}`,
   );
 
-  try {
-    if (!message.channel.isSendable()) return;
-    const remainingMs = Math.max(
-      0,
-      config.thresholdMs - (Date.now() - joinedAt),
-    );
-    const warning = await message.channel.send(
-      t.linknewcomer.warn
-        .replace("{user}", message.author.id)
-        .replace("{remaining}", formatDuration(remainingMs)),
-    );
-    setTimeout(() => warning.delete().catch(() => {}), 5000);
-  } catch (e) {
-    logger.warn(`Failed to send link-newcomer warning: ${e}`);
-  }
+  await Promise.all([
+    notifyMember(message, joinedAt + config.thresholdMs, t.linknewcomer.warn),
+    sendLog(message, config.thresholdMs, urls[0], t),
+  ]);
+}
 
-  await sendLog(message, config.thresholdMs, urls[0], t);
+async function notifyMember(message: Message, unlockAt: number, template: string): Promise<void> {
+  const key = `linknewcomer:warning:${message.guildId}:${message.author.id}`;
+  if (appCache.has(key)) return;
+  appCache.set(key, true, 60_000);
+
+  const content = template
+    .replace("{channel}", `<#${message.channelId}>`)
+    .replaceAll("{until}", String(Math.ceil(unlockAt / 1000)));
+  try {
+    await message.author.send({ content, allowedMentions: { parse: [] } });
+  } catch {
+    try {
+      if (!message.channel.isSendable()) {
+        appCache.delete(key);
+        logger.warn(`Cannot send link-newcomer warning in ${message.channelId}`);
+        return;
+      }
+      const warning = await message.channel.send({
+        content: `<@${message.author.id}> ${content}`,
+        allowedMentions: { parse: [], users: [message.author.id] },
+      });
+      setTimeout(() => warning.delete().catch(() => {}), 30_000).unref();
+    } catch (error) {
+      appCache.delete(key);
+      logger.warn(`Failed to send link-newcomer warning: ${error}`);
+    }
+  }
 }
 
 async function sendLog(

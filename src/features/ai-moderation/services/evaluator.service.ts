@@ -11,6 +11,7 @@ import type {
   ModerationPolicy,
 } from "../types";
 import { parseModelEvaluation } from "./output-parser.service";
+import { evaluateDecisions } from "./decision.service";
 
 export interface DualEvaluationInput {
   candidates: ModerationCandidate[];
@@ -18,6 +19,7 @@ export interface DualEvaluationInput {
   primarySystemPrompt: string;
   judgeSystemPrompt: string;
   userPrompt: string;
+  correctionContext?: string;
   images?: Buffer[];
 }
 
@@ -52,6 +54,11 @@ function normalizeSettledAttempt(
 }
 
 async function runEvaluation(input: DualEvaluationInput): Promise<DualEvaluationResult> {
+  if (env.AI_MOD_DECISION_MODEL && input.policy.feature === "ai-mod" &&
+      !input.images?.length && input.candidates.length &&
+      input.candidates.every((candidate) => candidate.content.trim() && candidate.content !== "(image)" && !candidate.attachments.length)) {
+    return evaluateDecisions(input);
+  }
   const messages: ChatTurn[] = [{
     role: "user",
     content: input.images?.length

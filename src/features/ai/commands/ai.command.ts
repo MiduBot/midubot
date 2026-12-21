@@ -2,6 +2,7 @@ import { ChannelType, Message, PermissionFlagsBits } from "discord.js";
 import { env, isSuperdev } from "@/config/env";
 import { hasModeratorRole } from "@/core/discord/permissions";
 import { AIClientService } from "@/features/ai-mod";
+import { pingDecision } from "@/features/ai-moderation/services/decision.service";
 import { LanguageService } from "@/features/language";
 import { getTranslation } from "@/i18n";
 import { logger } from "@/core/logger";
@@ -398,14 +399,14 @@ async function runPing(
     ? [[`Chat + ${t.ai.moderation}`, chat]]
     : [["Chat", chat], [t.ai.moderation, env.AI_MODEL]];
 
-  const lines = await Promise.all(models.map(async ([label, model]) => {
+  const checks = models.map(async ([label, model]) => {
     const name = `**${label}** · \`${model}\``;
     if (!env.AI_API_URL || !env.AI_API_KEY) return `⚠️ ${name} · ${t.ai.unconfigured}`;
     try {
       const attempt = await AIClientService.chatMessagesAttempt(
         "Reply with OK only.",
         [{ role: "user", content: "ping" }],
-        { model, temperature: 0, timeoutMs: 15_000, maxOutputTokens: 64 },
+        { model, temperature: 0, maxOutputTokens: 64 },
       );
       if (attempt.status === "timeout") return `⏱️ ${name} · ${t.ai.timeout}`;
       if (attempt.status === "ok" && attempt.result.text.trim()) {
@@ -415,7 +416,18 @@ async function runPing(
       logger.error("ai ping command error", error);
     }
     return `❌ ${name} · ${t.ai.unavailable}`;
-  }));
+  });
+  if (env.AI_MOD_DECISION_MODEL) {
+    const name = `**${t.ai.moderation} · Decision** · \`${env.AI_MOD_DECISION_MODEL}\``;
+    checks.push(pingDecision()
+      .then((ms) => `✅ ${name} · ${t.ai.available} · ${ms} ms`)
+      .catch((error) => {
+        const status = error instanceof Error && error.name === "TimeoutError" ? t.ai.timeout : t.ai.unavailable;
+        const degraded = error instanceof Error && error.message.endsWith("DEGRADED");
+        return `❌ ${name} · ${degraded ? "DEGRADED" : status}`;
+      }));
+  }
+  const lines = await Promise.all(checks);
   await reply.edit(lines.join("\n"));
 }
 

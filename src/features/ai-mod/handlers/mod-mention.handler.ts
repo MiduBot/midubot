@@ -186,11 +186,13 @@ async function prepareAdjudication(
 ): Promise<PreparedAdjudication | null> {
   const correctionContext = await ModerationReviewService.listCorrectionContext(guildId, "ai-mod");
   const history = await ContextBuilderService.buildContext(guildId);
-  const prompts = buildAiModPrompts([history.examples, history.prompts.slice(0, 3000), correctionContext].join("\n"));
+  const context = [history.examples, history.prompts.slice(0, 3000), correctionContext].join("\n");
+  const prompts = buildAiModPrompts(context);
   const userPrompt = buildAiModUserPrompt(evidence.reportContent, evidence.candidates);
   const repeats = proactive ? recentRepeats(message) : 0;
   const evaluation = await evaluateDual({
     images: proactive?.images,
+    correctionContext: context,
     candidates: evidence.candidates,
     policy: AI_MOD_POLICY,
     primarySystemPrompt: prompts.primary,

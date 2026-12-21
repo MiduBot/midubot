@@ -376,7 +376,7 @@ const es: CategoryHelp[] = [
           "{prefix}linknewcomer <on|off|threshold <duracion>|status>",
         summary: "Bloquea enlaces de miembros recientes.",
         detail:
-          "Borra los mensajes que contengan enlaces enviados por miembros que se unieron al servidor hace menos tiempo que el umbral configurado.\n\n" +
+          "Borra los enlaces de miembros nuevos y les indica por privado cuándo podrán enviarlos. Si no aceptan privados, los menciona en el canal durante 30 segundos.\n\n" +
           "• `on` / `off` — activa o desactiva el filtro.\n" +
           "• `threshold <duracion>` — tiempo mínimo desde la unión al servidor para permitir enlaces (ej: `1d`, `7d`, `30d`).\n" +
           "• `status` — muestra la configuración actual.\n\n" +
@@ -1054,7 +1054,7 @@ const en: CategoryHelp[] = [
           "{prefix}linknewcomer <on|off|threshold <duration>|status>",
         summary: "Blocks links from new members.",
         detail:
-          "Deletes messages containing links posted by members who joined the server more recently than the configured threshold.\n\n" +
+          "Deletes messages containing links from new members and DMs them when they can post links. If DMs are closed, the bot mentions them in the channel for 30 seconds.\n\n" +
           "• `on` / `off` — enable or disable the filter.\n" +
           "• `threshold <duration>` — minimum time since joining the server to allow links (e.g. `1d`, `7d`, `30d`).\n" +
           "• `status` — shows current configuration.\n\n" +

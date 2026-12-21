@@ -275,7 +275,7 @@ export const en = {
     status_enabled: "Enabled",
     status_threshold: "Minimum server tenure",
     delete_reason: "Link deleted: member too new.",
-    warn: "<@{user}>, you have {remaining} left before you can send links.",
+    warn: "🔗 I removed your message in {channel} because this server limits links from new members. You can post links <t:{until}:R> (<t:{until}:F>).",
     log_title: "🔗 New-member link blocked",
     log_notice: "🔗 New-member link filter triggered",
   },

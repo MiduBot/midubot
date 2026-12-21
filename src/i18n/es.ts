@@ -276,7 +276,7 @@ export const es = {
     status_enabled: "Estado",
     status_threshold: "Antigüedad mínima en el servidor",
     delete_reason: "Enlace eliminado: miembro demasiado nuevo.",
-    warn: "<@{user}>, te quedan {remaining} para poder enviar enlaces.",
+    warn: "🔗 Eliminé tu mensaje en {channel} porque el servidor limita los enlaces de miembros nuevos. Podrás enviar enlaces <t:{until}:R> (<t:{until}:F>).",
     log_title: "🔗 Enlace de miembro nuevo bloqueado",
     log_notice: "🔗 Filtro de enlaces para miembros nuevos activado",
   },
