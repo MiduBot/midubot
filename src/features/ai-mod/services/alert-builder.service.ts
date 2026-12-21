@@ -8,6 +8,7 @@ import type { Translations } from "@/i18n";
 
 export interface FlaggedEmbedInput {
   caseId: number;
+  timeoutUntil?: number;
   authorTag: string;
   authorId: string;
   channelId: string;
@@ -99,8 +100,8 @@ export function buildFlaggedEmbed(
     .setLabel(t.aiMod.button_correct)
     .setStyle(ButtonStyle.Success);
   const incorrectBtn = new ButtonBuilder()
-    .setCustomId(`aimod_${input.caseId}_incorrect`)
-    .setLabel(t.aiMod.button_incorrect)
+    .setCustomId(`aimod_${input.caseId}_incorrect${input.timeoutUntil ? `_${input.timeoutUntil}` : ""}`)
+    .setLabel(input.timeoutUntil ? t.aiMod.undo : t.aiMod.button_incorrect)
     .setStyle(ButtonStyle.Danger);
   const row = new ActionRowBuilder<ButtonBuilder>().addComponents(
     correctBtn,

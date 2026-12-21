@@ -1,5 +1,5 @@
 import type { Message } from "discord.js";
-import { PermissionFlagsBits } from "discord.js";
+import { isAiModerationExempt } from "@/features/ai-moderation/services/exemptions.service";
 import { isIgnored } from "@/core/discord/ignored-channels";
 import { extractPuffContent } from "@/features/puff";
 import type { ModerationCandidate } from "@/features/ai-moderation/types";
@@ -33,7 +33,7 @@ function candidateContent(message: Message): string | null {
   return extracted.text?.trim() || null;
 }
 
-function toCandidate(message: Message, index: number, content: string): ModerationCandidate {
+export function toCandidate(message: Message, index: number, content: string): ModerationCandidate {
   return {
     index,
     messageId: message.id,
@@ -89,7 +89,7 @@ export async function collectReportEvidence(report: Message): Promise<ReportEvid
   if (report.reference?.messageId) {
     try {
       const referenced = await report.channel.messages.fetch(report.reference.messageId);
-      if (referenced.member?.permissions.has(PermissionFlagsBits.ManageMessages)) {
+      if (await isAiModerationExempt(referenced)) {
         return emptyEvidence(report, "fixed");
       }
       return buildEvidence(report, "fixed", [referenced]);
@@ -102,11 +102,13 @@ export async function collectReportEvidence(report: Message): Promise<ReportEvid
   try {
     const fetched = await report.channel.messages.fetch({ limit: CANDIDATE_LIMIT });
     const messages: Message[] = [];
+    const exemptions = new Map<string, boolean>();
     for (const [, message] of fetched) {
       if (message.id === report.id) continue;
       if (message.author.id === report.author.id) continue;
-      if (message.author.bot) continue;
-      if (message.member?.permissions.has(PermissionFlagsBits.ManageMessages)) continue;
+      const exempt = exemptions.get(message.author.id) ?? await isAiModerationExempt(message);
+      exemptions.set(message.author.id, exempt);
+      if (exempt) continue;
       messages.push(message);
     }
     return buildEvidence(report, "model", messages.slice(0, CANDIDATE_LIMIT));

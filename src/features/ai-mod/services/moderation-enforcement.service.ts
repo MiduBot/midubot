@@ -31,6 +31,8 @@ const ONE_HOUR_MS = 60 * 60 * 1000;
 const ONE_DAY_MS = 24 * ONE_HOUR_MS;
 
 export interface AiModEnforcementInput {
+  banRepeatOffender?: boolean;
+  imageConfidence?: number;
   report: Message;
   runId: number;
   targetIdsByCandidate: Map<number, number>;
@@ -69,8 +71,7 @@ function reasonForEvaluation(evaluations: DualEvaluationResult): string {
 }
 
 async function findMember(report: Message, target: Message): Promise<GuildMember | null> {
-  if (target.member) return target.member;
-  return (await report.guild?.members.fetch(target.author.id).catch(() => null)) ?? null;
+  return (await report.guild?.members.fetch({ user: target.author.id, force: true }).catch(() => null)) ?? null;
 }
 
 async function insertCase(
@@ -88,9 +89,9 @@ async function insertCase(
     messageId: target.message.id,
     content: target.message.content || "(image)",
     verdict: verdictForLabel(target.label),
-    confidence: confidenceForTarget(input.evaluations, target.candidateIndex),
+    confidence: input.imageConfidence ?? confidenceForTarget(input.evaluations, target.candidateIndex),
     platform: target.label === "selfpromo" ? 2 : 0,
-    reason: reasonForEvaluation(input.evaluations),
+    reason: reasonForEvaluation(input.evaluations) || input.adjudication.reason,
     actionTaken,
     resolved,
     resolvedBy: resolved ? "system" : null,
@@ -110,18 +111,18 @@ async function sendRichReviewAlert(input: {
   report: Message;
   target: ActiveTarget;
   evaluations: DualEvaluationResult;
-  actionLabel: string;
+  imageMatch?: string;
+  channel: TextChannel;
+  deleted: boolean;
+  banned: boolean;
+  timeoutUntil: number;
+  durationMs: number;
   caseId: number;
   files: AttachmentPayload[];
 }): Promise<void> {
   try {
     const guild = input.report.guild;
     if (!guild) return;
-    const logChannelId = await LogChannelService.getLogChannel(guild.id);
-    if (!logChannelId) return;
-    const logChannel = await guild.channels.fetch(logChannelId).catch(() => null);
-    if (!logChannel || logChannel.type !== ChannelType.GuildText) return;
-
     const lang = await LanguageService.getLanguage(guild.id);
     const t = getTranslation(lang);
     const notifyTargets = await NotifyTargetsService.list(guild.id);
@@ -132,21 +133,35 @@ async function sendRichReviewAlert(input: {
         caseRef: `ai-mod:${input.caseId > 0 ? input.caseId : `target-${input.target.targetId}`}`,
         feature: "ai-mod",
         content: input.target.message.content || "(image)",
-        reportContent: input.report.content || null,
+        reportContent: input.report.id === input.target.message.id ? null : input.report.content || null,
         attachments,
         primary: input.evaluations.primary,
         judge: input.evaluations.judge,
-        actionLabel: input.actionLabel,
+        actionLabel: [
+          input.deleted ? t.aiMod.auto_deleted : t.aiMod.auto_kept,
+          input.banned ? t.aiMod.auto_ban : input.timeoutUntil ? `${t.aiMod.auto_timeout} (${input.durationMs / ONE_HOUR_MS} h)` : t.aiMod.auto_no_timeout,
+        ].join(" · "),
+        imageMatch: input.imageMatch,
+        enforcement: {
+          authorId: input.target.message.author.id,
+          channelId: input.target.message.channelId,
+          timeoutUntil: input.timeoutUntil,
+        },
         pending: true,
       },
       t,
     );
-    await (logChannel as TextChannel).send({
+    const payload = {
       content: buildPingString(notifyTargets) || undefined,
       embeds: [embed],
       components,
-      files: input.files,
-    });
+    };
+    try {
+      await input.channel.send({ ...payload, files: input.files });
+    } catch (error) {
+      if (!input.files.length) throw error;
+      await input.channel.send(payload);
+    }
   } catch (error) {
     logger.warn(`ai-mod: failed to send rich review card: ${error}`);
   }
@@ -157,12 +172,20 @@ export async function enforceAiModDecision(input: AiModEnforcementInput): Promis
     return;
   }
 
+  const guild = input.report.guild;
+  if (!guild) return;
+  const logChannelId = await LogChannelService.getLogChannel(guild.id);
+  if (!logChannelId) return;
+  const channel = await guild.channels.fetch(logChannelId).catch(() => null);
+  if (!channel || channel.type !== ChannelType.GuildText) return;
+  if (guild.members.me && !channel.permissionsFor(guild.members.me)?.has(["ViewChannel", "SendMessages", "EmbedLinks"])) return;
+
   const durationMs = input.adjudication.kind === "temporary_action" ? ONE_HOUR_MS : ONE_DAY_MS;
   const activeTargets: ActiveTarget[] = [];
   for (const adjudicatedTarget of input.adjudication.targets) {
     const message = input.messagesByIndex.get(adjudicatedTarget.candidateIndex);
     const targetId = input.targetIdsByCandidate.get(adjudicatedTarget.candidateIndex);
-    if (!message || targetId === undefined) continue;
+    if (!message || message.author.bot || message.member?.permissions.has("ManageMessages") || targetId === undefined) continue;
 
     const activeTarget = {
       candidateIndex: adjudicatedTarget.candidateIndex,
@@ -195,7 +218,8 @@ export async function enforceAiModDecision(input: AiModEnforcementInput): Promis
     }
   }));
 
-  const timeoutResults = new Map<string, "succeeded" | "failed" | "pending">();
+  const bannedTargets = new Set<number>();
+  const timeoutResults = new Map<number, number>();
   const timeoutTargets = new Map<string, ActiveTarget>();
   for (const target of activeTargets) {
     timeoutTargets.set(target.message.author.id, timeoutTargets.get(target.message.author.id) ?? target);
@@ -203,7 +227,22 @@ export async function enforceAiModDecision(input: AiModEnforcementInput): Promis
   await Promise.all(
     [...timeoutTargets].map(async ([authorId, target]) => {
       const member = await findMember(input.report, target.message);
-      if (!member) return;
+      if (!member || member.isCommunicationDisabled()) return;
+      if (input.banRepeatOffender && member.bannable && target.label === "malicious" &&
+          input.adjudication.kind === "auto_violation") {
+        const ban = await ModerationActionCoordinator.ban({
+          runId: input.runId, targetId: target.targetId, guildId: guild.id, messageId: target.message.id,
+        }, async () => {
+          await member.ban({ reason: `ai-mod:${guild.id}:${target.targetId}` });
+          return true;
+        });
+        if (!ban.executed) return;
+        if (ban.status === "succeeded") {
+          bannedTargets.add(target.targetId);
+          return;
+        }
+      }
+      let until = 0;
       const result = await ModerationActionCoordinator.timeout(
         {
           runId: input.runId,
@@ -212,9 +251,9 @@ export async function enforceAiModDecision(input: AiModEnforcementInput): Promis
           authorId,
           durationMs,
         },
-        () => safeTimeout(member, durationMs, `ai-mod: ${input.adjudication.reason}`),
+        () => safeTimeout(member, durationMs, `ai-mod: ${input.adjudication.reason}`, (value) => { until = value; }),
       );
-      timeoutResults.set(authorId, result.status);
+      if (result.executed && result.status === "succeeded") timeoutResults.set(target.targetId, until);
     }),
   );
 
@@ -229,29 +268,32 @@ export async function enforceAiModDecision(input: AiModEnforcementInput): Promis
         },
         () => safeDelete(target.message),
       );
-      await ModerationRunsService.setTargetAction(target.targetId, "delete", deletion.status);
-      const timeoutStatus = timeoutResults.get(target.message.author.id);
-      const actionTaken = timeoutStatus === "succeeded" ? "delete+timeout" : "delete";
-      const resolved =
-        deletion.status === "succeeded" && input.adjudication.kind === "auto_violation";
-      const caseId = await insertCase(
-        input,
-        target,
-        actionTaken,
-        resolved,
-        resolved ? "auto" : null,
-      );
-      if (input.adjudication.kind === "temporary_action") {
-        await ModerationRunsService.setTargetAction(target.targetId, "review", "pending");
-        await sendRichReviewAlert({
-          report: input.report,
-          target,
-          evaluations: input.evaluations,
-          actionLabel: `${actionTaken} (1h)`,
-          caseId,
-          files: evidenceFiles.get(target.targetId) ?? [],
-        });
+      const deleted = deletion.executed && deletion.status === "succeeded";
+      const timeoutUntil = timeoutResults.get(target.targetId) ?? 0;
+      const banned = bannedTargets.has(target.targetId);
+      if (!deletion.executed && !timeoutUntil && !banned) return;
+      const actionTaken = [deleted && "delete", timeoutUntil && "timeout", banned && "ban"].filter(Boolean).join("+") || "none";
+      const resolved = deleted && input.adjudication.kind === "auto_violation";
+      let caseId = 0;
+      try {
+        await ModerationRunsService.setTargetAction(target.targetId, actionTaken, resolved ? "succeeded" : "pending");
+        caseId = await insertCase(input, target, actionTaken, resolved, resolved ? "auto" : null);
+      } catch (error) {
+        logger.error("ai-mod: failed to record action", error);
       }
+      await sendRichReviewAlert({
+        report: input.report,
+        channel,
+        imageMatch: input.imageConfidence !== undefined ? input.adjudication.reason : undefined,
+        target,
+        evaluations: input.evaluations,
+        deleted,
+        banned,
+        timeoutUntil,
+        durationMs,
+        caseId,
+        files: evidenceFiles.get(target.targetId) ?? [],
+      });
     }),
   );
 }
