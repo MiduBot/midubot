@@ -1,26 +1,33 @@
 {
-  "version": 1,
   "skills": {
     "bun": {
+      "computedHash": "350af2f8bbe4dbc28c9ffe5173ac79a6a48bcab93462746d351f0f4ea3ed8acb",
       "source": "bun.sh",
-      "sourceType": "well-known",
-      "computedHash": "c20fe20eb84bb56fd5a96eae6e36c5fd8d38f989818a4944f8a08140fe5e7a5b"
+      "sourceType": "well-known"
     },
     "caveman": {
-      "source": "juliusbrussee/caveman",
-      "sourceType": "github",
+      "computedHash": "e1c739abf9187d064075ee91f4d8c74daa97a3caa4a8630861b12acf0cd79e5a",
       "skillPath": "skills/caveman/SKILL.md",
-      "computedHash": "dfbf85749fd474feeb0bbe60c779795ecd5dbec0083299b56e68916bc3ddd8c9"
+      "source": "juliusbrussee/caveman",
+      "sourceType": "github"
     },
     "drizzle-orm": {
+      "computedHash": "",
       "source": "bobmatnyc/claude-mpm-skills",
-      "sourceType": "github",
-      "computedHash": "9aea7469d696c9b5fa54a84b7a92ea692872fb624fb028f866ab0f3deac84867"
+      "sourceType": "github"
+    },
+    "turborepo": {
+      "commit": "68ec71d82fe5e07a1e03a4031191b0c23bf4fb83",
+      "computedHash": "49bb6427015253ce5d93f15dfa6c9ade3f8528f0fbe54769b6da1e1458f058d4",
+      "skillPath": "skills/turborepo/SKILL.md",
+      "source": "vercel/turborepo",
+      "sourceType": "github"
     },
     "typescript-advanced-types": {
+      "computedHash": "869a42ecef3fff1d3ed0c8e19844ab6e92e1e558da167d308678215f02861922",
       "source": "wshobson/agents",
-      "sourceType": "github",
-      "computedHash": "3a3be8c925f96ac4e1280db28a01677e7ca5197f3792de2bbf35ab3bb324b6dd"
+      "sourceType": "github"
     }
-  }
+  },
+  "version": 2
 }
