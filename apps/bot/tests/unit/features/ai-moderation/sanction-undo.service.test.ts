@@ -21,12 +21,13 @@ function makeMember(input: {
 
 function makeGuild(input: {
   member?: unknown;
+  memberFetch?: ReturnType<typeof mock>;
   banReason?: string;
   remove?: ReturnType<typeof mock>;
 }) {
   return {
     id: "g1",
-    members: { fetch: mock(async () => input.member) },
+    members: { fetch: input.memberFetch ?? mock(async () => input.member) },
     bans: {
       fetch: mock(async () => ({ reason: input.banReason ?? "" })),
       remove: input.remove ?? mock(async () => {}),
@@ -73,6 +74,24 @@ describe("undoModerationSanction", () => {
     expect(result).toEqual({ complete: false });
     expect(timeout).not.toHaveBeenCalled();
     expect(setTargetAction).toHaveBeenCalledWith(41, "timeout", "undo_partial");
+  });
+
+  it("does not touch Discord for an expired timeout", async () => {
+    const memberFetch = mock(async () => {
+      throw new Error("unexpected member fetch");
+    });
+    const guild = makeGuild({ memberFetch });
+
+    const result = await undoModerationSanction({
+      guild,
+      target: { id: 41, authorId: "offender", action: "timeout" },
+      timeoutUntil: Date.now() - 60_000,
+      reviewerId: "reviewer",
+    });
+
+    expect(result).toEqual({ complete: true });
+    expect(memberFetch).not.toHaveBeenCalled();
+    expect(setTargetAction).toHaveBeenCalledWith(41, "timeout", "undone");
   });
 
   it("unbans only a ban with this case's reason", async () => {
