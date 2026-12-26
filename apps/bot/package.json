@@ -1,6 +1,6 @@
 {
   "name": "midubot",
-  "version": "3.13.1",
+  "version": "4.0.0",
   "description": "Professional Discord moderation and administration bot",
   "private": true,
   "main": "src/index.ts",
