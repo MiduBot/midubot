@@ -10,6 +10,8 @@ const ignored = [
   ".cursor/**",
   "apps/web/src/routeTree.gen.ts",
   "packages/db/src/migrations/**",
+  "env.d.ts",
+  "mise.toml",
   "docs/**",
   "public/**",
   ".github/**",

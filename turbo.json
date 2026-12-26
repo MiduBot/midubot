@@ -51,6 +51,14 @@
     "ai:eval": {
       "cache": false,
       "passThroughEnv": ["*"]
+    },
+    "auth:seed": {
+      "cache": false,
+      "passThroughEnv": [
+        "BETTER_AUTH_ADMIN_EMAIL",
+        "BETTER_AUTH_ADMIN_PASSWORD",
+        "BETTER_AUTH_ADMIN_NAME"
+      ]
     }
   },
   "globalEnv": [

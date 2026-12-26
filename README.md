@@ -35,15 +35,17 @@ You'll need [Bun](https://bun.sh/) 1.5.0, [Node.js](https://nodejs.org/) 24 for 
 
 ```sh
 bun install --frozen-lockfile
-cp .env.example .env
 ```
 
-Set `DISCORD_TOKEN`, `TURSO_CONNECTION_URL`, `TURSO_AUTH_TOKEN`, and `BETTER_AUTH_SECRET` in `.env` (generate a secret of at least 32 characters).
+`.env.schema` is the source of truth for environment variables. Create a git-ignored `.env.local` (or set variables in your deployment platform) with `DISCORD_TOKEN`, `TURSO_CONNECTION_URL`, `TURSO_AUTH_TOKEN`, `BETTER_AUTH_SECRET`, `BETTER_AUTH_ADMIN_EMAIL`, and `BETTER_AUTH_ADMIN_PASSWORD` (minimum 8 characters). Validate masked values with `bunx varlock load --agent`.
 
 ```sh
 bun run db:migrate
+bun run auth:seed
 bun run start
 ```
+
+`bun run auth:seed` creates the initial dashboard admin from `BETTER_AUTH_ADMIN_EMAIL` / `BETTER_AUTH_ADMIN_PASSWORD` (`BETTER_AUTH_ADMIN_NAME` defaults to `Admin`) and is idempotent. Public registration is disabled; only existing users can sign in.
 
 `bun run start` starts the Discord bot. Type `m!help` in Discord to see the available commands.
 
@@ -89,6 +91,7 @@ bun run db:generate
 bun run db:push
 bun run db:migrate
 bun run db:studio
+bun run auth:seed
 bun run ai:eval
 ```
 

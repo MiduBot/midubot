@@ -2,15 +2,13 @@
   "name": "web",
   "private": true,
   "type": "module",
-  "varlock": {
-    "loadPath": "../../"
-  },
   "scripts": {
     "build": "tsc -b ../../packages/api && vite build",
     "serve": "vite preview",
     "dev": "vite dev",
     "check-types": "tsc -b ../../packages/api && vite build && tsc --noEmit",
-    "lint": "ultracite check"
+    "lint": "ultracite check",
+    "auth:seed": "varlock run -- bun scripts/seed-admin.ts"
   },
   "dependencies": {
     "@libsql/client": "catalog:",
@@ -52,5 +50,8 @@
     "typescript": "catalog:",
     "vite": "^8.4.4",
     "web-vitals": "^6.2.3"
+  },
+  "varlock": {
+    "loadPath": "../../"
   }
 }

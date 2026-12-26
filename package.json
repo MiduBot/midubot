@@ -44,7 +44,11 @@
     "db:push": "turbo run db:push -F @midubot/db --",
     "db:studio": "turbo run db:studio -F @midubot/db --",
     "check": "ultracite check",
-    "fix": "ultracite fix"
+    "fix": "ultracite fix",
+    "auth:seed": "turbo run auth:seed -F web --"
+  },
+  "dependencies": {
+    "varlock": "^1.26.0"
   },
   "devDependencies": {
     "@midubot/config": "workspace:*",
@@ -62,8 +66,5 @@
   "engines": {
     "bun": "1.5.0"
   },
-  "packageManager": "bun@1.5.0",
-  "dependencies": {
-    "varlock": "^1.26.0"
-  }
+  "packageManager": "bun@1.5.0"
 }

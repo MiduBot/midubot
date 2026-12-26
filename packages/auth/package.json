@@ -8,7 +8,8 @@
   "scripts": {
     "build": "tsc -b",
     "check-types": "tsc -b",
-    "lint": "ultracite check"
+    "lint": "ultracite check",
+    "test": "bun test"
   },
   "dependencies": {
     "@better-auth/core": "1.7.30",
@@ -20,6 +21,7 @@
   },
   "devDependencies": {
     "@midubot/config": "workspace:*",
+    "@types/bun": "1.5.0",
     "typescript": "catalog:"
   }
 }
