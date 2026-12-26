@@ -27,6 +27,13 @@
       "computedHash": "869a42ecef3fff1d3ed0c8e19844ab6e92e1e558da167d308678215f02861922",
       "source": "wshobson/agents",
       "sourceType": "github"
+    },
+    "varlock": {
+      "commit": "19073f6becd25a7395dcd83a295b1f7a84980aa6",
+      "computedHash": "4f3e6c5a0d14b423e905561020a9dcfa77cfe8b645fe448b6edcdb1681b42949",
+      "skillPath": "skills/varlock/SKILL.md",
+      "source": "dmno-dev/varlock",
+      "sourceType": "github"
     }
   },
   "version": 2

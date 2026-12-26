@@ -20,6 +20,11 @@ Always use **codebase-memory-mcp** for structural exploration before grep/file w
 
 Project MCP config lives in `.cursor/mcp.json`.
 
+## Environment files
+
+- **Never** read `.env`, `.env.local`, `.env.*.local`, or any gitignored env file. They may contain secrets.
+- Use `.env.schema` as source of truth and `varlock load --agent` for masked validation.
+
 ## Commits
 
 When the user asks to commit:

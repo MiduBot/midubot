@@ -1,4 +1,4 @@
-import "dotenv/config";
+import "varlock/auto-load";
 import { Client, GatewayIntentBits, Partials } from "discord.js";
 import { env } from "@/config/env";
 import { logger } from "@/core/logger";

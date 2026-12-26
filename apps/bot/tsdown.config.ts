@@ -5,7 +5,4 @@ export default defineConfig({
   unbundle: true,
   target: "ESNEXT",
   shims: true,
-  deps: {
-    onlyBundle: ["dotenv"],
-  },
 });
