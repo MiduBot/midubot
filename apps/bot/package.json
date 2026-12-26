@@ -1,0 +1,45 @@
+{
+  "name": "midubot",
+  "version": "3.13.0",
+  "description": "Professional Discord moderation and administration bot",
+  "private": true,
+  "main": "src/index.ts",
+  "type": "module",
+  "scripts": {
+    "build:dev": "tsdown -w",
+    "build": "tsdown",
+    "dev": "bun --watch src/index.ts",
+    "start": "bun src/index.ts",
+    "ai:eval": "bun scripts/ai-chat-eval.ts",
+    "test": "bun test --isolate",
+    "lint": "oxlint --deny-warnings && bun run lint:deprecated",
+    "lint:deprecated": "oxlint --deny-warnings --type-aware -A all -D typescript/no-deprecated",
+    "check-types": "tsc --noEmit",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@types/bun": "1.5.0",
+    "@types/node": "25.9.1",
+    "@types/pg": "8.23.1",
+    "dotenv": "18.0.10",
+    "oxlint": "1.98.0",
+    "oxlint-tsgolint": "7.1.2000",
+    "tsdown": "0.23.11",
+    "typescript": "catalog:"
+  },
+  "dependencies": {
+    "@ai-sdk/openai-compatible": "3.0.110",
+    "@libsql/client": "catalog:",
+    "@midubot/db": "workspace:*",
+    "ai": "7.1.16",
+    "chalk": "^6.0.1",
+    "discord.js": "^14.28.1",
+    "drizzle-orm": "catalog:",
+    "sharp": "^0.35.6",
+    "winston": "^3.19.0",
+    "zod": "catalog:"
+  },
+  "engines": {
+    "bun": "1.5.0"
+  }
+}

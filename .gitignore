@@ -7,6 +7,14 @@ bot.sh
 out
 dist
 *.tgz
+.turbo
+
+# generated web route tree
+apps/web/src/routeTree.gen.ts
+
+# local sqlite db
+local.db
+local.db-*
 
 # code coverage
 coverage
@@ -46,3 +54,8 @@ ai-test.ts
 .worktrees/
 .superpowers/
 .codebase-memory/
+.output
+.tanstack
+.vinxi
+.vercel
+*.pem

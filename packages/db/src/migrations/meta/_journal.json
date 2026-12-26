@@ -1,0 +1,153 @@
+{
+  "version": "7",
+  "dialect": "sqlite",
+  "entries": [
+    {
+      "idx": 0,
+      "version": "6",
+      "when": 1776079149420,
+      "tag": "0000_great_pixie",
+      "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "6",
+      "when": 1776086627118,
+      "tag": "0001_unknown_grey_gargoyle",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "6",
+      "when": 1777507200000,
+      "tag": "0002_add_fingerprint_fields",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "6",
+      "when": 1779804433259,
+      "tag": "0003_foamy_franklin_richards",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "6",
+      "when": 1780665959302,
+      "tag": "0004_cynical_maggott",
+      "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "6",
+      "when": 1781096650590,
+      "tag": "0005_sad_guardsmen",
+      "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "6",
+      "when": 1781912889616,
+      "tag": "0006_skinny_norman_osborn",
+      "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "6",
+      "when": 1782306918210,
+      "tag": "0007_mighty_magik",
+      "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "6",
+      "when": 1784536131807,
+      "tag": "0008_material_xavin",
+      "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "6",
+      "when": 1784730252197,
+      "tag": "0009_glamorous_rhino",
+      "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "6",
+      "when": 1784836140811,
+      "tag": "0010_previous_whizzer",
+      "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "6",
+      "when": 1785024387245,
+      "tag": "0011_eminent_prodigy",
+      "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "6",
+      "when": 1786711815239,
+      "tag": "0012_lonely_brother_voodoo",
+      "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "6",
+      "when": 1786749125404,
+      "tag": "0013_sloppy_jocasta",
+      "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "6",
+      "when": 1787320463645,
+      "tag": "0014_nappy_doctor_faustus",
+      "breakpoints": true
+    },
+    {
+      "idx": 15,
+      "version": "6",
+      "when": 1787485029347,
+      "tag": "0015_ai_moderation_adjudication",
+      "breakpoints": true
+    },
+    {
+      "idx": 16,
+      "version": "6",
+      "when": 1787571870460,
+      "tag": "0016_ai_chat_allowlist",
+      "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "6",
+      "when": 1797336505422,
+      "tag": "0017_file_exemptions",
+      "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "6",
+      "when": 1797874256017,
+      "tag": "0018_ai_mod_quarantine",
+      "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "6",
+      "when": 1797877776445,
+      "tag": "0019_ai_mod_timeout_until",
+      "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "6",
+      "when": 1797974037520,
+      "tag": "0020_round_purifiers",
+      "breakpoints": true
+    }
+  ]
+}

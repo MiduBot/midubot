@@ -1,0 +1,53 @@
+{
+  "name": "web",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "tsc -b ../../packages/api && vite build",
+    "serve": "vite preview",
+    "dev": "vite dev",
+    "check-types": "tsc -b ../../packages/api && vite build && tsc --noEmit",
+    "lint": "ultracite check"
+  },
+  "dependencies": {
+    "@libsql/client": "catalog:",
+    "@midubot/api": "workspace:*",
+    "@midubot/auth": "workspace:*",
+    "@midubot/db": "workspace:*",
+    "@midubot/ui": "workspace:*",
+    "@orpc/client": "catalog:",
+    "@orpc/openapi": "catalog:",
+    "@orpc/server": "catalog:",
+    "@orpc/tanstack-query": "^1.17.3",
+    "@orpc/zod": "catalog:",
+    "@tailwindcss/vite": "^4.3.5",
+    "@tanstack/react-form": "^1.33.6",
+    "@tanstack/react-query": "^5.108.7",
+    "@tanstack/react-router": "^1.171.0",
+    "@tanstack/react-router-ssr-query": "^1.167.3",
+    "@tanstack/react-start": "^1.170.1",
+    "better-auth": "catalog:",
+    "libsql": "catalog:",
+    "lucide-react": "catalog:",
+    "next-themes": "catalog:",
+    "react": "catalog:",
+    "react-dom": "catalog:",
+    "sonner": "catalog:",
+    "tailwindcss": "catalog:",
+    "zod": "catalog:"
+  },
+  "devDependencies": {
+    "@midubot/config": "workspace:*",
+    "@tanstack/react-query-devtools": "^5.108.7",
+    "@tanstack/react-router-devtools": "^1.167.5",
+    "@testing-library/dom": "^10.4.2",
+    "@testing-library/react": "^16.3.3",
+    "@types/react": "catalog:",
+    "@types/react-dom": "catalog:",
+    "@vitejs/plugin-react": "^6.3.1",
+    "jsdom": "^31.3.0",
+    "typescript": "catalog:",
+    "vite": "^8.4.4",
+    "web-vitals": "^6.2.3"
+  }
+}
