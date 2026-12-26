@@ -11,10 +11,10 @@
   "scripts": {
     "build": "tsc -b",
     "check-types": "tsc -b",
-    "db:generate": "drizzle-kit generate",
-    "db:migrate": "drizzle-kit migrate",
-    "db:push": "drizzle-kit push",
-    "db:studio": "drizzle-kit studio",
+    "db:generate": "varlock run -- drizzle-kit generate",
+    "db:migrate": "varlock run -- drizzle-kit migrate",
+    "db:push": "varlock run -- drizzle-kit push",
+    "db:studio": "varlock run -- drizzle-kit studio",
     "lint": "ultracite check"
   },
   "dependencies": {
@@ -25,8 +25,10 @@
   "devDependencies": {
     "@midubot/config": "workspace:*",
     "@types/node": "25.9.1",
-    "dotenv": "18.0.10",
     "drizzle-kit": "0.31.11",
     "typescript": "catalog:"
+  },
+  "varlock": {
+    "loadPath": "../../"
   }
 }

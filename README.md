@@ -37,7 +37,7 @@ You'll need [Bun](https://bun.sh/) 1.5.0, [Node.js](https://nodejs.org/) 24 for 
 bun install --frozen-lockfile
 ```
 
-`.env.schema` is the source of truth for environment variables. Create a git-ignored `.env.local` (or set variables in your deployment platform) with `DISCORD_TOKEN`, `TURSO_CONNECTION_URL`, `TURSO_AUTH_TOKEN`, `BETTER_AUTH_SECRET`, `BETTER_AUTH_ADMIN_EMAIL`, and `BETTER_AUTH_ADMIN_PASSWORD` (minimum 8 characters). Validate masked values with `bunx varlock load --agent`.
+`.env.schema` is the source of truth for environment variables. Create a git-ignored `.env.local` (or set variables in your deployment platform) with `DISCORD_TOKEN`, `TURSO_CONNECTION_URL`, `TURSO_AUTH_TOKEN`, `BETTER_AUTH_SECRET`, `BETTER_AUTH_ADMIN_EMAIL`, and `BETTER_AUTH_ADMIN_PASSWORD` (minimum 8 characters). Validate masked values with `bunx varlock load --agent`; bot, web, auth seed, and database commands load env through Varlock.
 
 ```sh
 bun run db:migrate
