@@ -35,8 +35,8 @@ Consola operativa privada conectada directamente a la misma base de datos Turso 
   - `/images` (Imágenes): catálogo visual de imágenes registradas para detección de duplicados, búsqueda, paginación y diálogo con `dHash`/`pHash`/`aHash`, firma de color y URL original.
   - `/data` (Base de datos): explorador de solo lectura de tablas compartidas (excluyendo tablas de autenticación) agrupadas por dominio, con paginación y visor JSON por fila.
   - `/settings` (Configuración): vista de solo lectura de ajustes del servidor, moderación IA, chat IA y canales/permisos.
-- Stack técnico fijo: monorepo Turborepo con `apps/web` (TanStack Start, React 19, TanStack Router/Query/Form, oRPC, Better Auth, Tailwind CSS v4) y `packages/ui` (`@midubot/ui`, `@base-ui/react`, CVA, Lucide icons, Sonner).
-- Restricción de rediseño: reemplazar el diseño visual actual por completo; no conservar la identidad anterior ni pulirla.
+- Stack técnico fijo: monorepo Turborepo con `apps/web` (TanStack Start, React 19, TanStack Router/Query/Form, oRPC, Better Auth, Tailwind CSS v4) y `packages/ui` (`@midubot/ui`, Intent UI v4, React Aria Components, Heroicons, Recharts, Sonner, `cn`).
+- Restricción de rediseño: la interfaz visual usa Intent UI v4 (`@intentui/theme-default`, modo oscuro por defecto) y conserva solo la silueta de `BrandMark`; no reintroducir la identidad visual anterior.
 
 ## Brand Commitments
 

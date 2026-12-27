@@ -18,13 +18,13 @@ Midubot moderates the [midudev](https://midu.dev/) Discord server. It filters sp
 ```text
 apps/
   bot/        Discord bot (Bun, discord.js, tsdown)
-  web/        TanStack Start dashboard (oRPC, Better Auth, shadcn/ui)
+  web/        TanStack Start dashboard (oRPC, Better Auth, Intent UI)
 packages/
   api/        oRPC router and procedures (@midubot/api)
   auth/       Better Auth configuration (@midubot/auth)
   config/     Shared TypeScript config (@midubot/config)
   db/         Drizzle schema, migrations, Turso client (@midubot/db)
-  ui/         Shared Tailwind/shadcn primitives (@midubot/ui)
+  ui/         Shared Intent UI components and theme (@midubot/ui)
 ```
 
 The bot and web apps share the same Turso database through `@midubot/db`. Better Auth tables (`user`, `session`, `account`, `verification`) live in the same schema and have their own migration.
