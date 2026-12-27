@@ -1,5 +1,15 @@
 {
   "skills": {
+    "accessibility": {
+      "computedHash": "2174f783a038a7ca4869c4c18e14726ec13b9c6b705d59253f647d0ca37cb78d",
+      "source": "addyosmani/web-quality-skills",
+      "sourceType": "autoskills-registry"
+    },
+    "best-practices": {
+      "computedHash": "db4a1edfec63f4eaf5f0b1278f4e4b004768d8765708f94960c3ca2334caced9",
+      "source": "better-auth/skills",
+      "sourceType": "autoskills-registry"
+    },
     "bun": {
       "computedHash": "350af2f8bbe4dbc28c9ffe5173ac79a6a48bcab93462746d351f0f4ea3ed8acb",
       "source": "bun.sh",
@@ -11,10 +21,62 @@
       "source": "juliusbrussee/caveman",
       "sourceType": "github"
     },
+    "composition-patterns": {
+      "computedHash": "c124390cc3441844903ada94cb5820b23d922f2d0ad34e01e029e410197c8a32",
+      "source": "vercel-labs/agent-skills",
+      "sourceType": "autoskills-registry"
+    },
+    "drizzle": {
+      "computedHash": "329c51bff48a92ddc4668c0396104ef47615db01b12ca894c2b322cbba19c0f0",
+      "source": "bobmatnyc/claude-mpm-skills",
+      "sourceType": "autoskills-registry"
+    },
     "drizzle-orm": {
       "computedHash": "",
       "source": "bobmatnyc/claude-mpm-skills",
       "sourceType": "github"
+    },
+    "emailAndPassword": {
+      "computedHash": "f19e76b069b8569a6906f9dc38c3b7dbdce83da7a5577f6b3c844a95db29d30d",
+      "source": "better-auth/skills",
+      "sourceType": "autoskills-registry"
+    },
+    "frontend-design": {
+      "commit": "719bc4d770751e89b8937629f83a2f87bcdef070",
+      "computedHash": "83485963700bcf11d5bf78118facb301676b69d918fee2e45a95e7f1a2840f6c",
+      "skillPath": "skills/frontend-design/SKILL.md",
+      "source": "anthropics/skills",
+      "sourceType": "github"
+    },
+    "organization": {
+      "computedHash": "4ffd93096f81a88450e4428ee0ad8b4af60a235ee96b61b624f3b5fe8f046463",
+      "source": "better-auth/skills",
+      "sourceType": "autoskills-registry"
+    },
+    "oxlint": {
+      "computedHash": "e7100a83d3cfbcec1322c9eff5c8aabab08550ff8808fe444bc674545c8a176b",
+      "source": "delexw/claude-code-misc",
+      "sourceType": "autoskills-registry"
+    },
+    "react-best-practices": {
+      "computedHash": "502eb06700e2c3cb1bd7f710860528f72281320bd5171a2087b05a090b573dc1",
+      "source": "vercel-labs/agent-skills",
+      "sourceType": "autoskills-registry"
+    },
+    "seo": {
+      "computedHash": "7495da57766c99f787a729d4a21234ecb5d29d90f304a0d9a5996dcdc1eec048",
+      "source": "addyosmani/web-quality-skills",
+      "sourceType": "autoskills-registry"
+    },
+    "tailwind-css-patterns": {
+      "computedHash": "8fd534b64b3f305ade80c207e2f9ba4338d5e409e355af9f724c36764b6709c1",
+      "source": "giuseppe-trisciuoglio/developer-kit",
+      "sourceType": "autoskills-registry"
+    },
+    "tanstack-start": {
+      "computedHash": "f47de2d4c3d9b734ba09f5a092536d6fdec9f140f6495c9b094125f43a4e13a1",
+      "source": "tanstack-skills/tanstack-skills",
+      "sourceType": "autoskills-registry"
     },
     "turborepo": {
       "commit": "68ec71d82fe5e07a1e03a4031191b0c23bf4fb83",
@@ -23,10 +85,20 @@
       "source": "vercel/turborepo",
       "sourceType": "github"
     },
+    "twoFactor": {
+      "computedHash": "6f81f0ece8181797011da7dbd1180cdce2a92d88611833d8e2219a977b8189ed",
+      "source": "better-auth/skills",
+      "sourceType": "autoskills-registry"
+    },
     "typescript-advanced-types": {
       "computedHash": "869a42ecef3fff1d3ed0c8e19844ab6e92e1e558da167d308678215f02861922",
       "source": "wshobson/agents",
       "sourceType": "github"
+    },
+    "use-ai-sdk": {
+      "computedHash": "82b85b49061990170c136d3ea2aa2e89096b5a9a5e00cd7b640fb08ec690e66b",
+      "source": "vercel/ai",
+      "sourceType": "autoskills-registry"
     },
     "varlock": {
       "commit": "19073f6becd25a7395dcd83a295b1f7a84980aa6",
@@ -34,6 +106,30 @@
       "skillPath": "skills/varlock/SKILL.md",
       "source": "dmno-dev/varlock",
       "sourceType": "github"
+    },
+    "vercel-react-best-practices": {
+      "commit": "18e8440f8e9eebe072fe1617bf19af957e942a97",
+      "computedHash": "5b2570ca07db182833ba721f0f2c4482370a91a2d4b494050c3388fb8efe6a05",
+      "skillPath": "skills/react-best-practices/SKILL.md",
+      "source": "vercel-labs/agent-skills",
+      "sourceType": "github"
+    },
+    "vite": {
+      "computedHash": "9b57a2fff4dbb3c38e7f2e511f4125784f11cd67f54e89d3e7d9c57fe5834bd5",
+      "source": "antfu/skills",
+      "sourceType": "autoskills-registry"
+    },
+    "web-design-guidelines": {
+      "commit": "18e8440f8e9eebe072fe1617bf19af957e942a97",
+      "computedHash": "5994e4cfd86144903d2ba750f862b9e36af15e3297aac983679e347b99f6cb71",
+      "skillPath": "skills/web-design-guidelines/SKILL.md",
+      "source": "vercel-labs/agent-skills",
+      "sourceType": "github"
+    },
+    "zod": {
+      "computedHash": "2e6455bb2c68a46f88db0fef1151cdb4d0a50b57b6a0cdbe7fa3b68641adf45b",
+      "source": "pproenca/dot-skills",
+      "sourceType": "autoskills-registry"
     }
   },
   "version": 2

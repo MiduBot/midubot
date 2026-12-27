@@ -1,0 +1,1005 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Midubot · Sistema de diseño</title>
+    <link
+      rel="stylesheet"
+      href="../../apps/web/dist/client/assets/index-BhZnB2Pj.css"
+    />
+    <style>
+      .doc {
+        max-width: 1080px;
+        margin: 0 auto;
+        padding: calc(var(--spacing) * 9) calc(var(--spacing) * 4);
+      }
+      .masthead {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: flex-end;
+        justify-content: space-between;
+        gap: calc(var(--spacing) * 4);
+        padding-bottom: calc(var(--spacing) * 4);
+        border-bottom: 1px solid var(--color-border-strong);
+      }
+      .brand {
+        display: flex;
+        align-items: center;
+        gap: calc(var(--spacing) * 3);
+      }
+      .brand-name {
+        font-size: var(--text-title);
+        line-height: var(--text-title--line-height);
+        font-weight: 600;
+        letter-spacing: -0.025em;
+      }
+      .section {
+        margin-top: calc(var(--spacing) * 9);
+      }
+      .section-label {
+        margin: 0 0 calc(var(--spacing) * 3);
+        font-family: var(--font-mono);
+        font-size: var(--text-micro);
+        letter-spacing: var(--tracking-label);
+        text-transform: uppercase;
+        color: var(--color-muted-foreground);
+      }
+      .section-title {
+        margin: 0 0 calc(var(--spacing) * 4);
+        font-size: var(--text-heading);
+        line-height: var(--text-heading--line-height);
+        font-weight: 600;
+        letter-spacing: -0.025em;
+      }
+      .swatches {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+        gap: calc(var(--spacing) * 3);
+      }
+      .swatch {
+        border: 1px solid var(--color-border);
+        background: var(--color-background);
+      }
+      .swatch-chip {
+        height: calc(var(--spacing) * 18);
+        border-bottom: 1px solid var(--color-border);
+      }
+      .swatch-meta {
+        padding: calc(var(--spacing) * 2) calc(var(--spacing) * 3);
+      }
+      .mono {
+        font-family: var(--font-mono);
+        font-size: var(--text-micro);
+        color: var(--color-muted-foreground);
+      }
+      .swatch-name {
+        font-size: var(--text-meta);
+        font-weight: 500;
+        color: var(--color-foreground);
+      }
+      .stack {
+        display: grid;
+        gap: calc(var(--spacing) * 4);
+      }
+      .type-row {
+        display: grid;
+        gap: calc(var(--spacing) * 1);
+        padding-bottom: calc(var(--spacing) * 3);
+        border-bottom: 1px solid var(--color-border);
+      }
+      .row {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: calc(var(--spacing) * 3);
+      }
+      .btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: calc(var(--spacing) * 2);
+        height: calc(var(--spacing) * 9);
+        padding: 0 calc(var(--spacing) * 3);
+        border: 1px solid transparent;
+        border-radius: var(--radius-control);
+        font-family: var(--font-sans);
+        font-size: var(--text-meta);
+        font-weight: 500;
+        cursor: default;
+        transition:
+          background-color 150ms var(--ease-snappy),
+          border-color 150ms var(--ease-snappy);
+      }
+      .btn-primary {
+        background: var(--color-primary);
+        color: var(--color-primary-foreground);
+      }
+      .btn-primary:hover {
+        background: var(--color-primary-hover);
+      }
+      .btn-outline {
+        border-color: var(--color-border-strong);
+        background: var(--color-background);
+        color: var(--color-foreground);
+      }
+      .btn-outline:hover {
+        background: var(--color-surface);
+      }
+      .btn-ghost {
+        color: var(--color-foreground);
+      }
+      .btn-ghost:hover {
+        background: var(--color-surface-strong);
+      }
+      .btn-danger {
+        color: var(--color-danger);
+      }
+      .btn-danger:hover {
+        background: var(--color-danger-soft);
+      }
+      .btn-link {
+        height: auto;
+        padding: 0;
+        color: var(--color-accent-strong);
+        text-decoration: underline;
+        text-underline-offset: 4px;
+      }
+      .btn-lg {
+        height: calc(var(--spacing) * 11);
+        padding: 0 calc(var(--spacing) * 4);
+        font-size: var(--text-body);
+      }
+      .btn-sm {
+        height: calc(var(--spacing) * 8);
+        padding: 0 calc(var(--spacing) * 2);
+      }
+      .badge {
+        display: inline-flex;
+        align-items: center;
+        gap: calc(var(--spacing) * 2);
+        padding: calc(var(--spacing) * 1) calc(var(--spacing) * 2);
+        border: 1px solid;
+        border-radius: var(--radius-control);
+        font-family: var(--font-mono);
+        font-size: var(--text-micro);
+        font-weight: 500;
+        letter-spacing: var(--tracking-label);
+        text-transform: uppercase;
+      }
+      .badge-marker {
+        width: 6px;
+        height: 6px;
+        background: currentColor;
+      }
+      .badge-neutral {
+        border-color: var(--color-border);
+        background: var(--color-surface);
+        color: var(--color-muted-foreground);
+      }
+      .badge-flame {
+        border-color: color-mix(in oklch, var(--color-accent) 40%, transparent);
+        background: var(--color-accent-soft);
+        color: var(--color-accent-strong);
+      }
+      .badge-danger {
+        border-color: color-mix(in oklch, var(--color-danger) 40%, transparent);
+        background: var(--color-danger-soft);
+        color: var(--color-danger);
+      }
+      .badge-success {
+        border-color: color-mix(
+          in oklch,
+          var(--color-success) 40%,
+          transparent
+        );
+        background: var(--color-success-soft);
+        color: var(--color-success);
+      }
+      .badge-warning {
+        border-color: color-mix(
+          in oklch,
+          var(--color-warning) 40%,
+          transparent
+        );
+        background: var(--color-warning-soft);
+        color: var(--color-warning);
+      }
+      .focus-demo {
+        outline: 2px solid var(--color-focus-ring);
+        outline-offset: 2px;
+      }
+      .ink-panel {
+        --focus-ring: var(--color-focus-ring-on-ink);
+        background: var(--color-ink);
+        color: var(--color-ink-foreground);
+        border: 1px solid var(--color-ink-border);
+        padding: calc(var(--spacing) * 4);
+      }
+      .ink-panel .mono {
+        color: var(--color-ink-muted);
+      }
+      .ink-panel .focus-demo {
+        outline: 2px solid var(--focus-ring);
+        outline-offset: 2px;
+      }
+      .spacing-row {
+        display: grid;
+        grid-template-columns: 120px 1fr 96px;
+        align-items: center;
+        gap: calc(var(--spacing) * 3);
+        padding: calc(var(--spacing) * 2) 0;
+        border-bottom: 1px solid var(--color-border);
+      }
+      .spacing-bar {
+        height: calc(var(--spacing) * 2);
+        background: var(--color-accent);
+      }
+      .table-demo {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: var(--text-meta);
+      }
+      .table-demo th {
+        padding: calc(var(--spacing) * 2) calc(var(--spacing) * 2);
+        border-bottom: 1px solid var(--color-border);
+        font-family: var(--font-mono);
+        font-size: var(--text-micro);
+        font-weight: 500;
+        letter-spacing: var(--tracking-label);
+        text-transform: uppercase;
+        text-align: left;
+        color: var(--color-muted-foreground);
+      }
+      .table-demo td {
+        padding: calc(var(--spacing) * 2) calc(var(--spacing) * 2);
+        border-bottom: 1px solid var(--color-border);
+        vertical-align: top;
+      }
+      .table-demo tr:hover td {
+        background: var(--color-surface);
+      }
+      .metric-strip {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+        border-top: 1px solid var(--color-border);
+        border-left: 1px solid var(--color-border);
+      }
+      .metric {
+        padding: calc(var(--spacing) * 4);
+        border-right: 1px solid var(--color-border);
+        border-bottom: 1px solid var(--color-border);
+      }
+      .metric dt {
+        font-family: var(--font-mono);
+        font-size: var(--text-micro);
+        letter-spacing: var(--tracking-label);
+        text-transform: uppercase;
+        color: var(--color-muted-foreground);
+      }
+      .metric dd {
+        margin: calc(var(--spacing) * 2) 0 0;
+        font-size: var(--text-metric);
+        line-height: var(--text-metric--line-height);
+        font-weight: 600;
+        letter-spacing: -0.025em;
+        font-variant-numeric: tabular-nums;
+      }
+      .metric small {
+        display: block;
+        margin-top: calc(var(--spacing) * 1);
+        font-size: var(--text-micro);
+        font-weight: 400;
+        letter-spacing: 0;
+        color: var(--color-muted-foreground);
+      }
+      .stamp {
+        display: inline-flex;
+        align-items: center;
+        gap: calc(var(--spacing) * 2);
+        padding: calc(var(--spacing) * 3) calc(var(--spacing) * 4);
+        border: 1px dashed var(--color-border-strong);
+        background: var(--color-surface);
+        font-size: var(--text-meta);
+        color: var(--color-muted-foreground);
+      }
+      .motion-demo {
+        display: inline-flex;
+        align-items: center;
+        gap: calc(var(--spacing) * 2);
+        padding: calc(var(--spacing) * 2) calc(var(--spacing) * 3);
+        border: 1px solid var(--color-border-strong);
+        background: var(--color-background);
+        font-size: var(--text-meta);
+        transition:
+          transform 150ms var(--ease-snappy),
+          background-color 150ms var(--ease-snappy);
+      }
+      .motion-demo:hover {
+        transform: translateY(1px);
+        background: var(--color-surface);
+      }
+      .footer {
+        margin-top: calc(var(--spacing) * 9);
+        padding-top: calc(var(--spacing) * 4);
+        border-top: 1px solid var(--color-border-strong);
+      }
+      .text-lead-demo {
+        max-width: 64ch;
+        font-size: var(--text-lead);
+        line-height: var(--text-lead--line-height);
+      }
+      .text-body-demo {
+        max-width: 64ch;
+        font-size: var(--text-body);
+        line-height: var(--text-body--line-height);
+      }
+    </style>
+  </head>
+  <body>
+    <main class="doc">
+      <header class="masthead">
+        <div class="brand">
+          <svg
+            viewBox="0 0 12 14"
+            width="40"
+            height="47"
+            aria-hidden="true"
+            shape-rendering="crispEdges"
+          >
+            <rect x="8" y="0" width="1" height="1" fill="var(--color-accent)" />
+            <rect x="7" y="1" width="3" height="1" fill="var(--color-accent)" />
+            <rect x="6" y="2" width="4" height="1" fill="var(--color-accent)" />
+            <rect x="5" y="3" width="5" height="1" fill="var(--color-accent)" />
+            <rect x="4" y="4" width="7" height="1" fill="var(--color-accent)" />
+            <rect x="3" y="5" width="8" height="1" fill="var(--color-accent)" />
+            <rect x="2" y="6" width="9" height="1" fill="var(--color-accent)" />
+            <rect
+              x="2"
+              y="7"
+              width="10"
+              height="1"
+              fill="var(--color-accent)"
+            />
+            <rect
+              x="2"
+              y="8"
+              width="10"
+              height="1"
+              fill="var(--color-accent)"
+            />
+            <rect x="2" y="9" width="9" height="1" fill="var(--color-accent)" />
+            <rect
+              x="3"
+              y="10"
+              width="7"
+              height="1"
+              fill="var(--color-accent)"
+            />
+            <rect
+              x="4"
+              y="11"
+              width="5"
+              height="1"
+              fill="var(--color-accent)"
+            />
+            <rect
+              x="5"
+              y="12"
+              width="3"
+              height="1"
+              fill="var(--color-accent)"
+            />
+            <rect
+              x="6"
+              y="5"
+              width="3"
+              height="1"
+              fill="var(--color-accent-soft)"
+            />
+            <rect
+              x="5"
+              y="6"
+              width="4"
+              height="1"
+              fill="var(--color-accent-soft)"
+            />
+            <rect
+              x="4"
+              y="7"
+              width="6"
+              height="1"
+              fill="var(--color-accent-soft)"
+            />
+            <rect
+              x="4"
+              y="8"
+              width="6"
+              height="1"
+              fill="var(--color-accent-soft)"
+            />
+            <rect
+              x="5"
+              y="9"
+              width="4"
+              height="1"
+              fill="var(--color-accent-soft)"
+            />
+            <rect
+              x="6"
+              y="10"
+              width="2"
+              height="1"
+              fill="var(--color-accent-soft)"
+            />
+          </svg>
+          <div>
+            <div class="brand-name" translate="no">midubot</div>
+            <div class="mono">Consola de moderación · Sistema de diseño</div>
+          </div>
+        </div>
+        <div class="mono">Product register · Warm paper + ink rail</div>
+      </header>
+
+      <section class="section">
+        <p class="section-label">01 · Dirección</p>
+        <h2 class="section-title">Operator ledger on warm paper</h2>
+        <p class="text-body-demo">
+          Una consola de operador para moderar el servidor de midudev: galería
+          de imágenes registradas con sus fingerprints, casos de IA pendientes,
+          historial de acciones, explorador de las tablas compartidas y la
+          configuración activa del bot. Papel cálido, rail de tinta, llama ember
+          y reglas de un píxel. Sin sombras, sin tarjetas redondeadas, sin
+          gradientes decorativos.
+        </p>
+      </section>
+
+      <section class="section">
+        <p class="section-label">02 · Color</p>
+        <h2 class="section-title">Paleta OKLCH</h2>
+        <div class="swatches">
+          <div class="swatch">
+            <div
+              class="swatch-chip"
+              style="background: var(--color-background)"
+            ></div>
+            <div class="swatch-meta">
+              <div class="swatch-name">background</div>
+              <div class="mono">oklch(0.985 0.006 85) · #fcfaf6</div>
+            </div>
+          </div>
+          <div class="swatch">
+            <div
+              class="swatch-chip"
+              style="background: var(--color-surface)"
+            ></div>
+            <div class="swatch-meta">
+              <div class="swatch-name">surface</div>
+              <div class="mono">oklch(0.965 0.008 85) · #f6f3ed</div>
+            </div>
+          </div>
+          <div class="swatch">
+            <div
+              class="swatch-chip"
+              style="background: var(--color-surface-strong)"
+            ></div>
+            <div class="swatch-meta">
+              <div class="swatch-name">surface-strong</div>
+              <div class="mono">oklch(0.94 0.01 82) · #eeebe4</div>
+            </div>
+          </div>
+          <div class="swatch">
+            <div
+              class="swatch-chip"
+              style="background: var(--color-foreground)"
+            ></div>
+            <div class="swatch-meta">
+              <div class="swatch-name">foreground</div>
+              <div class="mono">oklch(0.18 0.012 55) · #16100d</div>
+            </div>
+          </div>
+          <div class="swatch">
+            <div
+              class="swatch-chip"
+              style="background: var(--color-muted-foreground)"
+            ></div>
+            <div class="swatch-meta">
+              <div class="swatch-name">muted-foreground</div>
+              <div class="mono">oklch(0.44 0.014 60) · #59514b</div>
+            </div>
+          </div>
+          <div class="swatch">
+            <div
+              class="swatch-chip"
+              style="background: var(--color-border)"
+            ></div>
+            <div class="swatch-meta">
+              <div class="swatch-name">border</div>
+              <div class="mono">oklch(0.86 0.012 75) · #d6d0c9</div>
+            </div>
+          </div>
+          <div class="swatch">
+            <div
+              class="swatch-chip"
+              style="background: var(--color-border-strong)"
+            ></div>
+            <div class="swatch-meta">
+              <div class="swatch-name">border-strong</div>
+              <div class="mono">oklch(0.62 0.012 70) · #8b857f</div>
+            </div>
+          </div>
+          <div class="swatch">
+            <div
+              class="swatch-chip"
+              style="background: var(--color-primary)"
+            ></div>
+            <div class="swatch-meta">
+              <div class="swatch-name">primary</div>
+              <div class="mono">oklch(0.18 0.012 55) · #16100d</div>
+            </div>
+          </div>
+          <div class="swatch">
+            <div
+              class="swatch-chip"
+              style="background: var(--color-primary-hover)"
+            ></div>
+            <div class="swatch-meta">
+              <div class="swatch-name">primary-hover</div>
+              <div class="mono">oklch(0.27 0.012 55) · #2b2521</div>
+            </div>
+          </div>
+          <div class="swatch">
+            <div
+              class="swatch-chip"
+              style="background: var(--color-accent)"
+            ></div>
+            <div class="swatch-meta">
+              <div class="swatch-name">accent</div>
+              <div class="mono">oklch(0.58 0.18 45) · #cb4b00</div>
+            </div>
+          </div>
+          <div class="swatch">
+            <div
+              class="swatch-chip"
+              style="background: var(--color-accent-strong)"
+            ></div>
+            <div class="swatch-meta">
+              <div class="swatch-name">accent-strong</div>
+              <div class="mono">oklch(0.48 0.16 40) · #a33000</div>
+            </div>
+          </div>
+          <div class="swatch">
+            <div
+              class="swatch-chip"
+              style="background: var(--color-accent-soft)"
+            ></div>
+            <div class="swatch-meta">
+              <div class="swatch-name">accent-soft</div>
+              <div class="mono">oklch(0.94 0.04 70) · #fde7cf</div>
+            </div>
+          </div>
+          <div class="swatch">
+            <div class="swatch-chip" style="background: var(--color-ink)"></div>
+            <div class="swatch-meta">
+              <div class="swatch-name">ink</div>
+              <div class="mono">oklch(0.16 0.01 55) · #110c09</div>
+            </div>
+          </div>
+          <div class="swatch">
+            <div
+              class="swatch-chip"
+              style="background: var(--color-ink-raised)"
+            ></div>
+            <div class="swatch-meta">
+              <div class="swatch-name">ink-raised</div>
+              <div class="mono">oklch(0.23 0.012 55) · #221c18</div>
+            </div>
+          </div>
+          <div class="swatch">
+            <div
+              class="swatch-chip"
+              style="background: var(--color-ink-border)"
+            ></div>
+            <div class="swatch-meta">
+              <div class="swatch-name">ink-border</div>
+              <div class="mono">oklch(0.3 0.012 55) · #332c28</div>
+            </div>
+          </div>
+          <div class="swatch">
+            <div
+              class="swatch-chip"
+              style="background: var(--color-ink-foreground)"
+            ></div>
+            <div class="swatch-meta">
+              <div class="swatch-name">ink-foreground</div>
+              <div class="mono">oklch(0.95 0.006 85) · #f0eeea</div>
+            </div>
+          </div>
+          <div class="swatch">
+            <div
+              class="swatch-chip"
+              style="background: var(--color-ink-muted)"
+            ></div>
+            <div class="swatch-meta">
+              <div class="swatch-name">ink-muted</div>
+              <div class="mono">oklch(0.78 0.01 80) · #bbb7b0</div>
+            </div>
+          </div>
+          <div class="swatch">
+            <div
+              class="swatch-chip"
+              style="background: var(--color-danger)"
+            ></div>
+            <div class="swatch-meta">
+              <div class="swatch-name">danger</div>
+              <div class="mono">oklch(0.47 0.2 27) · #b00008</div>
+            </div>
+          </div>
+          <div class="swatch">
+            <div
+              class="swatch-chip"
+              style="background: var(--color-danger-soft)"
+            ></div>
+            <div class="swatch-meta">
+              <div class="swatch-name">danger-soft</div>
+              <div class="mono">oklch(0.95 0.03 25) · #ffe7e4</div>
+            </div>
+          </div>
+          <div class="swatch">
+            <div
+              class="swatch-chip"
+              style="background: var(--color-success)"
+            ></div>
+            <div class="swatch-meta">
+              <div class="swatch-name">success</div>
+              <div class="mono">oklch(0.42 0.13 155) · #00602a</div>
+            </div>
+          </div>
+          <div class="swatch">
+            <div
+              class="swatch-chip"
+              style="background: var(--color-success-soft)"
+            ></div>
+            <div class="swatch-meta">
+              <div class="swatch-name">success-soft</div>
+              <div class="mono">oklch(0.95 0.035 155) · #ddf6e4</div>
+            </div>
+          </div>
+          <div class="swatch">
+            <div
+              class="swatch-chip"
+              style="background: var(--color-warning)"
+            ></div>
+            <div class="swatch-meta">
+              <div class="swatch-name">warning</div>
+              <div class="mono">oklch(0.45 0.13 70) · #814400</div>
+            </div>
+          </div>
+          <div class="swatch">
+            <div
+              class="swatch-chip"
+              style="background: var(--color-warning-soft)"
+            ></div>
+            <div class="swatch-meta">
+              <div class="swatch-name">warning-soft</div>
+              <div class="mono">oklch(0.95 0.04 80) · #fdecd1</div>
+            </div>
+          </div>
+          <div class="swatch">
+            <div
+              class="swatch-chip"
+              style="background: var(--color-info)"
+            ></div>
+            <div class="swatch-meta">
+              <div class="swatch-name">info</div>
+              <div class="mono">oklch(0.44 0.12 250) · #085491</div>
+            </div>
+          </div>
+          <div class="swatch">
+            <div
+              class="swatch-chip"
+              style="background: var(--color-info-soft)"
+            ></div>
+            <div class="swatch-meta">
+              <div class="swatch-name">info-soft</div>
+              <div class="mono">oklch(0.95 0.03 250) · #e0f1ff</div>
+            </div>
+          </div>
+          <div class="swatch">
+            <div
+              class="swatch-chip"
+              style="background: var(--color-focus-ring)"
+            ></div>
+            <div class="swatch-meta">
+              <div class="swatch-name">focus-ring</div>
+              <div class="mono">oklch(0.48 0.16 40) · #a33000</div>
+            </div>
+          </div>
+          <div class="swatch">
+            <div
+              class="swatch-chip"
+              style="background: var(--color-focus-ring-on-ink)"
+            ></div>
+            <div class="swatch-meta">
+              <div class="swatch-name">focus-ring-on-ink</div>
+              <div class="mono">oklch(0.7 0.16 55) · #e87f25</div>
+            </div>
+          </div>
+          <div class="swatch">
+            <div
+              class="swatch-chip"
+              style="background: var(--color-overlay)"
+            ></div>
+            <div class="swatch-meta">
+              <div class="swatch-name">overlay</div>
+              <div class="mono">oklch(0.12 0.01 55 / 0.55)</div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="section">
+        <p class="section-label">03 · Tipografía</p>
+        <h2 class="section-title">Sans del sistema + mono de datos</h2>
+        <div class="stack">
+          <div class="type-row">
+            <div class="mono">text-title · 1.75rem · 600 · tracking-tight</div>
+            <div
+              style="
+                font-size: var(--text-title);
+                line-height: var(--text-title--line-height);
+                font-weight: 600;
+                letter-spacing: -0.025em;
+              "
+            >
+              Casos IA
+            </div>
+          </div>
+          <div class="type-row">
+            <div class="mono">text-heading · 1.125rem · 600</div>
+            <div
+              style="
+                font-size: var(--text-heading);
+                line-height: var(--text-heading--line-height);
+                font-weight: 600;
+                letter-spacing: -0.025em;
+              "
+            >
+              Actividad de moderación
+            </div>
+          </div>
+          <div class="type-row">
+            <div class="mono">text-lead · 1rem · 400</div>
+            <div class="text-lead-demo">
+              Imágenes registradas, casos de IA, historial de acciones y el
+              estado de la base de datos compartida.
+            </div>
+          </div>
+          <div class="type-row">
+            <div class="mono">text-body · 0.875rem · 400</div>
+            <div class="text-body-demo">
+              El bot registrará aquí cada acción de moderación en cuanto ocurra
+              en el servidor. Los identificadores y las fechas usan
+              monoespaciada con números tabulares.
+            </div>
+          </div>
+          <div class="type-row">
+            <div class="mono">text-meta · 0.75rem · 500</div>
+            <div style="font-size: var(--text-meta); font-weight: 500">
+              Acciones · 7 días · 979 totales
+            </div>
+          </div>
+          <div class="type-row">
+            <div class="mono">
+              text-micro · 0.6875rem · mono · tracking-label
+            </div>
+            <div
+              class="mono"
+              style="
+                letter-spacing: var(--tracking-label);
+                text-transform: uppercase;
+                color: var(--color-foreground);
+              "
+            >
+              741237973663612969 · 2026-12-24 21:16 UTC
+            </div>
+          </div>
+          <div class="type-row">
+            <div class="mono">text-metric · 2rem · 600 · tabular-nums</div>
+            <div
+              style="
+                font-size: var(--text-metric);
+                line-height: var(--text-metric--line-height);
+                font-weight: 600;
+                letter-spacing: -0.025em;
+                font-variant-numeric: tabular-nums;
+              "
+            >
+              979
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="section">
+        <p class="section-label">04 · Espaciado y forma</p>
+        <h2 class="section-title">Unidad de 4px · radio 0px · foco de 2px</h2>
+        <div>
+          <div class="spacing-row">
+            <span class="mono">1 · 4px</span>
+            <div class="spacing-bar" style="width: 4px"></div>
+            <span class="mono">gap-1</span>
+          </div>
+          <div class="spacing-row">
+            <span class="mono">2 · 8px</span>
+            <div class="spacing-bar" style="width: 8px"></div>
+            <span class="mono">gap-2</span>
+          </div>
+          <div class="spacing-row">
+            <span class="mono">3 · 12px</span>
+            <div class="spacing-bar" style="width: 12px"></div>
+            <span class="mono">px-3</span>
+          </div>
+          <div class="spacing-row">
+            <span class="mono">4 · 16px</span>
+            <div class="spacing-bar" style="width: 16px"></div>
+            <span class="mono">p-4</span>
+          </div>
+          <div class="spacing-row">
+            <span class="mono">6 · 24px</span>
+            <div class="spacing-bar" style="width: 24px"></div>
+            <span class="mono">gap-6</span>
+          </div>
+          <div class="spacing-row">
+            <span class="mono">9 · 36px</span>
+            <div class="spacing-bar" style="width: 36px"></div>
+            <span class="mono">gap-9</span>
+          </div>
+        </div>
+        <div class="row" style="margin-top: calc(var(--spacing) * 4)">
+          <span class="mono">radio: var(--radius-control) = 0px</span>
+          <span class="mono">sin sombras · bordes de 1px</span>
+          <button class="btn btn-outline focus-demo" type="button">
+            Foco visible en papel
+          </button>
+        </div>
+        <div class="ink-panel" style="margin-top: calc(var(--spacing) * 4)">
+          <div class="row">
+            <span class="mono">surface-ink · foco sobre tinta</span>
+            <button
+              class="btn focus-demo"
+              type="button"
+              style="color: var(--color-ink-foreground)"
+            >
+              Foco visible en tinta
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <section class="section">
+        <p class="section-label">05 · Botones y sellos</p>
+        <h2 class="section-title">Acciones con borde, no con sombra</h2>
+        <div class="stack">
+          <div class="row">
+            <button class="btn btn-primary" type="button">Actualizar</button>
+            <button class="btn btn-outline" type="button">Reintentar</button>
+            <button class="btn btn-ghost" type="button">Ver detalle</button>
+            <button class="btn btn-danger" type="button">Cerrar sesión</button>
+            <button class="btn btn-link" type="button">Abrir actividad</button>
+          </div>
+          <div class="row">
+            <button class="btn btn-primary btn-sm" type="button">
+              sm · 32px
+            </button>
+            <button class="btn btn-primary" type="button">
+              default · 36px
+            </button>
+            <button class="btn btn-primary btn-lg" type="button">
+              lg · 44px
+            </button>
+            <span class="mono"
+              >primario = tinta #16100d sobre papel #fcfaf6</span
+            >
+          </div>
+          <div class="row">
+            <span class="badge badge-neutral"
+              ><span class="badge-marker"></span>Pendiente</span
+            >
+            <span class="badge badge-flame"
+              ><span class="badge-marker"></span>Imagen duplicada</span
+            >
+            <span class="badge badge-danger"
+              ><span class="badge-marker"></span>Malicioso</span
+            >
+            <span class="badge badge-success"
+              ><span class="badge-marker"></span>Confirmado</span
+            >
+            <span class="badge badge-warning"
+              ><span class="badge-marker"></span>Autopromoción</span
+            >
+          </div>
+        </div>
+      </section>
+
+      <section class="section">
+        <p class="section-label">06 · Piezas de consola</p>
+        <h2 class="section-title">Resumen, tabla y estados</h2>
+        <dl class="metric-strip">
+          <div class="metric">
+            <dt>Imágenes</dt>
+            <dd>137<small>137 con fingerprint completo</small></dd>
+          </div>
+          <div class="metric">
+            <dt>Acciones · 7 días</dt>
+            <dd>8<small>979 registradas en total</small></dd>
+          </div>
+          <div class="metric">
+            <dt>Casos pendientes</dt>
+            <dd>101<small>37 IA · 64 job guard</small></dd>
+          </div>
+        </dl>
+        <table class="table-demo" style="margin-top: calc(var(--spacing) * 6)">
+          <thead>
+            <tr>
+              <th scope="col">Tipo</th>
+              <th scope="col">Objetivo</th>
+              <th scope="col">Motivo</th>
+              <th scope="col">Fecha</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>
+                <span class="badge badge-flame"
+                  ><span class="badge-marker"></span>Imagen duplicada</span
+                >
+              </td>
+              <td class="mono" style="color: var(--color-foreground)">
+                435685…9136
+              </td>
+              <td style="color: var(--color-muted-foreground)">
+                Mensaje eliminado por imagen duplicada
+              </td>
+              <td class="mono">2026-12-24 21:16 UTC</td>
+            </tr>
+            <tr>
+              <td>
+                <span class="badge badge-info"
+                  ><span class="badge-marker"></span>Enlace de nuevo
+                  miembro</span
+                >
+              </td>
+              <td class="mono" style="color: var(--color-foreground)">
+                698377…0016
+              </td>
+              <td style="color: var(--color-muted-foreground)">
+                Enlace eliminado: miembro demasiado nuevo
+              </td>
+              <td class="mono">2026-12-25 18:33 UTC</td>
+            </tr>
+          </tbody>
+        </table>
+        <div class="stamp" style="margin-top: calc(var(--spacing) * 6)">
+          Sin acciones registradas · borde discontinuo, superficie elevada por
+          valor, no por sombra
+        </div>
+        <div class="row" style="margin-top: calc(var(--spacing) * 4)">
+          <span class="mono"
+            >movimiento: ease-snappy · 150ms / 200ms · solo transform y
+            opacity</span
+          >
+          <span class="motion-demo">Hover: translateY(1px)</span>
+        </div>
+      </section>
+
+      <footer class="footer">
+        <div class="mono">
+          Midubot · Sistema de diseño · tokens vivos en
+          packages/ui/src/styles/globals.css · vista enlazada al build de
+          apps/web
+        </div>
+      </footer>
+    </main>
+  </body>
+</html>
