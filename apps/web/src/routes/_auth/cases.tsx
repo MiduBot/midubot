@@ -1,8 +1,11 @@
-import { Badge } from "@midubot/ui/components/badge";
-import { Button } from "@midubot/ui/components/button";
-import { keepPreviousData, useQuery } from "@tanstack/react-query";
+import {
+  ChevronRightIcon,
+  ShieldExclamationIcon,
+} from "@heroicons/react/24/outline";
+import { Button } from "@midubot/ui/components/ui/button";
+import { Card, CardContent } from "@midubot/ui/components/ui/card";
+import { useQuery, keepPreviousData } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
-import { ChevronRightIcon, ShieldAlertIcon } from "lucide-react";
 import { useCallback, useState } from "react";
 import { z } from "zod";
 
@@ -17,6 +20,7 @@ import {
   Pagination,
   TableSkeleton,
 } from "@/components/state-views";
+import { ToneBadge } from "@/components/tone-badge";
 import { useUrlSearch } from "@/hooks/use-url-search";
 import { useValidPage } from "@/hooks/use-valid-page";
 import { formatDateTime, formatPercent, shortId } from "@/lib/format";
@@ -145,46 +149,51 @@ const CaseList = ({
         const labelInfo = caseLabel(item.label);
         const resolution = resolutionInfo(item);
         return (
-          <li
-            key={`${item.source}-${item.id}`}
-            className="panel case-row relative grid items-center gap-3 px-4 py-4 transition-colors sm:px-6 md:grid-cols-[10rem_minmax(0,1fr)_11rem] md:gap-6"
-          >
-            <div className="flex flex-wrap items-center gap-2 md:flex-col md:items-start">
-              <Badge tone={labelInfo.tone}>{labelInfo.label}</Badge>
-              <span className="text-micro text-muted-foreground tabular-nums">
-                {formatPercent(item.confidence)} de confianza
-              </span>
-            </div>
-            <div className="min-w-0">
-              <p className="line-clamp-2 font-medium wrap-anywhere">
-                {item.content}
-              </p>
-              <p className="text-micro text-muted-foreground mt-1.5 flex flex-wrap gap-x-3 gap-y-1 tabular-nums">
-                <span translate="no" title={item.authorId}>
-                  {shortId(item.authorId)}
-                </span>
-                <span>{formatDateTime(item.createdAt)}</span>
-                <span className="wrap-anywhere">{caseActionText(item)}</span>
-              </p>
-            </div>
-            <div className="case-stub flex flex-wrap items-center justify-between gap-1 md:flex-col md:items-start">
-              <div>
-                <Badge tone={resolution.tone}>{resolution.label}</Badge>
-                {item.promptPending ? (
-                  <span className="text-micro text-warning mt-1 block">
-                    Prompt pendiente
+          <li key={`${item.source}-${item.id}`}>
+            <Card className="hover:border-primary/40 transition-colors [--card-spacing:--spacing(4)]">
+              <CardContent className="grid items-center gap-3 md:grid-cols-[10rem_minmax(0,1fr)_11rem] md:gap-6">
+                <div className="flex flex-wrap items-center gap-2 md:flex-col md:items-start">
+                  <ToneBadge tone={labelInfo.tone}>{labelInfo.label}</ToneBadge>
+                  <span className="text-muted-foreground text-xs tabular-nums">
+                    {formatPercent(item.confidence)} de confianza
                   </span>
-                ) : null}
-              </div>
-              <button
-                type="button"
-                className="record-link"
-                onClick={() => onSelect(item)}
-              >
-                Ver caso #{item.id}{" "}
-                <ChevronRightIcon size={16} aria-hidden="true" />
-              </button>
-            </div>
+                </div>
+                <div className="min-w-0">
+                  <p className="line-clamp-2 font-medium wrap-anywhere">
+                    {item.content}
+                  </p>
+                  <p className="text-muted-foreground mt-1.5 flex flex-wrap gap-x-3 gap-y-1 text-xs tabular-nums">
+                    <span translate="no" title={item.authorId}>
+                      {shortId(item.authorId)}
+                    </span>
+                    <span>{formatDateTime(item.createdAt)}</span>
+                    <span className="wrap-anywhere">
+                      {caseActionText(item)}
+                    </span>
+                  </p>
+                </div>
+                <div className="flex flex-wrap items-center justify-between gap-1 md:flex-col md:items-start">
+                  <div>
+                    <ToneBadge tone={resolution.tone}>
+                      {resolution.label}
+                    </ToneBadge>
+                    {item.promptPending ? (
+                      <span className="text-warning-subtle-foreground mt-1 block text-xs">
+                        Prompt pendiente
+                      </span>
+                    ) : null}
+                  </div>
+                  <Button
+                    intent="plain"
+                    size="sm"
+                    onPress={() => onSelect(item)}
+                  >
+                    Ver caso #{item.id}
+                    <ChevronRightIcon aria-hidden="true" />
+                  </Button>
+                </div>
+              </CardContent>
+            </Card>
           </li>
         );
       })}
@@ -233,14 +242,12 @@ const CasesResults = ({
   if (data.items.length === 0) {
     return (
       <EmptyState
-        icon={
-          <ShieldAlertIcon aria-hidden="true" size={18} strokeWidth={1.75} />
-        }
+        icon={<ShieldExclamationIcon aria-hidden="true" className="size-5" />}
         title={empty.title}
         description={empty.description}
         action={
           search ? (
-            <Button variant="outline" size="sm" onClick={onClearSearch}>
+            <Button intent="outline" size="sm" onPress={onClearSearch}>
               Limpiar búsqueda
             </Button>
           ) : undefined

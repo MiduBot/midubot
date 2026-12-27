@@ -1,5 +1,15 @@
-import { Button } from "@midubot/ui/components/button";
-import { Toaster } from "@midubot/ui/components/sonner";
+import { ThemeProvider } from "@midubot/ui/components/theme-provider";
+import { Button, buttonStyles } from "@midubot/ui/components/ui/button";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@midubot/ui/components/ui/card";
+import { Heading } from "@midubot/ui/components/ui/heading";
+import { Text } from "@midubot/ui/components/ui/text";
+import { Toast } from "@midubot/ui/components/ui/toast";
 import type { QueryClient } from "@tanstack/react-query";
 import {
   HeadContent,
@@ -21,40 +31,51 @@ export interface RouterAppContext {
 
 const RootError = ({ error, reset }: ErrorComponentProps) => (
   <main className="bg-background grid min-h-svh place-items-center px-4">
-    <div role="alert" className="panel max-w-md p-8 text-center wrap-anywhere">
-      <p className="text-meta text-danger font-semibold">Error inesperado</p>
-      <h1 className="text-heading text-foreground mt-2 font-semibold">
-        Algo falló en la consola
-      </h1>
-      <p className="text-meta text-muted-foreground mt-1 break-words">
-        {error instanceof Error ? error.message : "Error desconocido."}
-      </p>
-      <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
-        <Button
-          variant="outline"
-          size="sm"
-          onClick={() => {
-            reset();
-          }}
-        >
-          Reintentar
-        </Button>
-        <Link to="/" className="more-link min-h-9 px-3">
-          Ir al resumen
-        </Link>
-      </div>
-    </div>
+    <Card role="alert" className="w-full max-w-md">
+      <CardHeader>
+        <CardTitle>
+          <Heading level={1}>Algo falló en la consola</Heading>
+        </CardTitle>
+        <CardDescription>
+          <Text>Error inesperado</Text>
+        </CardDescription>
+      </CardHeader>
+      <CardContent className="space-y-4">
+        <Text className="break-words">
+          {error instanceof Error ? error.message : "Error desconocido."}
+        </Text>
+        <div className="flex flex-wrap items-center gap-2">
+          <Button
+            intent="outline"
+            size="sm"
+            onPress={() => {
+              reset();
+            }}
+          >
+            Reintentar
+          </Button>
+          <Link
+            to="/"
+            className={buttonStyles({ intent: "outline", size: "sm" })}
+          >
+            Ir al resumen
+          </Link>
+        </div>
+      </CardContent>
+    </Card>
   </main>
 );
 
 const RootDocument = () => (
-  <html lang="es">
+  <html lang="es" className="dark">
     <head>
       <HeadContent />
     </head>
     <body>
-      <Outlet />
-      <Toaster position="bottom-right" />
+      <ThemeProvider defaultTheme="dark">
+        <Outlet />
+        <Toast position="bottom-right" />
+      </ThemeProvider>
       <Scripts />
     </body>
   </html>
@@ -65,7 +86,6 @@ export const Route = createRootRouteWithContext<RouterAppContext>()({
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { name: "theme-color", content: "#141426" },
       { name: "robots", content: "noindex, nofollow" },
       {
         name: "description",
@@ -74,16 +94,7 @@ export const Route = createRootRouteWithContext<RouterAppContext>()({
       },
       { title: "Midubot · Consola de moderación" },
     ],
-    links: [
-      {
-        rel: "preload",
-        href: "/onest-latin.woff2",
-        as: "font",
-        type: "font/woff2",
-        crossOrigin: "anonymous",
-      },
-      { rel: "stylesheet", href: appCss },
-    ],
+    links: [{ rel: "stylesheet", href: appCss }],
   }),
 
   component: RootDocument,

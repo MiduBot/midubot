@@ -1,8 +1,17 @@
-import { Badge } from "@midubot/ui/components/badge";
-import { Button } from "@midubot/ui/components/button";
-import { keepPreviousData, useQuery } from "@tanstack/react-query";
+import {
+  ChartBarIcon,
+  ChevronRightIcon,
+  DocumentTextIcon,
+} from "@heroicons/react/24/outline";
+import { Button } from "@midubot/ui/components/ui/button";
+import { Card, CardContent } from "@midubot/ui/components/ui/card";
+import { Label } from "@midubot/ui/components/ui/field";
+import {
+  NativeSelect,
+  NativeSelectContent,
+} from "@midubot/ui/components/ui/native-select";
+import { useQuery, keepPreviousData } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
-import { ActivityIcon, ChevronRightIcon, FileTextIcon } from "lucide-react";
 import { useCallback, useState } from "react";
 import { z } from "zod";
 
@@ -17,6 +26,7 @@ import {
   Pagination,
   TableSkeleton,
 } from "@/components/state-views";
+import { ToneBadge } from "@/components/tone-badge";
 import { useUrlSearch } from "@/hooks/use-url-search";
 import { useValidPage } from "@/hooks/use-valid-page";
 import { formatDateTime, formatNumber, shortId } from "@/lib/format";
@@ -113,23 +123,29 @@ const ActivityControls = ({
       ]}
     />
     {kind === "actions" && (breakdown.length > 0 || actionType) ? (
-      <select
-        aria-label="Filtrar por tipo de acción"
-        value={actionType}
-        onChange={(event) => onActionTypeChange(event.target.value)}
-        className="select-field w-full sm:w-76"
-      >
-        <option value="">Todos los tipos de acción</option>
-        {actionType &&
-        !breakdown.some((item) => item.actionType === actionType) ? (
-          <option value={actionType}>{actionTypeLabel(actionType)}</option>
-        ) : null}
-        {breakdown.map((item) => (
-          <option key={item.actionType} value={item.actionType}>
-            {actionTypeLabel(item.actionType)} ({formatNumber(item.total)})
-          </option>
-        ))}
-      </select>
+      <div className="flex w-full flex-col gap-1 sm:w-76">
+        <Label htmlFor="activity-type-filter" className="sr-only">
+          Filtrar por tipo de acción
+        </Label>
+        <NativeSelect>
+          <NativeSelectContent
+            id="activity-type-filter"
+            value={actionType}
+            onChange={(event) => onActionTypeChange(event.target.value)}
+          >
+            <option value="">Todos los tipos de acción</option>
+            {actionType &&
+            !breakdown.some((item) => item.actionType === actionType) ? (
+              <option value={actionType}>{actionTypeLabel(actionType)}</option>
+            ) : null}
+            {breakdown.map((item) => (
+              <option key={item.actionType} value={item.actionType}>
+                {actionTypeLabel(item.actionType)} ({formatNumber(item.total)})
+              </option>
+            ))}
+          </NativeSelectContent>
+        </NativeSelect>
+      </div>
     ) : null}
   </div>
 );
@@ -152,51 +168,57 @@ const ActionList = ({
   onSelect: (item: ActionItem) => void;
 }) => (
   <div aria-busy={isFetching}>
-    <ol
-      className="panel divide-border divide-y"
-      aria-label="Acciones de moderación"
-    >
-      {items.map((item) => (
-        <li
-          key={item.id}
-          className="hover:bg-surface-strong/60 focus-within:bg-surface-strong/60 first:rounded-t-panel last:rounded-b-panel relative grid items-center gap-x-5 gap-y-2 px-4 py-4 sm:px-6 md:grid-cols-[12rem_1fr_auto]"
+    <Card className="[--card-spacing:--spacing(4)]">
+      <CardContent>
+        <ol
+          className="divide-border divide-y"
+          aria-label="Acciones de moderación"
         >
-          <div className="flex flex-wrap items-center justify-between gap-2 md:flex-col md:items-start">
-            <Badge tone={actionTypeTone(item.actionType)}>
-              {actionTypeLabel(item.actionType)}
-            </Badge>
-            <span className="text-micro text-muted-foreground tabular-nums">
-              {formatDateTime(item.createdAt)}
-            </span>
-          </div>
-          <div className="min-w-0">
-            <p className="line-clamp-2 wrap-anywhere">
-              {item.reason ?? "Sin motivo registrado"}
-            </p>
-            <p className="text-meta text-muted-foreground mt-1.5 flex flex-wrap gap-x-4 tabular-nums">
-              <span title={item.targetUserId}>
-                Usuario {shortId(item.targetUserId)}
-              </span>
-              {item.executorId ? (
-                <span title={item.executorId}>
-                  Ejecutor {shortId(item.executorId)}
+          {items.map((item) => (
+            <li
+              key={item.id}
+              className="relative grid items-center gap-x-5 gap-y-2 py-4 first:pt-0 last:pb-0 md:grid-cols-[12rem_1fr_auto]"
+            >
+              <div className="flex flex-wrap items-center justify-between gap-2 md:flex-col md:items-start">
+                <ToneBadge tone={actionTypeTone(item.actionType)}>
+                  {actionTypeLabel(item.actionType)}
+                </ToneBadge>
+                <span className="text-muted-foreground text-xs tabular-nums">
+                  {formatDateTime(item.createdAt)}
                 </span>
-              ) : (
-                <span>Automático</span>
-              )}
-            </p>
-          </div>
-          <button
-            type="button"
-            className="record-link justify-self-end"
-            onClick={() => onSelect(item)}
-          >
-            Ver detalle<span className="sr-only"> de la acción {item.id}</span>
-            <ChevronRightIcon size={16} aria-hidden="true" />
-          </button>
-        </li>
-      ))}
-    </ol>
+              </div>
+              <div className="min-w-0">
+                <p className="line-clamp-2 wrap-anywhere">
+                  {item.reason ?? "Sin motivo registrado"}
+                </p>
+                <p className="text-muted-foreground mt-1.5 flex flex-wrap gap-x-4 text-sm tabular-nums">
+                  <span title={item.targetUserId}>
+                    Usuario {shortId(item.targetUserId)}
+                  </span>
+                  {item.executorId ? (
+                    <span title={item.executorId}>
+                      Ejecutor {shortId(item.executorId)}
+                    </span>
+                  ) : (
+                    <span>Automático</span>
+                  )}
+                </p>
+              </div>
+              <Button
+                intent="plain"
+                size="sm"
+                className="justify-self-end"
+                onPress={() => onSelect(item)}
+              >
+                Ver detalle
+                <span className="sr-only"> de la acción {item.id}</span>
+                <ChevronRightIcon aria-hidden="true" />
+              </Button>
+            </li>
+          ))}
+        </ol>
+      </CardContent>
+    </Card>
 
     <div className="mt-4">
       <Pagination
@@ -230,18 +252,22 @@ const NoteList = ({
       aria-label="Notas internas"
     >
       {items.map((note) => (
-        <li key={note.id} className="panel p-5 tabular-nums">
-          <p className="text-primary-hover flex items-center gap-2 font-medium">
-            <FileTextIcon size={17} aria-hidden="true" />
-            Usuario {note.targetUserId}
-          </p>
-          <p className="my-4 wrap-anywhere whitespace-pre-wrap">
-            {note.content}
-          </p>
-          <div className="text-micro text-muted-foreground border-border flex flex-wrap justify-between gap-2 border-t border-dashed pt-3">
-            <span>Autor {note.authorId}</span>
-            {formatDateTime(note.createdAt)}
-          </div>
+        <li key={note.id} className="min-w-0">
+          <Card className="h-full">
+            <CardContent className="tabular-nums">
+              <p className="text-primary flex items-center gap-2 font-medium">
+                <DocumentTextIcon aria-hidden="true" className="size-4" />
+                Usuario {note.targetUserId}
+              </p>
+              <p className="my-4 wrap-anywhere whitespace-pre-wrap">
+                {note.content}
+              </p>
+              <div className="text-muted-foreground border-border flex flex-wrap justify-between gap-2 border-t border-dashed pt-3 text-xs">
+                <span>Autor {note.authorId}</span>
+                {formatDateTime(note.createdAt)}
+              </div>
+            </CardContent>
+          </Card>
         </li>
       ))}
     </ol>
@@ -316,7 +342,7 @@ const ActivityResults = ({
     return null;
   }
   const clearAction = search ? (
-    <Button variant="outline" size="sm" onClick={onClearSearch}>
+    <Button intent="outline" size="sm" onPress={onClearSearch}>
       Limpiar búsqueda
     </Button>
   ) : undefined;
@@ -327,9 +353,7 @@ const ActivityResults = ({
     if (actionsData.items.length === 0) {
       return (
         <EmptyState
-          icon={
-            <ActivityIcon aria-hidden="true" size={18} strokeWidth={1.75} />
-          }
+          icon={<ChartBarIcon aria-hidden="true" className="size-5" />}
           title={actionsEmpty.title}
           description={actionsEmpty.description}
           action={clearAction}
@@ -354,7 +378,7 @@ const ActivityResults = ({
   if (notesData.items.length === 0) {
     return (
       <EmptyState
-        icon={<FileTextIcon aria-hidden="true" size={18} strokeWidth={1.75} />}
+        icon={<DocumentTextIcon aria-hidden="true" className="size-5" />}
         title={notesEmpty.title}
         description={notesEmpty.description}
         action={clearAction}

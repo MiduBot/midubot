@@ -1,3 +1,4 @@
+import { cn } from "@midubot/ui/lib/utils";
 import { useQuery } from "@tanstack/react-query";
 
 import { formatDateTime, shortId } from "@/lib/format";
@@ -16,10 +17,13 @@ export const SystemStatus = () => {
       ? "Instancia no disponible"
       : "Sin instancia registrada";
     return (
-      <span className="text-micro text-muted-foreground inline-flex items-center gap-2">
+      <span className="text-muted-foreground inline-flex items-center gap-2 text-xs">
         <span
           aria-hidden="true"
-          className="bg-border-strong size-2 rounded-full"
+          className={cn(
+            "size-2 rounded-full",
+            query.isPending ? "bg-muted-foreground/60" : "bg-muted-foreground"
+          )}
         />
         {query.isPending ? "Consultando instancia…" : unavailable}
       </span>
@@ -28,7 +32,7 @@ export const SystemStatus = () => {
 
   return (
     <span
-      className="text-micro text-muted-foreground inline-flex items-center gap-2"
+      className="text-muted-foreground inline-flex items-center gap-2 text-xs"
       title={`Último reclamo de instancia: ${formatDateTime(instance.claimedAt)}`}
     >
       <span aria-hidden="true" className="bg-success size-2 rounded-full" />

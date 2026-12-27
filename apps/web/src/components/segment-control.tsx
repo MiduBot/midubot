@@ -1,4 +1,7 @@
-import { cn } from "@midubot/ui/lib/utils";
+import {
+  ToggleGroup,
+  ToggleGroupItem,
+} from "@midubot/ui/components/ui/toggle-group";
 
 import { formatNumber } from "@/lib/format";
 
@@ -13,31 +16,28 @@ export const SegmentControl = <T extends string>({
   options: { value: T; label: string; count?: number }[];
   onChange: (value: T) => void;
 }) => (
-  <fieldset className="bg-ink inline-flex max-w-full min-w-0 flex-wrap gap-1 rounded-2xl p-1">
-    <legend className="sr-only">{label}</legend>
-    {options.map((option) => {
-      const active = option.value === value;
-      return (
-        <button
-          key={option.value}
-          type="button"
-          aria-pressed={active}
-          onClick={() => onChange(option.value)}
-          className={cn(
-            "text-meta ease-snappy rounded-control inline-flex min-h-9 items-center gap-1.5 px-2 py-1 font-medium transition-colors duration-150 sm:px-3",
-            active
-              ? "bg-ink-raised text-primary-hover inset-ring-primary/40 inset-ring"
-              : "text-muted-foreground hover:bg-surface-strong hover:text-foreground"
-          )}
-        >
-          <span>{option.label}</span>
-          {option.count === undefined ? null : (
-            <span className="text-micro tabular-nums">
-              {formatNumber(option.count)}
-            </span>
-          )}
-        </button>
-      );
-    })}
-  </fieldset>
+  <ToggleGroup
+    aria-label={label}
+    selectionMode="single"
+    size="sm"
+    selectedKeys={new Set([value])}
+    onSelectionChange={(keys) => {
+      const [next] = [...keys];
+      if (typeof next === "string") {
+        onChange(next as T);
+      }
+    }}
+    className="bg-muted/50 max-w-full flex-wrap"
+  >
+    {options.map((option) => (
+      <ToggleGroupItem key={option.value} id={option.value} className="gap-1.5">
+        <span>{option.label}</span>
+        {option.count === undefined ? null : (
+          <span className="text-xs tabular-nums opacity-80">
+            {formatNumber(option.count)}
+          </span>
+        )}
+      </ToggleGroupItem>
+    ))}
+  </ToggleGroup>
 );

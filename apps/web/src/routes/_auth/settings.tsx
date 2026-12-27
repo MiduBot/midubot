@@ -1,15 +1,18 @@
-import { Badge } from "@midubot/ui/components/badge";
-import { Button } from "@midubot/ui/components/button";
-import { Skeleton } from "@midubot/ui/components/skeleton";
-import { useQuery } from "@tanstack/react-query";
-import { createFileRoute } from "@tanstack/react-router";
 import {
-  BotIcon,
-  MessagesSquareIcon,
-  RefreshCwIcon,
+  ArrowPathIcon,
+  ChatBubbleLeftRightIcon,
+  CpuChipIcon,
   ServerIcon,
   ShieldCheckIcon,
-} from "lucide-react";
+} from "@heroicons/react/24/outline";
+import { Badge } from "@midubot/ui/components/ui/badge";
+import { Button } from "@midubot/ui/components/ui/button";
+import { Card, CardContent, CardHeader } from "@midubot/ui/components/ui/card";
+import { Heading } from "@midubot/ui/components/ui/heading";
+import { Skeleton } from "@midubot/ui/components/ui/skeleton";
+import { Text } from "@midubot/ui/components/ui/text";
+import { useQuery } from "@tanstack/react-query";
+import { createFileRoute } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 
 import {
@@ -44,7 +47,16 @@ import { orpc } from "@/utils/orpc";
 type SettingsData = Awaited<ReturnType<typeof client.settings.get>>;
 
 const SubHeading = ({ children }: { children: ReactNode }) => (
-  <h3 className="detail-label mb-2">{children}</h3>
+  <Heading
+    level={3}
+    className="text-muted-foreground mb-2 text-sm font-semibold"
+  >
+    {children}
+  </Heading>
+);
+
+const EmptyNote = ({ children }: { children: ReactNode }) => (
+  <Text className="py-3">{children}</Text>
 );
 
 const SettingsSkeleton = () => (
@@ -52,21 +64,23 @@ const SettingsSkeleton = () => (
     <output className="sr-only">Cargando configuración</output>
     <div aria-hidden="true" className="grid gap-6 lg:grid-cols-2">
       {Array.from({ length: 4 }, (_item, index) => (
-        <div key={index} className="panel p-5">
-          <Skeleton className="h-5 w-40" />
-          <Skeleton className="mt-3 h-3 w-64" />
-          <div className="mt-4 space-y-2">
-            {Array.from({ length: 5 }, (_row, rowIndex) => (
-              <div
-                key={rowIndex}
-                className="border-border flex items-center justify-between gap-4 border-t py-3"
-              >
-                <Skeleton className="h-3 w-32" />
-                <Skeleton className="h-3 w-40" />
-              </div>
-            ))}
-          </div>
-        </div>
+        <Card key={index} className="[--card-spacing:--spacing(4)]">
+          <CardContent className="space-y-3">
+            <Skeleton className="bg-secondary h-5 w-40 animate-pulse rounded-lg" />
+            <Skeleton className="bg-secondary h-3 w-64 animate-pulse rounded-lg" />
+            <div className="space-y-2 pt-1">
+              {Array.from({ length: 5 }, (_row, rowIndex) => (
+                <div
+                  key={rowIndex}
+                  className="border-border flex items-center justify-between gap-4 border-t py-3"
+                >
+                  <Skeleton className="bg-secondary h-3 w-32 animate-pulse rounded-lg" />
+                  <Skeleton className="bg-secondary h-3 w-40 animate-pulse rounded-lg" />
+                </div>
+              ))}
+            </div>
+          </CardContent>
+        </Card>
       ))}
     </div>
   </>
@@ -134,7 +148,7 @@ const ChatSection = ({ data }: { data: SettingsData }) => {
       <div>
         <SubHeading>Actividad del chat</SubHeading>
         {chat.stats.total === 0 ? (
-          <p className="border-border text-meta text-muted-foreground border-t py-3">
+          <p className="border-border text-muted-foreground border-t py-3 text-sm">
             Sin respuestas registradas en este servidor.
           </p>
         ) : (
@@ -162,12 +176,12 @@ const ChatSection = ({ data }: { data: SettingsData }) => {
               {chat.models.map((model) => (
                 <li
                   key={model.model}
-                  className="text-meta flex flex-wrap items-center justify-between gap-x-4 gap-y-1"
+                  className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 text-sm"
                 >
-                  <span translate="no" className="text-micro font-mono">
+                  <span translate="no" className="font-mono text-xs">
                     {model.model}
                   </span>
-                  <span className="text-micro text-muted-foreground font-mono tabular-nums">
+                  <span className="text-muted-foreground font-mono text-xs tabular-nums">
                     {formatNumber(model.total)} ·{" "}
                     {formatLatency(model.avgLatencyMs)}
                   </span>
@@ -180,10 +194,6 @@ const ChatSection = ({ data }: { data: SettingsData }) => {
     </div>
   );
 };
-
-const EmptyNote = ({ children }: { children: ReactNode }) => (
-  <p className="text-meta text-muted-foreground py-3">{children}</p>
-);
 
 const ServerSection = ({ data }: { data: SettingsData }) => {
   if (!data.guild) {
@@ -271,14 +281,14 @@ const AiModSection = ({ data }: { data: SettingsData }) => {
                 <span className="font-medium">
                   {FEATURE_LABELS[config.feature] ?? config.feature}
                 </span>
-                <Badge tone="ink">
+                <Badge intent="primary">
                   {MODE_LABELS[config.mode] ?? config.mode}
                 </Badge>
               </div>
-              <p className="text-meta text-muted-foreground mt-1">
+              <Text className="mt-1">
                 {MODE_DESCRIPTIONS[config.mode] ?? ""}
-              </p>
-              <p className="text-micro text-muted-foreground mt-1 tabular-nums">
+              </Text>
+              <p className="text-muted-foreground mt-1 text-xs tabular-nums">
                 {formatDateTime(config.updatedAt)}
               </p>
             </li>
@@ -333,10 +343,10 @@ const AiModSection = ({ data }: { data: SettingsData }) => {
             label: "Ejemplos de aprendizaje",
             value: (
               <span className="flex flex-wrap gap-2">
-                <Badge tone="danger">
+                <Badge intent="danger">
                   {formatNumber(aiMod.maliciousExamples)} maliciosos
                 </Badge>
-                <Badge tone="success">
+                <Badge intent="success">
                   {formatNumber(aiMod.cleanExamples)} descartados
                 </Badge>
               </span>
@@ -346,7 +356,7 @@ const AiModSection = ({ data }: { data: SettingsData }) => {
             label: "Prompts pendientes",
             value:
               totalPendingPrompts > 0 ? (
-                <Badge tone="warning">
+                <Badge intent="warning">
                   {formatNumber(totalPendingPrompts)} pendientes
                 </Badge>
               ) : (
@@ -406,7 +416,7 @@ const ChannelPermissionsSection = ({ data }: { data: SettingsData }) => {
       <div>
         <SubHeading>Intervalo entre enlaces</SubHeading>
         {channels.linkCooldowns.length === 0 ? (
-          <p className="border-border text-meta text-muted-foreground border-t py-3">
+          <p className="border-border text-muted-foreground border-t py-3 text-sm">
             Sin límites de frecuencia en este servidor.
           </p>
         ) : (
@@ -414,16 +424,16 @@ const ChannelPermissionsSection = ({ data }: { data: SettingsData }) => {
             {channels.linkCooldowns.map((rule) => (
               <li
                 key={rule.channelId}
-                className="border-border text-meta flex flex-wrap items-center justify-between gap-2 border-b py-3"
+                className="border-border flex flex-wrap items-center justify-between gap-2 border-b py-3 text-sm"
               >
                 <span className="flex flex-wrap items-center gap-2">
                   <IdChip value={rule.channelId} />
                   <span>{COOLDOWN_MODE_LABELS[rule.mode] ?? rule.mode}</span>
-                  <Badge tone={rule.enabled ? "success" : "neutral"}>
+                  <Badge intent={rule.enabled ? "success" : "secondary"}>
                     {rule.enabled ? "Activo" : "Pausado"}
                   </Badge>
                 </span>
-                <span className="text-micro text-muted-foreground font-mono tabular-nums">
+                <span className="text-muted-foreground font-mono text-xs tabular-nums">
                   {formatNumber(rule.maxLinks)}{" "}
                   {rule.maxLinks === 1 ? "enlace" : "enlaces"} ·{" "}
                   {formatDurationMs(rule.windowMs)}
@@ -437,7 +447,7 @@ const ChannelPermissionsSection = ({ data }: { data: SettingsData }) => {
       <div>
         <SubHeading>Exenciones de archivos</SubHeading>
         {permissions.fileExemptions.length === 0 ? (
-          <p className="border-border text-meta text-muted-foreground border-t py-3">
+          <p className="border-border text-muted-foreground border-t py-3 text-sm">
             Sin exenciones permanentes en este servidor.
           </p>
         ) : (
@@ -445,10 +455,10 @@ const ChannelPermissionsSection = ({ data }: { data: SettingsData }) => {
             {permissions.fileExemptions.map((entry) => (
               <li
                 key={entry.userId}
-                className="border-border text-meta flex flex-wrap items-center justify-between gap-2 border-b py-3"
+                className="border-border flex flex-wrap items-center justify-between gap-2 border-b py-3 text-sm"
               >
                 <IdChip value={entry.userId} />
-                <span className="text-micro text-muted-foreground font-mono">
+                <span className="text-muted-foreground font-mono text-xs">
                   {entry.addedBy ? `por ${entry.addedBy}` : "sistema"} ·{" "}
                   {formatDateTime(entry.createdAt)}
                 </span>
@@ -464,10 +474,10 @@ const ChannelPermissionsSection = ({ data }: { data: SettingsData }) => {
 const sections = [
   { title: "Servidor", icon: ServerIcon, content: ServerSection },
   { title: "Moderación IA", icon: ShieldCheckIcon, content: AiModSection },
-  { title: "Chat IA", icon: BotIcon, content: ChatSection },
+  { title: "Chat IA", icon: CpuChipIcon, content: ChatSection },
   {
     title: "Canales y permisos",
-    icon: MessagesSquareIcon,
+    icon: ChatBubbleLeftRightIcon,
     content: ChannelPermissionsSection,
   },
 ];
@@ -489,10 +499,10 @@ const SettingsPage = () => {
         meta={guildId ? `Servidor ${guildId}` : undefined}
         actions={
           <Button
-            variant="outline"
+            intent="outline"
             size="sm"
-            disabled={query.isFetching || guild.isLoading}
-            onClick={() => {
+            isDisabled={query.isFetching || guild.isLoading}
+            onPress={() => {
               if (guildId) {
                 void query.refetch();
               } else {
@@ -500,11 +510,9 @@ const SettingsPage = () => {
               }
             }}
           >
-            <RefreshCwIcon
+            <ArrowPathIcon
               aria-hidden="true"
-              size={14}
-              strokeWidth={1.75}
-              className={query.isFetching ? "animate-spin" : ""}
+              className={query.isFetching ? "animate-spin" : undefined}
             />
             Actualizar
           </Button>
@@ -524,15 +532,20 @@ const SettingsPage = () => {
         {guildId && query.data ? (
           <div className="grid items-start gap-6 lg:grid-cols-2">
             {sections.map(({ title, icon: Icon, content: Content }) => (
-              <section key={title} className="panel wrap-anywhere">
-                <h2 className="text-heading bg-ink border-border rounded-t-panel flex items-center gap-3 border-b border-dashed px-5 py-4 font-semibold sm:px-6">
-                  <Icon size={20} className="text-primary" aria-hidden="true" />
-                  {title}
-                </h2>
-                <div className="px-5 pt-2 pb-5 sm:px-6 sm:pb-6">
+              <Card key={title} className="wrap-anywhere">
+                <CardHeader>
+                  <div className="flex items-center gap-3">
+                    <Icon
+                      aria-hidden="true"
+                      className="text-primary size-5 shrink-0"
+                    />
+                    <Heading level={2}>{title}</Heading>
+                  </div>
+                </CardHeader>
+                <CardContent>
                   <Content data={query.data} />
-                </div>
-              </section>
+                </CardContent>
+              </Card>
             ))}
           </div>
         ) : null}

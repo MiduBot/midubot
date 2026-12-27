@@ -1,30 +1,35 @@
+import { buttonStyles } from "@midubot/ui/components/ui/button";
+import { Card, CardContent, CardHeader } from "@midubot/ui/components/ui/card";
+import { Heading } from "@midubot/ui/components/ui/heading";
+import { Text } from "@midubot/ui/components/ui/text";
 import {
   Link,
   createRouter as createTanStackRouter,
 } from "@tanstack/react-router";
 import { setupRouterSsrQueryIntegration } from "@tanstack/react-router-ssr-query";
 
+import { BrandMark } from "./components/brand-mark";
 import { PageLoader } from "./components/page-loader";
 import { routeTree } from "./routeTree.gen";
 import { createQueryClient, orpc } from "./utils/orpc";
 
 const NotFound = () => (
   <main className="bg-background grid min-h-svh place-items-center px-4">
-    <div className="panel max-w-sm overflow-hidden text-center">
-      <img
-        src="/guardia.png"
-        width={600}
-        height={360}
-        alt=""
-        className="w-full [image-rendering:pixelated]"
-      />
-      <h1 className="text-heading mt-6 font-semibold">
-        404 · Página no encontrada
-      </h1>
-      <Link to="/" className="more-link mt-2 mb-6 min-h-10">
-        Volver al resumen
-      </Link>
-    </div>
+    <Card className="max-w-sm text-center">
+      <CardHeader className="items-center">
+        <Heading level={1}>404 · Página no encontrada</Heading>
+      </CardHeader>
+      <CardContent className="flex flex-col items-center gap-3">
+        <BrandMark size={32} />
+        <Text>La página que buscas no existe o cambió de lugar.</Text>
+        <Link
+          to="/"
+          className={buttonStyles({ intent: "outline", size: "sm" })}
+        >
+          Volver al resumen
+        </Link>
+      </CardContent>
+    </Card>
   </main>
 );
 

@@ -1,33 +1,38 @@
+import { ShieldCheckIcon } from "@heroicons/react/24/outline";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardFooter,
+  CardHeader,
+} from "@midubot/ui/components/ui/card";
+import { Heading } from "@midubot/ui/components/ui/heading";
 import { createFileRoute, redirect } from "@tanstack/react-router";
-import { ShieldCheckIcon } from "lucide-react";
 
 import { BrandLockup } from "@/components/brand-mark";
 import { SignInForm } from "@/components/sign-in-form";
 import { getUser } from "@/functions/get-user";
 
 const LoginRoute = () => (
-  <main className="night grid min-h-svh place-items-center px-4">
-    <section className="login-frame w-full max-w-[26.5rem]">
-      <div className="pass login-pass">
-        <header className="flex h-[var(--seam)] flex-col items-center justify-center gap-2">
-          <h1 className="flex">
-            <BrandLockup size={34} />
-            <span className="sr-only">: iniciar sesión</span>
-          </h1>
-          <p className="text-ink-muted text-[0.9375rem]">
-            Consola de moderación
-          </p>
-        </header>
-        <div className="pass-seam" />
-        <div className="px-6 pt-7 pb-8 sm:px-9">
-          <SignInForm />
-          <p className="text-muted-foreground text-meta mt-6 flex items-center justify-center gap-2 text-center text-balance">
-            <ShieldCheckIcon size={16} aria-hidden="true" />
-            Solo para el equipo de moderación
-          </p>
-        </div>
-      </div>
-    </section>
+  <main className="bg-background grid min-h-svh place-items-center px-4 py-10">
+    <Card className="w-full max-w-sm">
+      <CardHeader className="items-center text-center">
+        <Heading level={1} className="text-center">
+          <BrandLockup size={30} />
+          <span className="sr-only">: iniciar sesión</span>
+        </Heading>
+        <CardDescription>Consola de moderación</CardDescription>
+      </CardHeader>
+      <CardContent>
+        <SignInForm />
+      </CardContent>
+      <CardFooter className="justify-center">
+        <p className="text-muted-foreground flex items-center justify-center gap-2 text-center text-sm text-balance">
+          <ShieldCheckIcon aria-hidden="true" className="size-4 shrink-0" />
+          Solo para el equipo de moderación
+        </p>
+      </CardFooter>
+    </Card>
   </main>
 );
 

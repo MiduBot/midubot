@@ -1,8 +1,9 @@
-import { cn } from "@midubot/ui/lib/utils";
-import { useState } from "react";
+import { BarChart } from "@midubot/ui/components/ui/bar-chart";
+import type { ChartConfig } from "@midubot/ui/components/ui/chart";
+import { useIsMobile } from "@midubot/ui/hooks/use-mobile";
 
 import { formatDateShort, formatNumber } from "@/lib/format";
-import { actionTypeBarClass, actionTypeLabel } from "@/lib/labels";
+import { actionTypeLabel } from "@/lib/labels";
 
 export interface DailyPoint {
   date: string;
@@ -15,8 +16,51 @@ export interface BreakdownItem {
   total: number;
 }
 
+export type ChartRow = Record<string, string | number>;
+
 const actionsLabel = (count: number) =>
   `${formatNumber(count)} ${count === 1 ? "acción" : "acciones"}`;
+
+const actionColors: Record<string, string> = {
+  image_duplicate: "var(--chart-1)",
+  link_newcomer: "var(--success)",
+  puff: "var(--chart-4)",
+  report_quorum: "var(--info-subtle-foreground)",
+  link_cooldown: "var(--warning)",
+  line_filter: "var(--danger)",
+};
+
+export const chartBarProps = { isAnimationActive: false };
+
+const actionColor = (type: string): string =>
+  actionColors[type] ?? "var(--chart-5)";
+
+const collectTypes = (
+  daily: DailyPoint[],
+  breakdown: BreakdownItem[]
+): string[] => [
+  ...new Set([
+    ...breakdown.map((item) => item.actionType),
+    ...daily.flatMap((day) => Object.keys(day.counts)),
+  ]),
+];
+
+export const toChartData = (
+  daily: DailyPoint[],
+  breakdown: BreakdownItem[]
+): ChartRow[] => {
+  const types = collectTypes(daily, breakdown);
+  return daily.map((day) => {
+    const row: ChartRow = {
+      date: day.date,
+      label: formatDateShort(day.date),
+    };
+    for (const type of types) {
+      row[type] = day.counts[type] ?? 0;
+    }
+    return row;
+  });
+};
 
 export const ActivityChart = ({
   daily,
@@ -25,104 +69,35 @@ export const ActivityChart = ({
   daily: DailyPoint[];
   breakdown: BreakdownItem[];
 }) => {
-  const [selectedDate, setSelectedDate] = useState<string | null>(null);
-  const selected = daily.find((day) => day.date === selectedDate);
-  const total =
-    selected?.total ?? daily.reduce((sum, day) => sum + day.total, 0);
-  const types = breakdown.map((item) => item.actionType);
-  const max = Math.max(1, ...daily.map((day) => day.total));
+  const isMobile = useIsMobile();
+  const total = daily.reduce((sum, day) => sum + day.total, 0);
+  const types = collectTypes(daily, breakdown);
+  const data = toChartData(daily, breakdown);
+  const config: ChartConfig = Object.fromEntries(
+    types.map((type) => [
+      type,
+      { label: actionTypeLabel(type), color: actionColor(type) },
+    ])
+  );
 
   return (
-    <div className="@container">
+    <div>
       <div className="flex min-h-7 flex-wrap items-center justify-between gap-1">
-        <output className="text-meta text-muted-foreground tabular-nums">
-          {actionsLabel(total)}{" "}
-          {selected
-            ? `el ${formatDateShort(selected.date)}`
-            : "en los últimos 14 días"}
+        <output className="text-muted-foreground text-sm tabular-nums">
+          {actionsLabel(total)} en los últimos 14 días
         </output>
-        {selected ? (
-          <button
-            type="button"
-            className="text-micro text-primary min-h-7 hover:underline"
-            onClick={() => setSelectedDate(null)}
-          >
-            Ver periodo completo
-          </button>
-        ) : null}
       </div>
-      <div className="my-3 grid grid-cols-7 gap-y-2 @min-[21rem]:grid-cols-[repeat(14,minmax(0,1fr))]">
-        {daily.map((day) => {
-          const active = day === selected;
-          return (
-            <button
-              key={day.date}
-              type="button"
-              title={`${formatDateShort(day.date)}: ${actionsLabel(day.total)}`}
-              aria-pressed={active}
-              onClick={() => setSelectedDate(active ? null : day.date)}
-              className="text-micro text-muted-foreground hover:bg-surface-strong aria-pressed:bg-ink-raised aria-pressed:text-foreground flex min-w-0 flex-col items-center gap-1 rounded-lg py-1 tabular-nums"
-            >
-              <span className="flex h-18 w-full flex-col items-center justify-end @min-[21rem]:h-32">
-                <span className="mb-1 max-w-full shrink-0 truncate">
-                  {formatNumber(day.total)}
-                </span>
-                <span
-                  aria-hidden="true"
-                  className="activity-bar bg-border-strong flex w-2/3 max-w-8 shrink-0 flex-col-reverse overflow-hidden rounded-t-sm"
-                  style={{
-                    height: day.total
-                      ? `calc((100% - 1.5rem) * ${day.total / max})`
-                      : 2,
-                  }}
-                >
-                  {types.map((type) => (
-                    <span
-                      key={type}
-                      className={actionTypeBarClass(type)}
-                      style={{ flexGrow: day.counts[type] ?? 0 }}
-                    />
-                  ))}
-                </span>
-              </span>
-              <span className="sr-only">
-                {day.total === 1 ? "acción" : "acciones"} el
-              </span>
-              <span className="sr-only @min-[36rem]:not-sr-only">
-                {formatDateShort(day.date)}
-              </span>
-              <span aria-hidden="true" className="@min-[36rem]:hidden">
-                {day.date.slice(-2)}
-              </span>
-            </button>
-          );
-        })}
-      </div>
-      <ul
-        className="flex flex-wrap gap-x-5 gap-y-1.5"
-        aria-label="Tipos de acción"
-      >
-        {breakdown.map(({ actionType, total: count }) => (
-          <li
-            key={actionType}
-            className="text-micro text-muted-foreground flex items-center gap-2"
-          >
-            <span
-              aria-hidden="true"
-              className={cn(
-                "size-2.5 rounded-xs",
-                actionTypeBarClass(actionType)
-              )}
-            />
-            {actionTypeLabel(actionType)}
-            <span className="text-foreground font-medium tabular-nums">
-              {formatNumber(
-                selected ? (selected.counts[actionType] ?? 0) : count
-              )}
-            </span>
-          </li>
-        ))}
-      </ul>
+      <BarChart
+        data={data}
+        dataKey="label"
+        type="stacked"
+        config={config}
+        containerHeight={isMobile ? 220 : 320}
+        displayEdgeLabelsOnly={isMobile}
+        valueFormatter={formatNumber}
+        barProps={chartBarProps}
+        className="mt-2"
+      />
       <div className="sr-only">
         <table>
           <caption>

@@ -1,8 +1,10 @@
-import { Button } from "@midubot/ui/components/button";
-import { Skeleton } from "@midubot/ui/components/skeleton";
-import { keepPreviousData, useQuery } from "@tanstack/react-query";
+import { PhotoIcon } from "@heroicons/react/24/outline";
+import { Badge } from "@midubot/ui/components/ui/badge";
+import { Button } from "@midubot/ui/components/ui/button";
+import { Card } from "@midubot/ui/components/ui/card";
+import { Skeleton } from "@midubot/ui/components/ui/skeleton";
+import { useQuery, keepPreviousData } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
-import { ImageOffIcon } from "lucide-react";
 import { useCallback, useState } from "react";
 import { z } from "zod";
 
@@ -27,12 +29,15 @@ const imagesSearchSchema = z.object({
 const ImagesSkeleton = () => (
   <>
     <output className="sr-only">Cargando imágenes</output>
-    <div aria-hidden="true" className="gallery">
+    <div
+      aria-hidden="true"
+      className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4"
+    >
       {Array.from({ length: 10 }, (_item, index) => (
         <div key={index}>
-          <Skeleton className="aspect-[4/3] w-full" />
-          <Skeleton className="mt-3 h-4 w-24" />
-          <Skeleton className="mt-2 h-3 w-16" />
+          <Skeleton className="bg-secondary aspect-[4/3] w-full animate-pulse rounded-lg" />
+          <Skeleton className="bg-secondary mt-3 h-4 w-24 animate-pulse rounded-lg" />
+          <Skeleton className="bg-secondary mt-2 h-3 w-16 animate-pulse rounded-lg" />
         </div>
       ))}
     </div>
@@ -63,7 +68,7 @@ const ImagesEmpty = ({
   search: string;
   onClear: () => void;
 }) => {
-  const icon = <ImageOffIcon aria-hidden="true" size={18} strokeWidth={1.75} />;
+  const icon = <PhotoIcon aria-hidden="true" className="size-5" />;
   if (search) {
     return (
       <EmptyState
@@ -71,7 +76,7 @@ const ImagesEmpty = ({
         title={`Ninguna imagen coincide con «${search}»`}
         description="Prueba con otro nombre o limpia la búsqueda."
         action={
-          <Button variant="outline" size="sm" onClick={onClear}>
+          <Button intent="outline" size="sm" onPress={onClear}>
             Limpiar búsqueda
           </Button>
         }
@@ -102,51 +107,51 @@ const ImagesGrid = ({
       isFetching ? "opacity-70 transition-opacity duration-150" : undefined
     }
   >
-    <ul aria-label="Imágenes registradas" className="gallery">
+    <ul
+      aria-label="Imágenes registradas"
+      className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4"
+    >
       {items.map((image) => {
         const complete = image.phash && image.ahash && image.colorSig;
         return (
           <li key={image.id} className="min-w-0">
-            <button
-              type="button"
-              onClick={() => onSelect(image)}
-              className="group w-full rounded-2xl text-left"
-            >
-              <div className="ring-border group-hover:ring-primary aspect-[4/3] overflow-hidden rounded-2xl ring transition-shadow">
-                <ImagePreview
-                  url={image.url}
-                  colorSig={image.colorSig}
-                  fit="cover"
-                />
-              </div>
-              <div className="mt-3 flex items-center justify-between gap-2">
-                <span
-                  translate="no"
-                  title={image.name}
-                  className="group-hover:text-primary-hover min-w-0 truncate font-semibold"
+            <Card className="[--card-spacing:--spacing(4)]">
+              <button
+                type="button"
+                onClick={() => onSelect(image)}
+                className="group block w-full text-left outline-hidden"
+              >
+                <div className="ring-border group-hover:ring-primary group-focus-visible:ring-primary aspect-[4/3] overflow-hidden rounded-lg ring transition-shadow">
+                  <ImagePreview
+                    url={image.url}
+                    colorSig={image.colorSig}
+                    fit="cover"
+                  />
+                </div>
+                <div className="mt-3 flex items-center justify-between gap-2">
+                  <span
+                    translate="no"
+                    title={image.name}
+                    className="group-hover:text-primary min-w-0 truncate font-semibold"
+                  >
+                    {image.name}
+                  </span>
+                  <span className="text-muted-foreground shrink-0 text-xs tabular-nums">
+                    #{image.id}
+                  </span>
+                </div>
+                <div className="text-muted-foreground mt-1 flex flex-wrap items-center justify-between gap-x-2 text-xs tabular-nums">
+                  <span>{formatDimensions(image.width, image.height)}</span>
+                  <span>{image.createdAt?.slice(0, 10) ?? "—"}</span>
+                </div>
+                <Badge
+                  intent={complete ? "success" : "warning"}
+                  className="mt-2"
                 >
-                  {image.name}
-                </span>
-                <span className="text-micro text-muted-foreground shrink-0 tabular-nums">
-                  #{image.id}
-                </span>
-              </div>
-              <div className="text-micro text-muted-foreground mt-1 flex flex-wrap items-center justify-between gap-x-2 tabular-nums">
-                <span>{formatDimensions(image.width, image.height)}</span>
-                <span>{image.createdAt?.slice(0, 10) ?? "—"}</span>
-              </div>
-              <div className="text-micro text-ink-muted mt-1.5 flex items-center gap-1.5">
-                <span
-                  aria-hidden="true"
-                  className={
-                    complete
-                      ? "bg-success size-1.5 rounded-full"
-                      : "bg-warning size-1.5 rounded-full"
-                  }
-                />
-                {complete ? "Huella completa" : "Huella parcial"}
-              </div>
-            </button>
+                  {complete ? "Huella completa" : "Huella parcial"}
+                </Badge>
+              </button>
+            </Card>
           </li>
         );
       })}

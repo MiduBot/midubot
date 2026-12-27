@@ -1,14 +1,17 @@
 import {
+  CheckIcon,
+  ChevronDownIcon,
+  ServerIcon,
+} from "@heroicons/react/24/outline";
+import { Button } from "@midubot/ui/components/ui/button";
+import {
   Menu,
-  MenuContent,
-  MenuGroup,
   MenuItem,
-  MenuLabel,
+  MenuSection,
+  MenuSectionHeader,
   MenuTrigger,
-} from "@midubot/ui/components/menu";
-import { Skeleton } from "@midubot/ui/components/skeleton";
-import { cn } from "@midubot/ui/lib/utils";
-import { CheckIcon, ChevronDownIcon, ServerIcon } from "lucide-react";
+} from "@midubot/ui/components/ui/menu";
+import { Skeleton } from "@midubot/ui/components/ui/skeleton";
 
 import { formatNumber, shortId } from "@/lib/format";
 
@@ -18,12 +21,12 @@ export const GuildSwitcher = () => {
   const { guilds, guildId, setGuildId, isLoading, isError } = useGuild();
 
   if (isLoading) {
-    return <Skeleton className="h-10 w-36 max-w-full" />;
+    return <Skeleton className="h-8 w-32 max-w-full" />;
   }
 
   if (isError || guilds.length === 0) {
     return (
-      <span className="text-meta text-muted-foreground">
+      <span className="text-muted-foreground text-sm">
         {isError ? "Error de servidor" : "Sin servidores"}
       </span>
     );
@@ -32,61 +35,58 @@ export const GuildSwitcher = () => {
   const current = guilds.find((item) => item.guildId === guildId) ?? guilds[0];
 
   return (
-    <Menu>
-      <MenuTrigger
-        className="rounded-control bg-surface border-border text-meta text-foreground hover:bg-surface-strong inline-flex h-10 min-w-0 items-center gap-2 border px-3 transition-colors"
-        title={current.guildId}
+    <MenuTrigger>
+      <Button
+        intent="outline"
+        size="sm"
+        className="max-w-full min-w-0"
+        aria-label={`Seleccionar servidor, actual: ${current.guildId}`}
       >
-        <span className="sr-only">Seleccionar servidor, actual:</span>
-        <ServerIcon
-          aria-hidden="true"
-          size={15}
-          className="text-primary shrink-0"
-        />
+        <ServerIcon aria-hidden="true" />
         <span translate="no" className="truncate font-medium tabular-nums">
           {shortId(current.guildId, 6, 4)}
         </span>
-        <ChevronDownIcon
-          aria-hidden="true"
-          size={14}
-          strokeWidth={1.75}
-          className="text-muted-foreground shrink-0"
-        />
-      </MenuTrigger>
-      <MenuContent align="end" className="min-w-[min(20rem,92vw)]">
-        <MenuGroup>
-          <MenuLabel>Servidor</MenuLabel>
+        <ChevronDownIcon aria-hidden="true" />
+      </Button>
+      <Menu
+        placement="bottom right"
+        className="w-[min(20rem,calc(100vw-2rem))]"
+      >
+        <MenuSection>
+          <MenuSectionHeader>Servidor</MenuSectionHeader>
           {guilds.map((item) => {
             const active = item.guildId === current.guildId;
+            const text = `${item.guildId} · ${formatNumber(item.actions)} acciones · ${formatNumber(item.images)} imágenes · ${formatNumber(item.pendingCases)} pendientes`;
             return (
               <MenuItem
                 key={item.guildId}
-                onClick={() => setGuildId(item.guildId)}
-                className={cn("items-center", active && "bg-ink-raised")}
+                id={item.guildId}
+                textValue={text}
+                onAction={() => setGuildId(item.guildId)}
               >
-                <span className="min-w-0 flex-1">
-                  <span className="text-micro text-foreground block truncate font-mono">
-                    {item.guildId}
+                <span className="col-span-full flex min-w-0 items-center justify-between gap-2">
+                  <span className="min-w-0 flex-1">
+                    <span className="text-foreground block truncate font-mono text-xs">
+                      {item.guildId}
+                    </span>
+                    <span className="text-muted-foreground mt-1 block text-xs whitespace-normal">
+                      {formatNumber(item.actions)} acciones ·{" "}
+                      {formatNumber(item.images)} imágenes ·{" "}
+                      {formatNumber(item.pendingCases)} pendientes
+                    </span>
                   </span>
-                  <span className="text-micro text-muted-foreground mt-1 block">
-                    {formatNumber(item.actions)} acciones ·{" "}
-                    {formatNumber(item.images)} imágenes ·{" "}
-                    {formatNumber(item.pendingCases)} pendientes
-                  </span>
+                  {active ? (
+                    <CheckIcon
+                      aria-hidden="true"
+                      className="text-primary size-4 shrink-0"
+                    />
+                  ) : null}
                 </span>
-                {active ? (
-                  <CheckIcon
-                    aria-hidden="true"
-                    size={14}
-                    strokeWidth={1.75}
-                    className="text-primary shrink-0"
-                  />
-                ) : null}
               </MenuItem>
             );
           })}
-        </MenuGroup>
-      </MenuContent>
-    </Menu>
+        </MenuSection>
+      </Menu>
+    </MenuTrigger>
   );
 };

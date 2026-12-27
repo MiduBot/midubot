@@ -1,7 +1,10 @@
-import { Button } from "@midubot/ui/components/button";
-import { Input } from "@midubot/ui/components/input";
+import { CheckIcon, DocumentDuplicateIcon } from "@heroicons/react/24/outline";
+import { Button } from "@midubot/ui/components/ui/button";
+import {
+  SearchField as IntentSearchField,
+  SearchInput,
+} from "@midubot/ui/components/ui/search-field";
 import { cn } from "@midubot/ui/lib/utils";
-import { CheckIcon, CopyIcon, SearchIcon } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 
 export const SearchField = ({
@@ -17,27 +20,19 @@ export const SearchField = ({
   onChange: (value: string) => void;
   placeholder?: string;
 }) => (
-  <div className="relative w-full sm:w-76">
-    <label htmlFor={id} className="sr-only">
-      {label}
-    </label>
-    <SearchIcon
-      aria-hidden="true"
-      size={16}
-      strokeWidth={1.75}
-      className="text-muted-foreground pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2"
-    />
-    <Input
+  <IntentSearchField
+    aria-label={label}
+    value={value}
+    onChange={onChange}
+    className="w-full sm:w-76 sm:max-w-full"
+  >
+    <SearchInput
       id={id}
-      type="search"
-      value={value}
-      onChange={(event) => onChange(event.target.value)}
       placeholder={placeholder}
-      className="bg-surface pl-10"
       autoComplete="off"
       spellCheck={false}
     />
-  </div>
+  </IntentSearchField>
 );
 
 export const CopyButton = ({
@@ -79,19 +74,18 @@ export const CopyButton = ({
 
   return (
     <Button
-      variant="ghost"
-      size="icon-sm"
+      intent="plain"
+      size="sq-sm"
       aria-label={label}
-      title={label}
-      className={cn("text-muted-foreground hover:text-foreground", className)}
-      onClick={() => {
+      className={cn("text-muted-foreground shrink-0", className)}
+      onPress={() => {
         void handleCopy();
       }}
     >
       {copied ? (
-        <CheckIcon aria-hidden="true" strokeWidth={1.75} />
+        <CheckIcon aria-hidden="true" />
       ) : (
-        <CopyIcon aria-hidden="true" strokeWidth={1.75} />
+        <DocumentDuplicateIcon aria-hidden="true" />
       )}
     </Button>
   );

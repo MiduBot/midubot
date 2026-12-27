@@ -1,16 +1,22 @@
-import { useRouterState, Outlet } from "@tanstack/react-router";
-import { useEffect, useRef, useState } from "react";
+import { Container } from "@midubot/ui/components/ui/container";
+import {
+  SidebarInset,
+  SidebarNav,
+  SidebarProvider,
+  SidebarTrigger,
+} from "@midubot/ui/components/ui/sidebar";
+import { Outlet, useRouterState } from "@tanstack/react-router";
+import { useEffect, useRef } from "react";
 
+import { AppSidebar } from "./app-sidebar";
 import { GuildProvider } from "./guild-context";
-import { MobileNav } from "./mobile-nav";
-import { AppTopbar } from "./topbar";
+import { GuildSwitcher } from "./guild-switcher";
 
 export const AppShell = ({
   user,
 }: {
   user: { name: string; email: string };
 }) => {
-  const [navOpen, setNavOpen] = useState(false);
   const pathname = useRouterState({
     select: (state) => state.location.pathname,
   });
@@ -27,25 +33,35 @@ export const AppShell = ({
 
   return (
     <GuildProvider>
-      <div className="min-h-svh">
+      <SidebarProvider>
         <a
           href="#main-content"
-          className="focus:bg-primary focus:text-primary-foreground focus:rounded-control sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:px-3 focus:py-2"
+          className="bg-primary text-primary-foreground sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:rounded-lg focus:px-3 focus:py-2 focus:text-sm focus:font-medium"
         >
           Saltar al contenido
         </a>
 
-        <AppTopbar user={user} onOpenNav={() => setNavOpen(true)} />
-        <MobileNav open={navOpen} onOpenChange={setNavOpen} />
-        <main
+        <AppSidebar user={user} />
+        <SidebarInset
           id="main-content"
           ref={mainRef}
           tabIndex={-1}
-          className="frame pt-6 pb-12 sm:pt-9"
+          className="outline-hidden"
         >
-          <Outlet />
-        </main>
-      </div>
+          <SidebarNav
+            isSticky
+            className="border-border/60 bg-background/80 justify-between border-b backdrop-blur-sm sm:justify-between"
+          >
+            <SidebarTrigger aria-label="Alternar navegación" />
+            <div className="ml-auto min-w-0">
+              <GuildSwitcher />
+            </div>
+          </SidebarNav>
+          <Container className="py-6 lg:py-8">
+            <Outlet />
+          </Container>
+        </SidebarInset>
+      </SidebarProvider>
     </GuildProvider>
   );
 };

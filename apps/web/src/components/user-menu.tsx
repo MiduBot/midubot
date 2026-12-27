@@ -1,15 +1,20 @@
 import {
+  ArrowRightEndOnRectangleIcon,
+  ChevronDownIcon,
+} from "@heroicons/react/24/outline";
+import { Avatar } from "@midubot/ui/components/ui/avatar";
+import { Button } from "@midubot/ui/components/ui/button";
+import {
   Menu,
-  MenuContent,
-  MenuGroup,
+  MenuHeader,
   MenuItem,
-  MenuLabel,
+  MenuSection,
   MenuSeparator,
   MenuTrigger,
-} from "@midubot/ui/components/menu";
+} from "@midubot/ui/components/ui/menu";
+import { useSidebar } from "@midubot/ui/components/ui/sidebar";
 import { useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
-import { LogOutIcon } from "lucide-react";
 import { toast } from "sonner";
 
 import { authClient } from "@/lib/auth-client";
@@ -24,6 +29,8 @@ export const UserMenu = ({
 }) => {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
+  const { state, isMobile } = useSidebar();
+  const collapsed = state === "collapsed" && !isMobile;
 
   const handleSignOut = async () => {
     let signedOut = false;
@@ -43,40 +50,61 @@ export const UserMenu = ({
   };
 
   return (
-    <Menu>
-      <MenuTrigger
-        className="text-meta text-primary-foreground bg-primary-hover hover:bg-primary inline-grid size-10 shrink-0 place-items-center rounded-full font-bold transition-colors"
-        title={user.name}
+    <MenuTrigger>
+      <Button
+        intent="plain"
+        className={
+          collapsed
+            ? "size-10 justify-center p-0"
+            : "w-full min-w-0 justify-between gap-2 px-2 py-2"
+        }
+        aria-label={`Menú de cuenta: ${user.name}`}
       >
-        <span className="sr-only">Menú de cuenta:</span>
-        {initials(user.name)}
-      </MenuTrigger>
-      <MenuContent align="end" className="min-w-64">
-        <MenuGroup>
-          <MenuLabel>Cuenta</MenuLabel>
-          <div className="px-2 pb-2">
-            <p className="text-meta text-foreground truncate font-medium">
-              {user.name}
-            </p>
-            <p className="text-micro text-muted-foreground truncate">
+        <span className="flex min-w-0 items-center gap-2">
+          <Avatar
+            initials={initials(user.name)}
+            size="md"
+            className="bg-primary text-primary-foreground shrink-0"
+          />
+          {collapsed ? null : (
+            <span className="min-w-0 text-left">
+              <span className="block truncate text-sm font-medium">
+                {user.name}
+              </span>
+              <span className="text-muted-foreground block truncate text-xs font-normal">
+                {user.email}
+              </span>
+            </span>
+          )}
+        </span>
+        {collapsed ? null : (
+          <ChevronDownIcon aria-hidden="true" className="size-4 shrink-0" />
+        )}
+      </Button>
+      <Menu placement="top right" className="min-w-64">
+        <MenuSection>
+          <MenuHeader separator>
+            <span className="block">{user.name}</span>
+            <span className="text-muted-foreground block font-normal">
               {user.email}
-            </p>
-            <div className="mt-3">
+            </span>
+            <div className="pt-2 font-normal">
               <SystemStatus />
             </div>
-          </div>
-        </MenuGroup>
+          </MenuHeader>
+        </MenuSection>
         <MenuSeparator />
         <MenuItem
-          variant="destructive"
-          onClick={() => {
+          intent="danger"
+          textValue="Cerrar sesión"
+          onAction={() => {
             void handleSignOut();
           }}
         >
-          <LogOutIcon aria-hidden="true" strokeWidth={1.75} />
+          <ArrowRightEndOnRectangleIcon aria-hidden="true" />
           Cerrar sesión
         </MenuItem>
-      </MenuContent>
-    </Menu>
+      </Menu>
+    </MenuTrigger>
   );
 };

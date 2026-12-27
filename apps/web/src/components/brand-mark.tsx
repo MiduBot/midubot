@@ -41,7 +41,7 @@ export const BrandMark = ({
       aria-hidden="true"
       focusable="false"
       shapeRendering="crispEdges"
-      className={cn("brand-mark shrink-0", className)}
+      className={cn("shrink-0", className)}
     >
       {outerRows.map(([y, start, end]) => (
         <rect
@@ -50,7 +50,7 @@ export const BrandMark = ({
           y={y}
           width={end - start + 1}
           height={1}
-          fill="var(--color-accent)"
+          fill="var(--color-primary)"
         />
       ))}
       {coreRows.map(([y, start, end]) => (
@@ -60,7 +60,7 @@ export const BrandMark = ({
           y={y}
           width={end - start + 1}
           height={1}
-          fill="var(--color-accent-soft)"
+          fill="var(--color-primary-foreground)"
         />
       ))}
     </svg>
@@ -70,7 +70,7 @@ export const BrandMark = ({
 export const BrandLockup = ({ size = 23 }: { size?: number }) => (
   <span
     translate="no"
-    className="inline-flex items-center gap-[0.3em] leading-none font-extrabold tracking-[-0.04em]"
+    className="inline-flex items-center gap-2 font-sans leading-none font-semibold tracking-tight"
     style={{ fontSize: size }}
   >
     <BrandMark size={size} />

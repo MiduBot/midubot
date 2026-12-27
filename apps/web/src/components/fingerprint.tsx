@@ -16,7 +16,7 @@ export const BitGrid = ({
 
   if (!bits) {
     return (
-      <div className="text-micro text-muted-foreground font-mono">
+      <div className="text-muted-foreground font-mono text-xs">
         {label}: sin datos
       </div>
     );
@@ -28,19 +28,19 @@ export const BitGrid = ({
     <figure className={className}>
       <div
         aria-hidden="true"
-        className="bg-surface-strong grid grid-cols-8 gap-px overflow-hidden rounded-md"
+        className="bg-secondary grid grid-cols-8 gap-px overflow-hidden rounded-md"
       >
         {bits.map((bit, index) => (
           <span
             key={index}
             className={cn(
               "aspect-square",
-              bit ? "bg-primary-hover" : "bg-background"
+              bit ? "bg-primary" : "bg-background"
             )}
           />
         ))}
       </div>
-      <figcaption className="text-micro text-muted-foreground mt-2 flex flex-wrap items-center justify-between gap-x-1">
+      <figcaption className="text-muted-foreground mt-2 flex flex-wrap items-center justify-between gap-x-1 text-xs">
         <span>{label}</span>
         <span className="tabular-nums">{active}/64</span>
       </figcaption>
@@ -63,7 +63,7 @@ export const ColorSignature = ({
     return (
       <div
         className={cn(
-          "bg-surface-strong text-micro text-muted-foreground grid aspect-[4/3] place-items-center font-mono",
+          "bg-secondary text-muted-foreground grid aspect-[4/3] place-items-center font-mono text-xs",
           className
         )}
       >
@@ -76,7 +76,7 @@ export const ColorSignature = ({
     <figure className={className}>
       <div
         aria-hidden="true"
-        className="bg-border rounded-control grid aspect-[2/1] grid-cols-4 grid-rows-4 gap-px overflow-hidden"
+        className="bg-border grid aspect-[2/1] grid-cols-4 grid-rows-4 gap-px overflow-hidden rounded-lg"
       >
         {cells.map((color, index) => (
           <span key={index} style={{ backgroundColor: color }} />
@@ -159,7 +159,7 @@ export const ImagePreview = ({
     <div
       aria-hidden="true"
       className={cn(
-        "bg-surface-strong relative size-full overflow-hidden",
+        "bg-secondary relative size-full overflow-hidden",
         className
       )}
     >
@@ -174,7 +174,7 @@ export const ImagePreview = ({
           onLoad={() => setState({ url, failed, loaded: true })}
           onError={() => setState({ url, failed: true, loaded })}
           className={cn(
-            "ease-snappy size-full transition-opacity duration-150",
+            "size-full transition-opacity duration-150",
             fit === "cover" ? "object-cover" : "object-contain",
             loaded ? "opacity-100" : "opacity-0"
           )}
@@ -184,11 +184,11 @@ export const ImagePreview = ({
       {showImage ? null : fallback}
 
       {showImage && !loaded ? (
-        <div className="bg-surface-strong absolute inset-0" />
+        <div className="bg-secondary absolute inset-0" />
       ) : null}
 
       {showImage ? null : (
-        <span className="bg-background text-micro text-ink-muted absolute bottom-2 left-2 max-w-[calc(100%-1rem)] rounded-md px-2 py-1">
+        <span className="bg-background text-muted-foreground absolute bottom-2 left-2 max-w-[calc(100%-1rem)] rounded-md px-2 py-1 text-xs">
           {fallbackLabel}
         </span>
       )}

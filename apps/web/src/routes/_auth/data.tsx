@@ -1,23 +1,36 @@
-import { Button } from "@midubot/ui/components/button";
+import { ArrowPathIcon, CircleStackIcon } from "@heroicons/react/24/outline";
+import { Badge } from "@midubot/ui/components/ui/badge";
+import { Button, buttonStyles } from "@midubot/ui/components/ui/button";
+import { Card, CardContent } from "@midubot/ui/components/ui/card";
 import {
   Dialog,
   DialogBody,
-  DialogCloseButton,
-  DialogContent,
   DialogDescription,
   DialogHeader,
   DialogTitle,
-} from "@midubot/ui/components/dialog";
-import { Label } from "@midubot/ui/components/label";
-import { Skeleton } from "@midubot/ui/components/skeleton";
+} from "@midubot/ui/components/ui/dialog";
+import { Label } from "@midubot/ui/components/ui/field";
+import { Heading } from "@midubot/ui/components/ui/heading";
+import {
+  NativeSelect,
+  NativeSelectContent,
+} from "@midubot/ui/components/ui/native-select";
+import { Skeleton } from "@midubot/ui/components/ui/skeleton";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableColumn,
+  TableHeader,
+  TableRow,
+} from "@midubot/ui/components/ui/table";
+import { Text } from "@midubot/ui/components/ui/text";
 import { cn } from "@midubot/ui/lib/utils";
-import { keepPreviousData, useQuery } from "@tanstack/react-query";
+import { useQuery, keepPreviousData } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
-import { DatabaseIcon, RefreshCwIcon } from "lucide-react";
 import { useCallback, useMemo, useState } from "react";
 import { z } from "zod";
 
-import { TBody, TableScroll, Td, Th } from "@/components/data-table";
 import { PageHeader } from "@/components/page-header";
 import { CopyButton } from "@/components/search-field";
 import {
@@ -27,6 +40,8 @@ import {
   TableSkeleton,
 } from "@/components/state-views";
 import { useValidPage } from "@/hooks/use-valid-page";
+import { formatCellValue } from "@/lib/cells";
+import type { CellValue } from "@/lib/cells";
 import { formatNumber } from "@/lib/format";
 import type { client } from "@/utils/orpc";
 import { orpc } from "@/utils/orpc";
@@ -36,7 +51,6 @@ const dataSearchSchema = z.object({
   page: z.coerce.number().int().min(1).default(1).catch(1),
 });
 
-type CellValue = string | number | boolean | null;
 type RowRecord = Record<string, CellValue>;
 
 const EMPTY_TABLES: {
@@ -48,37 +62,19 @@ const EMPTY_TABLES: {
 }[] = [];
 
 const renderCell = (value: CellValue) => {
-  if (value === null) {
-    return (
-      <span className="text-micro text-muted-foreground font-mono">null</span>
-    );
-  }
-  if (typeof value === "boolean") {
-    return (
-      <span className="text-micro font-mono">{value ? "true" : "false"}</span>
-    );
-  }
-  if (typeof value === "number") {
-    return (
-      <span className="text-micro font-mono tabular-nums">
-        {formatNumber(value)}
-      </span>
-    );
-  }
-  if (value === "") {
-    return (
-      <span className="text-micro text-muted-foreground font-mono">
-        &quot;&quot;
-      </span>
-    );
-  }
-  const preview = value.length > 90 ? `${value.slice(0, 90)}…` : value;
+  const cell = formatCellValue(value);
   return (
     <span
-      title={value}
-      className="text-micro block max-w-[280px] truncate font-mono"
+      title={cell.fullText}
+      className={cn(
+        "block font-mono text-xs",
+        (cell.kind === "null" || cell.kind === "empty") &&
+          "text-muted-foreground",
+        cell.kind === "number" && "tabular-nums",
+        cell.kind === "string" && "max-w-[280px] truncate"
+      )}
     >
-      {preview}
+      {cell.text}
     </span>
   );
 };
@@ -100,30 +96,39 @@ const RowDetailDialog = ({
 
   return (
     <Dialog
-      open={row !== null}
-      onOpenChange={(open) => (open ? undefined : onClose())}
+      isOpen={row !== null}
+      onOpenChange={(isOpen) => {
+        if (!isOpen) {
+          onClose();
+        }
+      }}
+      size="2xl"
     >
       {row ? (
-        <DialogContent>
+        <>
           <DialogHeader>
-            <div className="min-w-0">
-              <DialogTitle>Fila de {tableLabel}</DialogTitle>
-              <DialogDescription>
-                Tabla {tableKey} · fila {formatNumber(rowNumber)}
-              </DialogDescription>
-            </div>
-            <DialogCloseButton />
+            <DialogTitle>Fila de {tableLabel}</DialogTitle>
+            <DialogDescription>
+              Tabla {tableKey} · fila {formatNumber(rowNumber)}
+            </DialogDescription>
           </DialogHeader>
-          <DialogBody>
-            <div className="mb-2 flex items-center justify-between gap-2">
-              <p className="detail-label">Registro completo</p>
+          <DialogBody className="space-y-4">
+            <div className="flex items-center justify-between gap-2">
+              <p className="text-muted-foreground text-sm font-semibold">
+                Registro completo
+              </p>
               <CopyButton value={json} label="Copiar JSON de la fila" />
             </div>
-            <pre className="evidence text-meta font-mono leading-relaxed">
+            <pre className="bg-muted max-h-[60vh] overflow-auto rounded-lg p-4 font-mono text-xs leading-relaxed break-words whitespace-pre-wrap">
               {json}
             </pre>
+            <div className="flex justify-end">
+              <Button intent="outline" size="sm" onPress={onClose}>
+                Cerrar
+              </Button>
+            </div>
           </DialogBody>
-        </DialogContent>
+        </>
       ) : null}
     </Dialog>
   );
@@ -140,20 +145,20 @@ const rowKey = (row: RowRecord, index: number, page: number): string => {
 const rowsData = (data: Awaited<ReturnType<typeof client.database.rows>>) => (
   <div className="mb-4">
     <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-      <h2 className="text-heading font-semibold">{data.label}</h2>
-      <span
+      <Heading level={2}>{data.label}</Heading>
+      <Badge
+        intent="secondary"
+        isCircle={false}
         translate="no"
-        className="text-micro text-primary-hover bg-ink-raised rounded-md px-2 py-1 font-mono wrap-anywhere"
+        className="max-w-full rounded-md px-2 py-1 font-mono text-xs break-all"
       >
         {data.key}
-      </span>
-      <span className="text-meta text-muted-foreground ml-auto tabular-nums">
+      </Badge>
+      <span className="text-muted-foreground ml-auto text-sm tabular-nums">
         {formatNumber(data.total)} registros
       </span>
     </div>
-    <p className="text-meta text-muted-foreground mt-1 text-pretty">
-      {data.description}
-    </p>
+    <Text className="mt-1 text-pretty">{data.description}</Text>
   </div>
 );
 
@@ -170,6 +175,16 @@ const RowsPanel = ({
   onPageChange: (page: number) => void;
   onSelectRow: (row: RowRecord, number: number) => void;
 }) => {
+  const rowsWithKeys = useMemo(
+    () =>
+      data.rows.map((row, index) => ({
+        row,
+        index,
+        id: rowKey(row, index, data.page),
+      })),
+    [data.rows, data.page]
+  );
+
   if (invalidPage) {
     return <TableSkeleton />;
   }
@@ -178,52 +193,59 @@ const RowsPanel = ({
       {rowsData(data)}
       {data.rows.length === 0 ? (
         <EmptyState
-          icon={
-            <DatabaseIcon aria-hidden="true" size={18} strokeWidth={1.75} />
-          }
+          icon={<CircleStackIcon aria-hidden="true" className="size-5" />}
           title="Esta tabla no tiene registros"
           description="Las filas aparecerán aquí cuando el bot o la consola escriban en ella."
         />
       ) : (
         <div aria-busy={isFetching}>
-          <TableScroll minWidth="min-w-[760px]">
-            <thead>
-              <tr>
-                {data.columns.map((column) => (
-                  <Th key={column} className="whitespace-nowrap">
-                    {column}
-                  </Th>
-                ))}
-                <Th className="border-border sticky right-0 border-l text-center">
-                  Registro
-                </Th>
-              </tr>
-            </thead>
-            <TBody>
-              {data.rows.map((row, index) => (
-                <tr key={rowKey(row, index, data.page)}>
-                  {data.columns.map((column) => (
-                    <Td key={column}>{renderCell(row[column] ?? null)}</Td>
-                  ))}
-                  <Td className="border-border bg-surface sticky right-0 w-20 border-l text-center">
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      aria-label={`Ver registro ${index + 1} de ${data.label}`}
-                      onClick={() =>
-                        onSelectRow(
-                          row,
-                          (data.page - 1) * data.pageSize + index + 1
-                        )
-                      }
+          <Card className="overflow-hidden [--card-spacing:1rem]">
+            <CardContent>
+              <Table
+                aria-label={`Filas de ${data.label}`}
+                className="[--gutter:1rem]"
+              >
+                <TableHeader>
+                  {data.columns.map((column, index) => (
+                    <TableColumn
+                      key={column}
+                      isRowHeader={index === 0}
+                      className="whitespace-nowrap"
                     >
-                      Ver
-                    </Button>
-                  </Td>
-                </tr>
-              ))}
-            </TBody>
-          </TableScroll>
+                      {column}
+                    </TableColumn>
+                  ))}
+                  <TableColumn className="text-center">Registro</TableColumn>
+                </TableHeader>
+                <TableBody items={rowsWithKeys}>
+                  {(item) => (
+                    <TableRow id={item.id}>
+                      {data.columns.map((column) => (
+                        <TableCell key={column}>
+                          {renderCell(item.row[column] ?? null)}
+                        </TableCell>
+                      ))}
+                      <TableCell className="text-center">
+                        <Button
+                          intent="plain"
+                          size="sm"
+                          aria-label={`Ver registro ${item.index + 1} de ${data.label}`}
+                          onPress={() =>
+                            onSelectRow(
+                              item.row,
+                              (data.page - 1) * data.pageSize + item.index + 1
+                            )
+                          }
+                        >
+                          Ver
+                        </Button>
+                      </TableCell>
+                    </TableRow>
+                  )}
+                </TableBody>
+              </Table>
+            </CardContent>
+          </Card>
 
           <div className="mt-4">
             <Pagination
@@ -311,22 +333,20 @@ const DataPage = () => {
         }
         actions={
           <Button
-            variant="outline"
+            intent="outline"
             size="sm"
-            disabled={tablesQuery.isFetching || rowsQuery.isFetching}
-            onClick={() => {
+            isDisabled={tablesQuery.isFetching || rowsQuery.isFetching}
+            onPress={() => {
               void tablesQuery.refetch();
               void rowsQuery.refetch();
             }}
           >
-            <RefreshCwIcon
+            <ArrowPathIcon
               aria-hidden="true"
-              size={14}
-              strokeWidth={1.75}
               className={
                 tablesQuery.isFetching || rowsQuery.isFetching
                   ? "animate-spin"
-                  : ""
+                  : undefined
               }
             />
             Actualizar
@@ -336,8 +356,8 @@ const DataPage = () => {
 
       {tablesQuery.isPending ? (
         <div className="grid gap-6 lg:grid-cols-[16rem_minmax(0,1fr)]">
-          <Skeleton className="h-96 w-full" />
-          <Skeleton className="h-96 w-full" />
+          <Skeleton className="bg-secondary h-96 w-full animate-pulse rounded-lg" />
+          <Skeleton className="bg-secondary h-96 w-full animate-pulse rounded-lg" />
         </div>
       ) : null}
 
@@ -354,70 +374,77 @@ const DataPage = () => {
       {tablesQuery.data ? (
         <div className="grid items-start gap-6 lg:grid-cols-[16rem_minmax(0,1fr)]">
           <div className="min-w-0">
-            <div className="space-y-2 lg:hidden">
-              <Label htmlFor="db-table-select">Tabla</Label>
-              <select
-                id="db-table-select"
-                value={selectedKey}
-                onChange={(event) => selectTable(event.target.value)}
-                className="select-field w-full"
-              >
-                {groupedTables.map(([group, items]) => (
-                  <optgroup key={group} label={group}>
-                    {items.map((item) => (
-                      <option key={item.key} value={item.key}>
-                        {item.label} ({formatNumber(item.rows)})
-                      </option>
-                    ))}
-                  </optgroup>
-                ))}
-              </select>
+            <div className="flex flex-col gap-2 lg:hidden">
+              <Label htmlFor="db-table-select" className="text-sm font-medium">
+                Tabla
+              </Label>
+              <NativeSelect>
+                <NativeSelectContent
+                  id="db-table-select"
+                  value={selectedKey}
+                  onChange={(event) => selectTable(event.target.value)}
+                >
+                  {groupedTables.map(([group, items]) => (
+                    <optgroup key={group} label={group}>
+                      {items.map((item) => (
+                        <option key={item.key} value={item.key}>
+                          {item.label} ({formatNumber(item.rows)})
+                        </option>
+                      ))}
+                    </optgroup>
+                  ))}
+                </NativeSelectContent>
+              </NativeSelect>
             </div>
 
-            <nav
-              aria-label="Tablas de la base de datos"
-              className="bg-ink rounded-panel hidden p-3 lg:block"
-            >
-              {groupedTables.map(([group, items]) => (
-                <div key={group} className="mb-4 last:mb-0">
-                  <p className="text-meta text-ink-muted px-3 py-2 font-semibold">
-                    {group}
-                  </p>
-                  <ul className="space-y-1">
-                    {items.map((item) => {
-                      const active = item.key === selectedKey;
-                      return (
-                        <li key={item.key}>
-                          <button
-                            type="button"
-                            aria-current={active ? "true" : undefined}
-                            onClick={() => selectTable(item.key)}
-                            className={cn(
-                              "rounded-control text-meta flex min-h-10 w-full items-center justify-between gap-2 px-3 py-2 text-left transition-colors",
-                              active
-                                ? "bg-ink-raised text-primary-hover font-semibold"
-                                : "text-muted-foreground hover:bg-surface-strong hover:text-foreground"
-                            )}
-                          >
-                            <span className="wrap-anywhere">{item.label}</span>
-                            <span className="text-micro shrink-0 tabular-nums">
-                              {formatNumber(item.rows)}
-                            </span>
-                          </button>
-                        </li>
-                      );
-                    })}
-                  </ul>
-                </div>
-              ))}
-            </nav>
+            <Card className="hidden [--card-spacing:--spacing(3)] lg:block">
+              <CardContent>
+                <nav aria-label="Tablas de la base de datos">
+                  {groupedTables.map(([group, items]) => (
+                    <div key={group} className="mb-4 last:mb-0">
+                      <p className="text-muted-foreground px-2 py-1.5 text-xs font-semibold">
+                        {group}
+                      </p>
+                      <ul className="space-y-1">
+                        {items.map((item) => {
+                          const active = item.key === selectedKey;
+                          return (
+                            <li key={item.key}>
+                              <button
+                                type="button"
+                                aria-current={active ? "true" : undefined}
+                                onClick={() => selectTable(item.key)}
+                                className={cn(
+                                  buttonStyles({
+                                    intent: active ? "secondary" : "plain",
+                                    size: "sm",
+                                  }),
+                                  "w-full justify-between gap-2 font-normal"
+                                )}
+                              >
+                                <span className="text-left wrap-anywhere">
+                                  {item.label}
+                                </span>
+                                <span className="text-muted-foreground text-xs tabular-nums">
+                                  {formatNumber(item.rows)}
+                                </span>
+                              </button>
+                            </li>
+                          );
+                        })}
+                      </ul>
+                    </div>
+                  ))}
+                </nav>
+              </CardContent>
+            </Card>
           </div>
 
           <section className="min-w-0" aria-label="Contenido de la tabla">
             {rowsQuery.isPending ? (
               <>
-                <Skeleton className="h-6 w-48" />
-                <Skeleton className="mt-2 h-3 w-72" />
+                <Skeleton className="bg-secondary h-6 w-48 animate-pulse rounded-lg" />
+                <Skeleton className="bg-secondary mt-2 h-3 w-72 animate-pulse rounded-lg" />
                 <div className="mt-4">
                   <TableSkeleton />
                 </div>

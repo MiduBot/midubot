@@ -1,16 +1,15 @@
-import { Badge } from "@midubot/ui/components/badge";
+import { Button } from "@midubot/ui/components/ui/button";
 import {
   Dialog,
   DialogBody,
-  DialogCloseButton,
-  DialogContent,
   DialogDescription,
   DialogHeader,
   DialogTitle,
-} from "@midubot/ui/components/dialog";
+} from "@midubot/ui/components/ui/dialog";
 import type { ReactNode } from "react";
 
 import { DefinitionList, IdValue } from "@/components/definition-list";
+import { ToneBadge } from "@/components/tone-badge";
 import { formatDateTime, formatPercent, shortId } from "@/lib/format";
 import { platformLabel } from "@/lib/hash";
 import {
@@ -49,13 +48,13 @@ const resolutionValue = (item: CaseItem): ReactNode => {
         <>
           {" "}
           por{" "}
-          <span translate="no" className="text-micro font-mono">
+          <span translate="no" className="font-mono text-xs">
             {shortId(item.resolvedBy, 6, 4)}
           </span>
         </>
       ) : null}
       {item.resolvedAt ? (
-        <span className="text-micro text-muted-foreground block">
+        <span className="text-muted-foreground block text-xs">
           {formatDateTime(item.resolvedAt)}
         </span>
       ) : null}
@@ -106,9 +105,11 @@ const buildDetailItems = (item: CaseItem) => {
     items.push({
       label: "Prompt de aprendizaje",
       value: item.promptPending ? (
-        <Badge tone="warning">Pendiente</Badge>
+        <ToneBadge tone="warning">Pendiente</ToneBadge>
       ) : (
-        <span className="text-danger">{item.promptError}</span>
+        <span className="text-danger-subtle-foreground">
+          {item.promptError}
+        </span>
       ),
     });
   }
@@ -128,55 +129,69 @@ export const CaseDetailDialog = ({
 
   return (
     <Dialog
-      open={item !== null}
-      onOpenChange={(open) => (open ? undefined : onClose())}
+      isOpen={item !== null}
+      onOpenChange={(isOpen) => {
+        if (!isOpen) {
+          onClose();
+        }
+      }}
+      size="2xl"
     >
       {item && labelInfo && resolution ? (
-        <DialogContent>
+        <>
           <DialogHeader>
-            <div className="min-w-0">
-              <DialogTitle>
-                Caso #{item.id} · {SOURCE_LABELS[item.source] ?? item.source}
-              </DialogTitle>
-              <DialogDescription>
-                Registrado el {formatDateTime(item.createdAt)}
-              </DialogDescription>
-            </div>
-            <DialogCloseButton />
+            <DialogTitle>
+              Caso #{item.id} · {SOURCE_LABELS[item.source] ?? item.source}
+            </DialogTitle>
+            <DialogDescription>
+              Registrado el {formatDateTime(item.createdAt)}
+            </DialogDescription>
           </DialogHeader>
 
-          <DialogBody>
+          <DialogBody className="space-y-4">
             <div className="flex flex-wrap items-center gap-2">
-              <Badge tone={labelInfo.tone}>{labelInfo.label}</Badge>
-              <Badge tone={resolution.tone}>{resolution.label}</Badge>
-              <span className="text-meta text-muted-foreground tabular-nums">
+              <ToneBadge tone={labelInfo.tone}>{labelInfo.label}</ToneBadge>
+              <ToneBadge tone={resolution.tone}>{resolution.label}</ToneBadge>
+              <span className="text-muted-foreground text-sm tabular-nums">
                 Confianza {formatPercent(item.confidence)}
               </span>
               {item.promptPending ? (
-                <Badge tone="warning">Prompt pendiente</Badge>
+                <ToneBadge tone="warning">Prompt pendiente</ToneBadge>
               ) : null}
             </div>
 
-            <div className="mt-4">
-              <p className="detail-label">Contenido del mensaje</p>
-              <pre className="evidence mt-2 max-h-64 font-sans">
+            <div>
+              <p className="text-muted-foreground text-sm font-semibold">
+                Contenido del mensaje
+              </p>
+              <pre className="bg-muted mt-2 max-h-64 overflow-auto rounded-lg p-4 font-sans text-sm break-words whitespace-pre-wrap">
                 {item.content}
               </pre>
             </div>
 
-            <div className="mt-4">
-              <p className="detail-label">Motivo</p>
-              <p className="text-meta text-foreground mt-2 text-pretty">
+            <div>
+              <p className="text-muted-foreground text-sm font-semibold">
+                Motivo
+              </p>
+              <p className="mt-2 text-sm text-pretty">
                 {item.reason ?? "Sin motivo registrado"}
               </p>
             </div>
 
-            <div className="mt-5">
-              <p className="detail-label">Detalles</p>
+            <div>
+              <p className="text-muted-foreground text-sm font-semibold">
+                Detalles
+              </p>
               <DefinitionList items={buildDetailItems(item)} />
             </div>
+
+            <div className="flex justify-end">
+              <Button intent="outline" size="sm" onPress={onClose}>
+                Cerrar
+              </Button>
+            </div>
           </DialogBody>
-        </DialogContent>
+        </>
       ) : null}
     </Dialog>
   );

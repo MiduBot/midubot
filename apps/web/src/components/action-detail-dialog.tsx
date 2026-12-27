@@ -1,15 +1,14 @@
-import { Badge } from "@midubot/ui/components/badge";
+import { Button } from "@midubot/ui/components/ui/button";
 import {
   Dialog,
   DialogBody,
-  DialogCloseButton,
-  DialogContent,
   DialogDescription,
   DialogHeader,
   DialogTitle,
-} from "@midubot/ui/components/dialog";
+} from "@midubot/ui/components/ui/dialog";
 
 import { DefinitionList, IdValue } from "@/components/definition-list";
+import { ToneBadge } from "@/components/tone-badge";
 import { formatDateTime, formatJson } from "@/lib/format";
 import { actionTypeLabel, actionTypeTone } from "@/lib/labels";
 import type { ActionItem } from "@/lib/types";
@@ -22,41 +21,47 @@ export const ActionDetailDialog = ({
   onClose: () => void;
 }) => (
   <Dialog
-    open={item !== null}
-    onOpenChange={(open) => (open ? undefined : onClose())}
+    isOpen={item !== null}
+    onOpenChange={(isOpen) => {
+      if (!isOpen) {
+        onClose();
+      }
+    }}
+    size="2xl"
   >
     {item ? (
-      <DialogContent>
+      <>
         <DialogHeader>
-          <div className="min-w-0">
-            <DialogTitle>Acción #{item.id}</DialogTitle>
-            <DialogDescription>
-              {actionTypeLabel(item.actionType)} ·{" "}
-              {formatDateTime(item.createdAt)}
-            </DialogDescription>
-          </div>
-          <DialogCloseButton />
+          <DialogTitle>Acción #{item.id}</DialogTitle>
+          <DialogDescription>
+            {actionTypeLabel(item.actionType)} ·{" "}
+            {formatDateTime(item.createdAt)}
+          </DialogDescription>
         </DialogHeader>
 
-        <DialogBody>
+        <DialogBody className="space-y-4">
           <div className="flex flex-wrap items-center gap-2">
-            <Badge tone={actionTypeTone(item.actionType)}>
+            <ToneBadge tone={actionTypeTone(item.actionType)}>
               {actionTypeLabel(item.actionType)}
-            </Badge>
-            <span className="text-meta text-muted-foreground">
+            </ToneBadge>
+            <span className="text-muted-foreground text-sm">
               {item.executorId ? "Acción manual" : "Acción automática del bot"}
             </span>
           </div>
 
-          <div className="mt-4">
-            <p className="detail-label">Motivo</p>
-            <p className="text-meta text-foreground mt-2 text-pretty">
+          <div>
+            <p className="text-muted-foreground text-sm font-semibold">
+              Motivo
+            </p>
+            <p className="mt-2 text-sm text-pretty">
               {item.reason ?? "Sin motivo registrado"}
             </p>
           </div>
 
-          <div className="mt-5">
-            <p className="detail-label">Datos de la acción</p>
+          <div>
+            <p className="text-muted-foreground text-sm font-semibold">
+              Datos de la acción
+            </p>
             <DefinitionList
               items={[
                 {
@@ -89,20 +94,28 @@ export const ActionDetailDialog = ({
             />
           </div>
 
-          <div className="mt-5">
-            <p className="detail-label">Detalle adicional</p>
+          <div>
+            <p className="text-muted-foreground text-sm font-semibold">
+              Detalle adicional
+            </p>
             {item.detail ? (
-              <pre className="evidence text-meta mt-2 max-h-56 font-mono">
+              <pre className="bg-muted mt-2 max-h-56 overflow-auto rounded-lg p-4 font-mono text-xs break-words whitespace-pre-wrap">
                 {formatJson(item.detail)}
               </pre>
             ) : (
-              <p className="text-meta text-muted-foreground mt-2">
+              <p className="text-muted-foreground mt-2 text-sm">
                 Sin detalle adicional
               </p>
             )}
           </div>
+
+          <div className="flex justify-end">
+            <Button intent="outline" size="sm" onPress={onClose}>
+              Cerrar
+            </Button>
+          </div>
         </DialogBody>
-      </DialogContent>
+      </>
     ) : null}
   </Dialog>
 );

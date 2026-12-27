@@ -1,12 +1,12 @@
+import { ArrowTopRightOnSquareIcon } from "@heroicons/react/24/outline";
+import { Button, buttonStyles } from "@midubot/ui/components/ui/button";
 import {
   Dialog,
   DialogBody,
-  DialogCloseButton,
-  DialogContent,
   DialogDescription,
   DialogHeader,
   DialogTitle,
-} from "@midubot/ui/components/dialog";
+} from "@midubot/ui/components/ui/dialog";
 
 import {
   BitGrid,
@@ -34,33 +34,34 @@ export const ImageDetailDialog = ({
 
   return (
     <Dialog
-      open={image !== null}
-      onOpenChange={(open) => (open ? undefined : onClose())}
+      isOpen={image !== null}
+      onOpenChange={(isOpen) => {
+        if (!isOpen) {
+          onClose();
+        }
+      }}
+      size="3xl"
     >
       {image ? (
-        <DialogContent className="max-w-3xl">
+        <>
           <DialogHeader>
-            <div className="min-w-0">
-              <DialogTitle
-                translate="no"
-                className="line-clamp-2 break-all"
-                title={image.name}
-              >
-                {image.name}
-              </DialogTitle>
-              <DialogDescription>
-                Imagen #{image.id} ·{" "}
-                {formatDimensions(image.width, image.height)} ·{" "}
-                {formatDateTime(image.createdAt)}
-              </DialogDescription>
-            </div>
-            <DialogCloseButton />
+            <DialogTitle
+              translate="no"
+              className="line-clamp-2 break-all"
+              title={image.name}
+            >
+              {image.name}
+            </DialogTitle>
+            <DialogDescription>
+              Imagen #{image.id} · {formatDimensions(image.width, image.height)}{" "}
+              · {formatDateTime(image.createdAt)}
+            </DialogDescription>
           </DialogHeader>
 
-          <DialogBody>
+          <DialogBody className="space-y-4">
             <div className="grid gap-6 md:grid-cols-2">
               <div className="min-w-0 space-y-3">
-                <div className="aspect-[4/3] w-full overflow-hidden rounded-xl">
+                <div className="bg-secondary aspect-[4/3] w-full overflow-hidden rounded-lg">
                   <ImagePreview
                     url={image.url}
                     colorSig={image.colorSig}
@@ -68,9 +69,11 @@ export const ImageDetailDialog = ({
                   />
                 </div>
                 <div>
-                  <p className="detail-label">URL original</p>
+                  <p className="text-muted-foreground text-sm font-semibold">
+                    URL original
+                  </p>
                   <div className="mt-2 flex items-start gap-1">
-                    <code className="bg-ink rounded-control text-micro text-ink-muted min-w-0 flex-1 p-3 font-mono break-all">
+                    <code className="bg-muted min-w-0 flex-1 rounded-lg p-3 font-mono text-xs break-all">
                       {image.url}
                     </code>
                     <CopyButton value={image.url} label="Copiar URL original" />
@@ -79,16 +82,19 @@ export const ImageDetailDialog = ({
                     href={image.url}
                     target="_blank"
                     rel="noreferrer"
-                    className="more-link mt-2"
+                    className={`${buttonStyles({ intent: "outline", size: "sm" })} mt-2`}
                   >
                     Abrir URL original
+                    <ArrowTopRightOnSquareIcon aria-hidden="true" />
                   </a>
                 </div>
               </div>
 
               <div className="min-w-0 space-y-5">
                 <div>
-                  <p className="detail-label">Huellas perceptuales</p>
+                  <p className="text-muted-foreground text-sm font-semibold">
+                    Huellas perceptuales
+                  </p>
                   <div className="mt-2 grid grid-cols-3 gap-3">
                     <BitGrid hash={image.hash} label="dHash" />
                     <BitGrid hash={image.phash} label="pHash" />
@@ -97,12 +103,16 @@ export const ImageDetailDialog = ({
                 </div>
 
                 <div>
-                  <p className="detail-label mb-2">Firma de color</p>
+                  <p className="text-muted-foreground mb-2 text-sm font-semibold">
+                    Firma de color
+                  </p>
                   <ColorSignature signature={image.colorSig} />
                 </div>
 
                 <div>
-                  <p className="detail-label mb-2">Valores almacenados</p>
+                  <p className="text-muted-foreground mb-2 text-sm font-semibold">
+                    Valores almacenados
+                  </p>
                   <div className="space-y-2">
                     {bitHashes.map(([label, value]) =>
                       value ? (
@@ -110,10 +120,10 @@ export const ImageDetailDialog = ({
                           key={label}
                           className="border-border flex items-start gap-1 border-b pb-2"
                         >
-                          <span className="text-micro text-muted-foreground w-12 shrink-0 font-mono">
+                          <span className="text-muted-foreground w-12 shrink-0 font-mono text-xs">
                             {label}
                           </span>
-                          <code className="text-micro text-foreground min-w-0 flex-1 font-mono break-all">
+                          <code className="min-w-0 flex-1 font-mono text-xs break-all">
                             {value}
                           </code>
                           <CopyButton
@@ -126,10 +136,10 @@ export const ImageDetailDialog = ({
                     )}
                     {image.colorSig ? (
                       <div className="border-border flex items-start gap-1 border-b pb-2">
-                        <span className="text-micro text-muted-foreground w-12 shrink-0 font-mono">
+                        <span className="text-muted-foreground w-12 shrink-0 font-mono text-xs">
                           Color
                         </span>
-                        <code className="text-micro text-foreground min-w-0 flex-1 font-mono break-all">
+                        <code className="min-w-0 flex-1 font-mono text-xs break-all">
                           {image.colorSig}
                         </code>
                         <CopyButton
@@ -143,8 +153,14 @@ export const ImageDetailDialog = ({
                 </div>
               </div>
             </div>
+
+            <div className="flex justify-end">
+              <Button intent="outline" size="sm" onPress={onClose}>
+                Cerrar
+              </Button>
+            </div>
           </DialogBody>
-        </DialogContent>
+        </>
       ) : null}
     </Dialog>
   );

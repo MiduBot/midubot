@@ -1,28 +1,24 @@
-import { Button } from "@midubot/ui/components/button";
-import { Input } from "@midubot/ui/components/input";
-import { Label } from "@midubot/ui/components/label";
+import {
+  ArrowRightIcon,
+  EnvelopeIcon,
+  EyeIcon,
+  EyeSlashIcon,
+  LockClosedIcon,
+} from "@heroicons/react/24/outline";
+import { Button } from "@midubot/ui/components/ui/button";
+import { FieldError, Label } from "@midubot/ui/components/ui/field";
+import { Input, InputGroup } from "@midubot/ui/components/ui/input";
+import { Loader } from "@midubot/ui/components/ui/loader";
+import { Note } from "@midubot/ui/components/ui/note";
+import { TextField } from "@midubot/ui/components/ui/text-field";
 import { useForm } from "@tanstack/react-form";
 import { useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
-import {
-  AlertTriangleIcon,
-  ArrowRightIcon,
-  EyeIcon,
-  EyeOffIcon,
-  Loader2Icon,
-  LockKeyholeIcon,
-  MailIcon,
-} from "lucide-react";
 import { useRef, useState } from "react";
 import { toast } from "sonner";
-import { z } from "zod";
 
 import { authClient } from "@/lib/auth-client";
-
-const schema = z.object({
-  email: z.email("Introduce un correo electrónico válido"),
-  password: z.string().min(8, "La contraseña debe tener al menos 8 caracteres"),
-});
+import { loginSchema } from "@/lib/login-schema";
 
 export const SignInForm = () => {
   const navigate = useNavigate();
@@ -61,7 +57,7 @@ export const SignInForm = () => {
       });
     },
     validators: {
-      onSubmit: schema,
+      onSubmit: loginSchema,
     },
   });
 
@@ -81,36 +77,27 @@ export const SignInForm = () => {
           const message = field.state.meta.errors[0]?.message;
           const invalid = Boolean(message);
           return (
-            <div className="space-y-2">
+            <TextField
+              name={field.name}
+              value={field.state.value}
+              onChange={field.handleChange}
+              onBlur={field.handleBlur}
+              isInvalid={invalid}
+            >
               <Label htmlFor="email">Correo electrónico</Label>
-              <div className="relative">
-                <MailIcon
-                  aria-hidden="true"
-                  size={17}
-                  className="text-muted-foreground pointer-events-none absolute top-1/2 left-4 -translate-y-1/2"
-                />
+              <InputGroup>
+                <EnvelopeIcon aria-hidden="true" />
                 <Input
                   id="email"
-                  name="email"
                   type="email"
                   autoComplete="username"
                   autoCapitalize="none"
                   spellCheck={false}
                   placeholder="tu@correo.com"
-                  className="h-12 pl-11"
-                  value={field.state.value}
-                  onBlur={field.handleBlur}
-                  onChange={(event) => field.handleChange(event.target.value)}
-                  aria-invalid={invalid}
-                  aria-describedby={invalid ? "email-error" : undefined}
                 />
-              </div>
-              {message ? (
-                <p id="email-error" className="text-meta text-danger">
-                  {message}
-                </p>
-              ) : null}
-            </div>
+              </InputGroup>
+              <FieldError>{message}</FieldError>
+            </TextField>
           );
         }}
       </form.Field>
@@ -120,65 +107,48 @@ export const SignInForm = () => {
           const message = field.state.meta.errors[0]?.message;
           const invalid = Boolean(message);
           return (
-            <div className="space-y-2">
+            <TextField
+              name={field.name}
+              value={field.state.value}
+              onChange={field.handleChange}
+              onBlur={field.handleBlur}
+              isInvalid={invalid}
+            >
               <Label htmlFor="password">Contraseña</Label>
-              <div className="relative">
-                <LockKeyholeIcon
-                  aria-hidden="true"
-                  size={17}
-                  className="text-muted-foreground pointer-events-none absolute top-1/2 left-4 -translate-y-1/2"
-                />
+              <InputGroup className="[--input-gutter-end:--spacing(12)]">
+                <LockClosedIcon aria-hidden="true" />
                 <Input
                   id="password"
-                  name="password"
                   type={showPassword ? "text" : "password"}
                   autoComplete="current-password"
                   placeholder="••••••••"
-                  className="h-12 pr-12 pl-11"
-                  value={field.state.value}
-                  onBlur={field.handleBlur}
-                  onChange={(event) => field.handleChange(event.target.value)}
-                  aria-invalid={invalid}
-                  aria-describedby={invalid ? "password-error" : undefined}
                 />
-                <button
+                <Button
                   type="button"
+                  intent="plain"
+                  size="sq-sm"
                   aria-label={
                     showPassword ? "Ocultar contraseña" : "Mostrar contraseña"
                   }
-                  onClick={() => setShowPassword(!showPassword)}
-                  className="text-muted-foreground hover:text-foreground rounded-control absolute top-1/2 right-1 grid size-10 -translate-y-1/2 place-items-center"
+                  onPress={() => setShowPassword((visible) => !visible)}
                 >
                   {showPassword ? (
-                    <EyeOffIcon size={18} aria-hidden="true" />
+                    <EyeSlashIcon aria-hidden="true" />
                   ) : (
-                    <EyeIcon size={18} aria-hidden="true" />
+                    <EyeIcon aria-hidden="true" />
                   )}
-                </button>
-              </div>
-              {message ? (
-                <p id="password-error" className="text-meta text-danger">
-                  {message}
-                </p>
-              ) : null}
-            </div>
+                </Button>
+              </InputGroup>
+              <FieldError>{message}</FieldError>
+            </TextField>
           );
         }}
       </form.Field>
 
       {authError ? (
-        <div
-          role="alert"
-          className="bg-danger-soft rounded-control text-meta text-danger flex items-start gap-2 p-3"
-        >
-          <AlertTriangleIcon
-            aria-hidden="true"
-            size={16}
-            strokeWidth={1.75}
-            className="mt-1 shrink-0"
-          />
-          <span>{authError}</span>
-        </div>
+        <Note intent="danger" role="alert">
+          {authError}
+        </Note>
       ) : null}
 
       <form.Subscribe
@@ -187,21 +157,17 @@ export const SignInForm = () => {
         {({ isSubmitting }) => (
           <Button
             type="submit"
+            intent="primary"
             size="lg"
-            className="mt-2 w-full text-[0.9375rem]"
-            disabled={isSubmitting}
+            className="mt-2 w-full"
+            isDisabled={isSubmitting}
             aria-busy={isSubmitting}
           >
             {isSubmitting ? "Iniciando sesión…" : "Iniciar sesión"}
             {isSubmitting ? (
-              <Loader2Icon
-                aria-hidden="true"
-                size={16}
-                strokeWidth={1.75}
-                className="animate-spin"
-              />
+              <Loader aria-label="Iniciando sesión" data-slot="loader" />
             ) : (
-              <ArrowRightIcon aria-hidden="true" className="size-4.5" />
+              <ArrowRightIcon aria-hidden="true" />
             )}
           </Button>
         )}

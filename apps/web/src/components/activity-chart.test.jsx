@@ -1,36 +1,34 @@
 import { expect, test } from "bun:test";
 
-import { fireEvent, render } from "@testing-library/react/pure";
-import { JSDOM } from "jsdom";
+import { chartBarProps, toChartData } from "./activity-chart";
 
-import { ActivityChart } from "./activity-chart";
+test("rellena en cero los tipos ausentes y conserva todas las fechas", () => {
+  const rows = toChartData(
+    [
+      { date: "2026-12-21", total: 3, counts: { image_duplicate: 3 } },
+      { date: "2026-12-22", total: 0, counts: {} },
+    ],
+    [
+      { actionType: "image_duplicate", total: 3 },
+      { actionType: "puff", total: 0 },
+    ]
+  );
 
-test("seleccionar un día sin acciones muestra cero y permite volver al total", () => {
-  const dom = new JSDOM();
-  const { window, document } = globalThis;
-  globalThis.window = dom.window;
-  globalThis.document = dom.window.document;
-  try {
-    const chart = render(
-      <ActivityChart
-        daily={[
-          { date: "2026-12-21", total: 3, counts: { image_duplicate: 3 } },
-          { date: "2026-12-22", total: 0, counts: {} },
-        ]}
-        breakdown={[{ actionType: "image_duplicate", total: 3 }]}
-      />
-    );
-    const day = chart.queryByRole("button", { name: /22\/12/u });
-    expect(day).not.toBeNull();
-    fireEvent.click(day);
-    expect(chart.getByRole("status").textContent).toContain("0 acciones");
-    expect(day.getAttribute("aria-pressed")).toBe("true");
-    fireEvent.click(day);
-    expect(chart.getByRole("status").textContent).toContain("3 acciones");
-    expect(day.getAttribute("aria-pressed")).toBe("false");
-    chart.unmount();
-  } finally {
-    dom.window.close();
-    Object.assign(globalThis, { window, document });
-  }
+  expect(rows).toHaveLength(2);
+  expect(rows[0]).toMatchObject({
+    date: "2026-12-21",
+    label: "21/12",
+    image_duplicate: 3,
+    puff: 0,
+  });
+  expect(rows[1]).toMatchObject({
+    date: "2026-12-22",
+    label: "22/12",
+    image_duplicate: 0,
+    puff: 0,
+  });
+});
+
+test("desactiva la animación del gráfico para respetar movimiento reducido", () => {
+  expect(chartBarProps.isAnimationActive).toBe(false);
 });
