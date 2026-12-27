@@ -1,25 +1,27 @@
-import { Outlet, createFileRoute, redirect } from "@tanstack/react-router";
+import { createFileRoute, redirect } from "@tanstack/react-router";
 
+import { AppShell } from "@/components/app-shell";
 import { getUser } from "@/functions/get-user";
 
-const AuthLayout = () => <Outlet />;
+const AuthLayout = () => {
+  const { session } = Route.useRouteContext();
+  return (
+    <AppShell user={{ name: session.user.name, email: session.user.email }} />
+  );
+};
 
 export const Route = createFileRoute("/_auth")({
-  component: AuthLayout,
   beforeLoad: async () => {
     const session = await getUser();
     if (!session) {
-      throw redirect({
-        to: "/login",
-      });
+      throw redirect({ to: "/login" });
     }
     return { session };
   },
-  loader: ({ context }) => {
-    if (!context.session) {
-      throw redirect({
-        to: "/login",
-      });
-    }
+  loader: async ({ context }) => {
+    await context.queryClient.prefetchQuery(
+      context.orpc.guilds.list.queryOptions()
+    );
   },
+  component: AuthLayout,
 });

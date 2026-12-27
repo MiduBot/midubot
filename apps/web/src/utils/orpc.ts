@@ -15,11 +15,14 @@ export const createQueryClient = () =>
   new QueryClient({
     queryCache: new QueryCache({
       onError: (error, query) => {
-        toast.error(`Error: ${error.message}`, {
+        if (typeof window === "undefined" || query.state.data === undefined) {
+          return;
+        }
+        toast.error(`No se pudieron actualizar los datos: ${error.message}`, {
           action: {
-            label: "retry",
+            label: "Reintentar",
             onClick: () => {
-              query.invalidate();
+              void query.invalidate();
             },
           },
         });

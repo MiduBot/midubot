@@ -6,6 +6,7 @@
     "build": "tsc -b ../../packages/api && vite build",
     "serve": "vite preview",
     "dev": "vite dev",
+    "test": "bun test --isolate",
     "check-types": "tsc -b ../../packages/api && vite build && tsc --noEmit",
     "lint": "ultracite check",
     "auth:seed": "varlock run -- bun scripts/seed-admin.ts"
@@ -30,17 +31,15 @@
     "better-auth": "catalog:",
     "libsql": "catalog:",
     "lucide-react": "catalog:",
-    "next-themes": "catalog:",
     "react": "catalog:",
     "react-dom": "catalog:",
     "sonner": "catalog:",
     "tailwindcss": "catalog:",
-    "zod": "catalog:"
+    "zod": "catalog:",
+    "zustand": "^5.1.1"
   },
   "devDependencies": {
     "@midubot/config": "workspace:*",
-    "@tanstack/react-query-devtools": "^5.108.7",
-    "@tanstack/react-router-devtools": "^1.167.5",
     "@testing-library/dom": "^10.4.2",
     "@testing-library/react": "^16.3.3",
     "@types/react": "catalog:",

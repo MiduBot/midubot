@@ -1,17 +1,16 @@
+import { Button } from "@midubot/ui/components/button";
 import { Toaster } from "@midubot/ui/components/sonner";
 import type { QueryClient } from "@tanstack/react-query";
-import { ReactQueryDevtools } from "@tanstack/react-query-devtools";
 import {
   HeadContent,
+  Link,
   Outlet,
   Scripts,
   createRootRouteWithContext,
 } from "@tanstack/react-router";
-import { TanStackRouterDevtools } from "@tanstack/react-router-devtools";
+import type { ErrorComponentProps } from "@tanstack/react-router";
 
 import type { orpc } from "@/utils/orpc";
-
-import Header from "../components/header";
 
 import appCss from "../index.css?url";
 
@@ -20,19 +19,42 @@ export interface RouterAppContext {
   queryClient: QueryClient;
 }
 
+const RootError = ({ error, reset }: ErrorComponentProps) => (
+  <main className="bg-background grid min-h-svh place-items-center px-4">
+    <div role="alert" className="panel max-w-md p-8 text-center wrap-anywhere">
+      <p className="text-meta text-danger font-semibold">Error inesperado</p>
+      <h1 className="text-heading text-foreground mt-2 font-semibold">
+        Algo falló en la consola
+      </h1>
+      <p className="text-meta text-muted-foreground mt-1 break-words">
+        {error instanceof Error ? error.message : "Error desconocido."}
+      </p>
+      <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
+        <Button
+          variant="outline"
+          size="sm"
+          onClick={() => {
+            reset();
+          }}
+        >
+          Reintentar
+        </Button>
+        <Link to="/" className="more-link min-h-9 px-3">
+          Ir al resumen
+        </Link>
+      </div>
+    </div>
+  </main>
+);
+
 const RootDocument = () => (
-  <html lang="en" className="dark">
+  <html lang="es">
     <head>
       <HeadContent />
     </head>
     <body>
-      <div className="grid h-svh grid-rows-[auto_1fr]">
-        <Header />
-        <Outlet />
-      </div>
-      <Toaster richColors />
-      <TanStackRouterDevtools position="bottom-left" />
-      <ReactQueryDevtools position="bottom" buttonPosition="bottom-right" />
+      <Outlet />
+      <Toaster position="bottom-right" />
       <Scripts />
     </body>
   </html>
@@ -41,24 +63,29 @@ const RootDocument = () => (
 export const Route = createRootRouteWithContext<RouterAppContext>()({
   head: () => ({
     meta: [
+      { charSet: "utf-8" },
+      { name: "viewport", content: "width=device-width, initial-scale=1" },
+      { name: "theme-color", content: "#141426" },
+      { name: "robots", content: "noindex, nofollow" },
       {
-        charSet: "utf-8",
+        name: "description",
+        content:
+          "Consola privada de moderación de Midubot para gestión de casos IA, actividad e imágenes.",
       },
-      {
-        name: "viewport",
-        content: "width=device-width, initial-scale=1",
-      },
-      {
-        title: "My App",
-      },
+      { title: "Midubot · Consola de moderación" },
     ],
     links: [
       {
-        rel: "stylesheet",
-        href: appCss,
+        rel: "preload",
+        href: "/onest-latin.woff2",
+        as: "font",
+        type: "font/woff2",
+        crossOrigin: "anonymous",
       },
+      { rel: "stylesheet", href: appCss },
     ],
   }),
 
   component: RootDocument,
+  errorComponent: RootError,
 });

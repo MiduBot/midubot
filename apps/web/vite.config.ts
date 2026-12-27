@@ -6,6 +6,7 @@ import { defineConfig } from "vite";
 
 export default defineConfig({
   server: {
+    host: "::",
     port: 3001,
   },
   resolve: {
