@@ -48,6 +48,27 @@
       "source": "anthropics/skills",
       "sourceType": "github"
     },
+    "intentui": {
+      "commit": "df6e5c2a3b98c282654bada5b6f8b5ebe83437eb",
+      "computedHash": "af8084f1f9d4163ef7f0091d6d39d30b2beb99e074985aa865cbb74390284fba",
+      "skillPath": "skills/intentui/SKILL.md",
+      "source": "irsyadadl/intentui",
+      "sourceType": "github"
+    },
+    "intentui-design": {
+      "commit": "df6e5c2a3b98c282654bada5b6f8b5ebe83437eb",
+      "computedHash": "91a3614853d76559912951c5b4d4d946b76d231aeb3a881936ed6cf8d16afb7f",
+      "skillPath": "skills/intentui-design/SKILL.md",
+      "source": "irsyadadl/intentui",
+      "sourceType": "github"
+    },
+    "intentui-migrate": {
+      "commit": "df6e5c2a3b98c282654bada5b6f8b5ebe83437eb",
+      "computedHash": "d0e4bc125da9589705b9f584f9b93acd5060cc9702cf7c51f2e7d56eff9eef79",
+      "skillPath": "skills/intentui-migrate/SKILL.md",
+      "source": "irsyadadl/intentui",
+      "sourceType": "github"
+    },
     "organization": {
       "computedHash": "4ffd93096f81a88450e4428ee0ad8b4af60a235ee96b61b624f3b5fe8f046463",
       "source": "better-auth/skills",
