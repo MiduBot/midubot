@@ -12,6 +12,9 @@
     "auth:seed": "varlock run -- bun scripts/seed-admin.ts"
   },
   "dependencies": {
+    "@fontsource/geist-mono": "^6.0.1",
+    "@fontsource/inter": "^6.0.1",
+    "@heroicons/react": "^2.2.0",
     "@libsql/client": "catalog:",
     "@midubot/api": "workspace:*",
     "@midubot/auth": "workspace:*",
@@ -30,7 +33,6 @@
     "@tanstack/react-start": "^1.170.1",
     "better-auth": "catalog:",
     "libsql": "catalog:",
-    "lucide-react": "catalog:",
     "react": "catalog:",
     "react-dom": "catalog:",
     "sonner": "catalog:",
