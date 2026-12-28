@@ -1,3 +1,4 @@
+import { isProjectChannel } from "@/features/link-cooldown/utils/extract-urls";
 import { moderateImageMatches } from "@/features/images/services/image-match.service";
 import { Message } from "discord.js";
 import { env } from "@/config/env";
@@ -36,6 +37,10 @@ export async function handleMessageCreate(
 
   if (await moderateImageMatches(message)) return;
   if (message.content.startsWith(env.DISCORD_PREFIX)) {
+    if (isProjectChannel(message.channel)) {
+      if (await enforceLinkNewcomer(message)) return;
+      if (await enforceLinkCooldown(message)) return;
+    }
     const args = message.content
       .slice(env.DISCORD_PREFIX.length)
       .trim()
@@ -82,8 +87,8 @@ export async function handleMessageCreate(
 
   if (message.guild) {
     await enforceUniqueChannel(message);
-    await enforceLinkNewcomer(message);
-    await enforceLinkCooldown(message);
+    if (await enforceLinkNewcomer(message)) return;
+    if (await enforceLinkCooldown(message)) return;
     await applyLineFilter(message, client);
     void enforceJobGuard(message).catch((e) => {
       logger.error("Error in enforceJobGuard", e);

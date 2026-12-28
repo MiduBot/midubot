@@ -36,3 +36,7 @@ export function extractUrlsFromMessage(message: Message): string[] {
 
   return Array.from(found);
 }
+
+export function isProjectChannel(channel: Message["channel"]): boolean {
+  return "name" in channel && channel.name === "proyectos-feedback";
+}

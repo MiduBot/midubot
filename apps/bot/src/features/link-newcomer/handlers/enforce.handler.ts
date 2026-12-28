@@ -54,7 +54,7 @@ function destination(message: Message, name: string) {
   return "#" + name;
 }
 
-export async function enforceLinkNewcomer(message: Message): Promise<void> {
+export async function enforceLinkNewcomer(message: Message): Promise<true | void> {
   if (!message.guild || message.author.bot) return;
 
   const guildId = message.guild.id;
@@ -125,6 +125,7 @@ export async function enforceLinkNewcomer(message: Message): Promise<void> {
     ),
     sendLog(message, joinedAt, unlockAt, urls, t),
   ]);
+  return true;
 }
 
 const WARNING_LIFETIME_MS = 60_000;

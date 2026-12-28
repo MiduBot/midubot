@@ -5,7 +5,7 @@ import {
   linkCooldownEntriesTable,
 } from "@midubot/db/schema";
 import { appCache } from "@/core/cache";
-import { and, eq, gte, sql, desc, count } from "drizzle-orm";
+import { and, eq, gt, gte, lt, or, sql, desc, count } from "drizzle-orm";
 import { logger } from "@/core/logger";
 
 const CACHE_PREFIX = "linkcd:";
@@ -350,18 +350,23 @@ export class LinkCooldownService {
     userId: string,
     urls: string[],
     messageId: string,
+    policy?: LinkCooldownConfig,
+    duplicateWindowMs?: number,
   ): Promise<CheckResult> {
     if (urls.length === 0) {
       return { allowed: true };
     }
 
-    const config = await this.getChannelConfig(guildId, channelId);
+    const config = policy ?? await this.getChannelConfig(guildId, channelId);
     if (!config || !config.enabled) {
       return { allowed: true };
     }
 
     const now = Date.now();
     const cutoff = new Date(now - config.windowMs);
+
+    const duplicateCutoff = new Date(now - (duplicateWindowMs ?? config.windowMs));
+    const purgeBefore = duplicateCutoff < cutoff ? duplicateCutoff : cutoff;
 
     try {
       await db
@@ -371,19 +376,24 @@ export class LinkCooldownService {
             eq(linkCooldownEntriesTable.guildId, guildId),
             eq(linkCooldownEntriesTable.channelId, channelId),
             eq(linkCooldownEntriesTable.userId, userId),
-            sql`${linkCooldownEntriesTable.createdAt} < ${cutoff}`,
+            // Earlier inserts used SQLite's text CURRENT_TIMESTAMP default.
+            or(
+              lt(linkCooldownEntriesTable.createdAt, purgeBefore),
+              sql`typeof(${linkCooldownEntriesTable.createdAt}) = 'text' AND unixepoch(${linkCooldownEntriesTable.createdAt}) < ${Math.floor(purgeBefore.getTime() / 1000)}`,
+            ),
           ),
         );
     } catch (e) {
       logger.warn(`Failed lazy purge of link cooldown entries: ${e}`);
     }
 
-    const normalized = urls.map((u) => ({
+    let normalized = urls.map((u) => ({
       raw: u,
       hash: hashUrl(u),
     }));
 
-    if (config.mode === "same") {
+    if (config.mode === "same" || duplicateWindowMs) {
+      const alreadyRecorded = new Set<string>();
       for (const { raw, hash } of normalized) {
         const dup = await db.query.linkCooldownEntriesTable.findFirst({
           where: and(
@@ -391,16 +401,22 @@ export class LinkCooldownService {
             eq(linkCooldownEntriesTable.channelId, channelId),
             eq(linkCooldownEntriesTable.userId, userId),
             eq(linkCooldownEntriesTable.urlHash, hash),
-            gte(linkCooldownEntriesTable.createdAt, cutoff),
+            duplicateWindowMs
+              ? gt(linkCooldownEntriesTable.createdAt, duplicateCutoff)
+              : gte(linkCooldownEntriesTable.createdAt, duplicateCutoff),
           ),
           orderBy: desc(linkCooldownEntriesTable.createdAt),
         });
+        if (dup && duplicateWindowMs && dup.messageId === messageId) {
+          alreadyRecorded.add(hash);
+          continue;
+        }
         if (dup) {
           const createdTs =
             dup.createdAt instanceof Date
               ? dup.createdAt.getTime()
               : Number(dup.createdAt) || now;
-          const retryAfterMs = createdTs + config.windowMs - now;
+          const retryAfterMs = createdTs + (duplicateWindowMs ?? config.windowMs) - now;
           return {
             allowed: false,
             blockedUrl: raw,
@@ -409,7 +425,10 @@ export class LinkCooldownService {
           };
         }
       }
-    } else {
+      normalized = normalized.filter(({ hash }) => !alreadyRecorded.has(hash));
+    }
+    if (!normalized.length) return { allowed: true };
+    if (config.mode === "any") {
       const [row] = await db
         .select({ n: count() })
         .from(linkCooldownEntriesTable)
@@ -459,6 +478,7 @@ export class LinkCooldownService {
           urlHash: n.hash,
           url: n.raw,
           messageId,
+          createdAt: new Date(now),
         })),
       );
     } catch (e) {
