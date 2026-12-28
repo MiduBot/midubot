@@ -1,15 +1,11 @@
-import { ThemeProvider } from "@midubot/ui/components/theme-provider";
-import { Button, buttonStyles } from "@midubot/ui/components/ui/button";
 import {
+  Button,
+  buttonVariants,
   Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@midubot/ui/components/ui/card";
-import { Heading } from "@midubot/ui/components/ui/heading";
-import { Text } from "@midubot/ui/components/ui/text";
-import { Toast } from "@midubot/ui/components/ui/toast";
+  I18nProvider,
+  Toast,
+  Typography,
+} from "@heroui/react";
 import type { QueryClient } from "@tanstack/react-query";
 import {
   HeadContent,
@@ -32,21 +28,19 @@ export interface RouterAppContext {
 const RootError = ({ error, reset }: ErrorComponentProps) => (
   <main className="bg-background grid min-h-svh place-items-center px-4">
     <Card role="alert" className="w-full max-w-md">
-      <CardHeader>
-        <CardTitle>
-          <Heading level={1}>Algo falló en la consola</Heading>
-        </CardTitle>
-        <CardDescription>
-          <Text>Error inesperado</Text>
-        </CardDescription>
-      </CardHeader>
-      <CardContent className="space-y-4">
-        <Text className="break-words">
+      <Card.Header>
+        <Typography.Heading level={1}>
+          Algo falló en la consola
+        </Typography.Heading>
+        <Card.Description>Error inesperado</Card.Description>
+      </Card.Header>
+      <Card.Content className="space-y-4">
+        <Typography className="break-words">
           {error instanceof Error ? error.message : "Error desconocido."}
-        </Text>
+        </Typography>
         <div className="flex flex-wrap items-center gap-2">
           <Button
-            intent="outline"
+            variant="outline"
             size="sm"
             onPress={() => {
               reset();
@@ -56,26 +50,26 @@ const RootError = ({ error, reset }: ErrorComponentProps) => (
           </Button>
           <Link
             to="/"
-            className={buttonStyles({ intent: "outline", size: "sm" })}
+            className={buttonVariants({ variant: "outline", size: "sm" })}
           >
             Ir al resumen
           </Link>
         </div>
-      </CardContent>
+      </Card.Content>
     </Card>
   </main>
 );
 
 const RootDocument = () => (
-  <html lang="es" className="dark">
+  <html lang="es" className="dark" data-theme="dark">
     <head>
       <HeadContent />
     </head>
-    <body>
-      <ThemeProvider defaultTheme="dark">
+    <body className="bg-background text-foreground">
+      <I18nProvider locale="es">
         <Outlet />
-        <Toast position="bottom-right" />
-      </ThemeProvider>
+        <Toast.Provider placement="bottom end" />
+      </I18nProvider>
       <Scripts />
     </body>
   </html>

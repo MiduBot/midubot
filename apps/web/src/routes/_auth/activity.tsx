@@ -3,14 +3,21 @@ import {
   ChevronRightIcon,
   DocumentTextIcon,
 } from "@heroicons/react/24/outline";
-import { Button } from "@midubot/ui/components/ui/button";
-import { Card, CardContent } from "@midubot/ui/components/ui/card";
-import { Label } from "@midubot/ui/components/ui/field";
 import {
-  NativeSelect,
-  NativeSelectContent,
-} from "@midubot/ui/components/ui/native-select";
-import { useQuery, keepPreviousData } from "@tanstack/react-query";
+  Button,
+  Card,
+  Chip,
+  EmptyState,
+  ListBox,
+  Pagination,
+  SearchField,
+  Select,
+  Skeleton,
+  ToggleButton,
+  ToggleButtonGroup,
+  Typography,
+} from "@heroui/react";
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
 import { useCallback, useState } from "react";
 import { z } from "zod";
@@ -18,19 +25,11 @@ import { z } from "zod";
 import { ActionDetailDialog } from "@/components/action-detail-dialog";
 import { GuildQueryBoundary } from "@/components/guild-boundary";
 import { useGuild } from "@/components/guild-context";
-import { PageHeader } from "@/components/page-header";
-import { SearchField } from "@/components/search-field";
-import { SegmentControl } from "@/components/segment-control";
-import {
-  EmptyState,
-  Pagination,
-  TableSkeleton,
-} from "@/components/state-views";
-import { ToneBadge } from "@/components/tone-badge";
 import { useUrlSearch } from "@/hooks/use-url-search";
 import { useValidPage } from "@/hooks/use-valid-page";
 import { formatDateTime, formatNumber, shortId } from "@/lib/format";
-import { actionTypeLabel, actionTypeTone } from "@/lib/labels";
+import { actionTypeLabel, actionTypeTone, toneColor } from "@/lib/labels";
+import { getPaginationState } from "@/lib/pagination";
 import type { ActionItem, NoteItem } from "@/lib/types";
 import { orpc } from "@/utils/orpc";
 
@@ -42,6 +41,19 @@ const activitySearchSchema = z.object({
 });
 
 type ActivityKind = "actions" | "notes";
+
+const TableSkeleton = ({ rows = 6 }: { rows?: number }) => (
+  <div className="space-y-2" aria-hidden="true">
+    <Skeleton className="h-8 w-full rounded-lg" />
+    {Array.from({ length: rows }, (_item, index) => (
+      <Skeleton
+        key={index}
+        className="h-10 w-full rounded-lg"
+        style={{ opacity: 1 - index * 0.08 }}
+      />
+    ))}
+  </div>
+);
 
 const searchCopy = (kind: ActivityKind) => {
   if (kind === "actions") {
@@ -111,44 +123,138 @@ const ActivityControls = ({
   actionsTotal?: number;
   notesTotal?: number;
   breakdown: { actionType: string; total: number }[];
-}) => (
-  <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
-    <SegmentControl
-      label="Tipo de registro"
-      value={kind}
-      onChange={onKindChange}
-      options={[
-        { value: "actions", label: "Acciones", count: actionsTotal },
-        { value: "notes", label: "Notas", count: notesTotal },
-      ]}
-    />
-    {kind === "actions" && (breakdown.length > 0 || actionType) ? (
-      <div className="flex w-full flex-col gap-1 sm:w-76">
-        <Label htmlFor="activity-type-filter" className="sr-only">
-          Filtrar por tipo de acción
-        </Label>
-        <NativeSelect>
-          <NativeSelectContent
-            id="activity-type-filter"
-            value={actionType}
-            onChange={(event) => onActionTypeChange(event.target.value)}
+}) => {
+  const typeOptions = [
+    { value: "all", label: "Todos los tipos de acción" },
+    ...(actionType && !breakdown.some((item) => item.actionType === actionType)
+      ? [{ value: actionType, label: actionTypeLabel(actionType) }]
+      : []),
+    ...breakdown.map((item) => ({
+      value: item.actionType,
+      label: `${actionTypeLabel(item.actionType)} (${formatNumber(item.total)})`,
+    })),
+  ];
+
+  return (
+    <div className="flex flex-wrap items-center gap-3">
+      <ToggleButtonGroup
+        aria-label="Tipo de registro"
+        selectionMode="single"
+        disallowEmptySelection
+        size="sm"
+        selectedKeys={new Set([kind])}
+        onSelectionChange={(keys) => {
+          const [next] = [...keys];
+          if (typeof next === "string") {
+            onKindChange(next as ActivityKind);
+          }
+        }}
+      >
+        {[
+          { value: "actions" as const, label: "Acciones", count: actionsTotal },
+          { value: "notes" as const, label: "Notas", count: notesTotal },
+        ].map((option, index) => (
+          <ToggleButton
+            key={option.value}
+            id={option.value}
+            className="gap-1.5"
           >
-            <option value="">Todos los tipos de acción</option>
-            {actionType &&
-            !breakdown.some((item) => item.actionType === actionType) ? (
-              <option value={actionType}>{actionTypeLabel(actionType)}</option>
-            ) : null}
-            {breakdown.map((item) => (
-              <option key={item.actionType} value={item.actionType}>
-                {actionTypeLabel(item.actionType)} ({formatNumber(item.total)})
-              </option>
-            ))}
-          </NativeSelectContent>
-        </NativeSelect>
-      </div>
-    ) : null}
-  </div>
-);
+            {index > 0 ? <ToggleButtonGroup.Separator /> : null}
+            <span>{option.label}</span>
+            {option.count === undefined ? null : (
+              <span className="text-xs tabular-nums opacity-80">
+                {formatNumber(option.count)}
+              </span>
+            )}
+          </ToggleButton>
+        ))}
+      </ToggleButtonGroup>
+      {kind === "actions" && (breakdown.length > 0 || actionType) ? (
+        <Select
+          aria-label="Filtrar por tipo de acción"
+          className="w-full sm:w-76"
+          placeholder="Todos los tipos de acción"
+          value={actionType || "all"}
+          onChange={(key) => {
+            if (typeof key === "string") {
+              onActionTypeChange(key === "all" ? "" : key);
+            }
+          }}
+        >
+          <Select.Trigger>
+            <Select.Value />
+            <Select.Indicator />
+          </Select.Trigger>
+          <Select.Popover>
+            <ListBox>
+              {typeOptions.map((option) => (
+                <ListBox.Item
+                  key={option.value}
+                  id={option.value}
+                  textValue={option.label}
+                >
+                  {option.label}
+                  <ListBox.ItemIndicator />
+                </ListBox.Item>
+              ))}
+            </ListBox>
+          </Select.Popover>
+        </Select>
+      ) : null}
+    </div>
+  );
+};
+
+const ActivityPagination = ({
+  page,
+  pageSize,
+  total,
+  onPageChange,
+}: {
+  page: number;
+  pageSize: number;
+  total: number;
+  onPageChange: (page: number) => void;
+}) => {
+  const { totalPages, start, end } = getPaginationState(page, pageSize, total);
+  return (
+    <Pagination
+      size="sm"
+      className="flex flex-wrap items-center justify-between gap-3"
+    >
+      <Pagination.Summary className="text-muted text-sm tabular-nums">
+        {total === 0
+          ? "0 resultados"
+          : `${formatNumber(start)}–${formatNumber(end)} de ${formatNumber(total)}`}
+      </Pagination.Summary>
+      <Pagination.Content>
+        <Pagination.Item>
+          <Pagination.Previous
+            isDisabled={page <= 1}
+            onPress={() => onPageChange(page - 1)}
+          >
+            <Pagination.PreviousIcon />
+            Anterior
+          </Pagination.Previous>
+        </Pagination.Item>
+        <Pagination.Item>
+          <Pagination.Link isActive aria-current="page">
+            {formatNumber(page)} / {formatNumber(totalPages)}
+          </Pagination.Link>
+        </Pagination.Item>
+        <Pagination.Item>
+          <Pagination.Next
+            isDisabled={page >= totalPages}
+            onPress={() => onPageChange(page + 1)}
+          >
+            Siguiente
+            <Pagination.NextIcon />
+          </Pagination.Next>
+        </Pagination.Item>
+      </Pagination.Content>
+    </Pagination>
+  );
+};
 
 const ActionList = ({
   items,
@@ -168,8 +274,8 @@ const ActionList = ({
   onSelect: (item: ActionItem) => void;
 }) => (
   <div aria-busy={isFetching}>
-    <Card className="[--card-spacing:--spacing(4)]">
-      <CardContent>
+    <Card>
+      <Card.Content>
         <ol
           className="divide-border divide-y"
           aria-label="Acciones de moderación"
@@ -180,10 +286,13 @@ const ActionList = ({
               className="relative grid items-center gap-x-5 gap-y-2 py-4 first:pt-0 last:pb-0 md:grid-cols-[12rem_1fr_auto]"
             >
               <div className="flex flex-wrap items-center justify-between gap-2 md:flex-col md:items-start">
-                <ToneBadge tone={actionTypeTone(item.actionType)}>
+                <Chip
+                  color={toneColor(actionTypeTone(item.actionType))}
+                  size="sm"
+                >
                   {actionTypeLabel(item.actionType)}
-                </ToneBadge>
-                <span className="text-muted-foreground text-xs tabular-nums">
+                </Chip>
+                <span className="text-muted text-xs tabular-nums">
                   {formatDateTime(item.createdAt)}
                 </span>
               </div>
@@ -191,7 +300,7 @@ const ActionList = ({
                 <p className="line-clamp-2 wrap-anywhere">
                   {item.reason ?? "Sin motivo registrado"}
                 </p>
-                <p className="text-muted-foreground mt-1.5 flex flex-wrap gap-x-4 text-sm tabular-nums">
+                <p className="text-muted mt-1.5 flex flex-wrap gap-x-4 text-sm tabular-nums">
                   <span title={item.targetUserId}>
                     Usuario {shortId(item.targetUserId)}
                   </span>
@@ -205,23 +314,23 @@ const ActionList = ({
                 </p>
               </div>
               <Button
-                intent="plain"
+                variant="ghost"
                 size="sm"
                 className="justify-self-end"
                 onPress={() => onSelect(item)}
               >
                 Ver detalle
                 <span className="sr-only"> de la acción {item.id}</span>
-                <ChevronRightIcon aria-hidden="true" />
+                <ChevronRightIcon aria-hidden="true" className="size-4" />
               </Button>
             </li>
           ))}
         </ol>
-      </CardContent>
+      </Card.Content>
     </Card>
 
     <div className="mt-4">
-      <Pagination
+      <ActivityPagination
         page={page}
         pageSize={pageSize}
         total={total}
@@ -254,26 +363,26 @@ const NoteList = ({
       {items.map((note) => (
         <li key={note.id} className="min-w-0">
           <Card className="h-full">
-            <CardContent className="tabular-nums">
-              <p className="text-primary flex items-center gap-2 font-medium">
+            <Card.Content className="tabular-nums">
+              <p className="text-accent flex items-center gap-2 font-medium">
                 <DocumentTextIcon aria-hidden="true" className="size-4" />
                 Usuario {note.targetUserId}
               </p>
               <p className="my-4 wrap-anywhere whitespace-pre-wrap">
                 {note.content}
               </p>
-              <div className="text-muted-foreground border-border flex flex-wrap justify-between gap-2 border-t border-dashed pt-3 text-xs">
+              <div className="text-muted border-border flex flex-wrap justify-between gap-2 border-t border-dashed pt-3 text-xs">
                 <span>Autor {note.authorId}</span>
                 {formatDateTime(note.createdAt)}
               </div>
-            </CardContent>
+            </Card.Content>
           </Card>
         </li>
       ))}
     </ol>
 
     <div className="mt-4">
-      <Pagination
+      <ActivityPagination
         page={page}
         pageSize={pageSize}
         total={total}
@@ -342,22 +451,34 @@ const ActivityResults = ({
     return null;
   }
   const clearAction = search ? (
-    <Button intent="outline" size="sm" onPress={onClearSearch}>
+    <Button variant="outline" size="sm" onPress={onClearSearch}>
       Limpiar búsqueda
     </Button>
-  ) : undefined;
+  ) : null;
   if (kind === "actions") {
     if (!actionsData) {
       return null;
     }
     if (actionsData.items.length === 0) {
       return (
-        <EmptyState
-          icon={<ChartBarIcon aria-hidden="true" className="size-5" />}
-          title={actionsEmpty.title}
-          description={actionsEmpty.description}
-          action={clearAction}
-        />
+        <EmptyState className="border-border flex flex-col items-center justify-center gap-3 rounded-lg border border-dashed px-4 py-10 text-center wrap-anywhere">
+          <span className="text-accent">
+            <ChartBarIcon aria-hidden="true" className="size-5" />
+          </span>
+          <div>
+            <Typography type="body-sm" className="font-medium">
+              {actionsEmpty.title}
+            </Typography>
+            <Typography
+              type="body-sm"
+              color="muted"
+              className="mx-auto mt-1 max-w-[64ch] text-pretty"
+            >
+              {actionsEmpty.description}
+            </Typography>
+          </div>
+          {clearAction}
+        </EmptyState>
       );
     }
     return (
@@ -377,12 +498,24 @@ const ActivityResults = ({
   }
   if (notesData.items.length === 0) {
     return (
-      <EmptyState
-        icon={<DocumentTextIcon aria-hidden="true" className="size-5" />}
-        title={notesEmpty.title}
-        description={notesEmpty.description}
-        action={clearAction}
-      />
+      <EmptyState className="border-border flex flex-col items-center justify-center gap-3 rounded-lg border border-dashed px-4 py-10 text-center wrap-anywhere">
+        <span className="text-accent">
+          <DocumentTextIcon aria-hidden="true" className="size-5" />
+        </span>
+        <div>
+          <Typography type="body-sm" className="font-medium">
+            {notesEmpty.title}
+          </Typography>
+          <Typography
+            type="body-sm"
+            color="muted"
+            className="mx-auto mt-1 max-w-[64ch] text-pretty"
+          >
+            {notesEmpty.description}
+          </Typography>
+        </div>
+        {clearAction}
+      </EmptyState>
     );
   }
   return (
@@ -523,29 +656,45 @@ const ActivityPage = () => {
 
   return (
     <>
-      <PageHeader
-        title="Actividad"
-        meta={meta}
-        actions={
-          <SearchField
-            id="activity-search"
-            label={copy.label}
-            value={inputValue}
-            onChange={setInputValue}
-            placeholder={copy.placeholder}
-          />
-        }
-      />
+      <header className="mb-6 min-w-0">
+        <Typography.Heading level={1}>Actividad</Typography.Heading>
+        {meta ? (
+          <div className="text-muted mt-1.5 text-sm wrap-anywhere tabular-nums">
+            {meta}
+          </div>
+        ) : null}
+      </header>
 
-      <ActivityControls
-        kind={kind}
-        onKindChange={setKind}
-        actionType={actionType}
-        onActionTypeChange={setActionType}
-        actionsTotal={countsQuery.data?.actions ?? actionsData?.stats.total}
-        notesTotal={countsQuery.data?.notes ?? notesData?.total}
-        breakdown={breakdown}
-      />
+      <div className="mb-5 flex flex-col gap-3 xl:flex-row xl:items-center xl:justify-between">
+        <ActivityControls
+          kind={kind}
+          onKindChange={setKind}
+          actionType={actionType}
+          onActionTypeChange={setActionType}
+          actionsTotal={countsQuery.data?.actions ?? actionsData?.stats.total}
+          notesTotal={countsQuery.data?.notes ?? notesData?.total}
+          breakdown={breakdown}
+        />
+        <SearchField
+          aria-label={copy.label}
+          fullWidth
+          value={inputValue}
+          onChange={setInputValue}
+          className="w-full xl:w-76 xl:max-w-full"
+        >
+          <SearchField.Group>
+            <SearchField.SearchIcon />
+            <SearchField.Input
+              id="activity-search"
+              className="w-full"
+              placeholder={copy.placeholder}
+              autoComplete="off"
+              spellCheck={false}
+            />
+            <SearchField.ClearButton />
+          </SearchField.Group>
+        </SearchField>
+      </div>
 
       <GuildQueryBoundary
         loadingFallback={<TableSkeleton />}

@@ -2,20 +2,16 @@ import {
   ArrowRightEndOnRectangleIcon,
   ChevronDownIcon,
 } from "@heroicons/react/24/outline";
-import { Avatar } from "@midubot/ui/components/ui/avatar";
-import { Button } from "@midubot/ui/components/ui/button";
 import {
-  Menu,
-  MenuHeader,
-  MenuItem,
-  MenuSection,
-  MenuSeparator,
-  MenuTrigger,
-} from "@midubot/ui/components/ui/menu";
-import { useSidebar } from "@midubot/ui/components/ui/sidebar";
+  Avatar,
+  Button,
+  Dropdown,
+  Header,
+  Separator,
+  toast,
+} from "@heroui/react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
-import { toast } from "sonner";
 
 import { authClient } from "@/lib/auth-client";
 import { initials } from "@/lib/format";
@@ -29,8 +25,6 @@ export const UserMenu = ({
 }) => {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
-  const { state, isMobile } = useSidebar();
-  const collapsed = state === "collapsed" && !isMobile;
 
   const handleSignOut = async () => {
     let signedOut = false;
@@ -41,7 +35,7 @@ export const UserMenu = ({
       signedOut = false;
     }
     if (!signedOut) {
-      toast.error("No se pudo cerrar sesión. Inténtalo de nuevo.");
+      toast.danger("No se pudo cerrar sesión. Inténtalo de nuevo.");
       return;
     }
     queryClient.clear();
@@ -50,61 +44,58 @@ export const UserMenu = ({
   };
 
   return (
-    <MenuTrigger>
+    <Dropdown>
       <Button
-        intent="plain"
-        className={
-          collapsed
-            ? "size-10 justify-center p-0"
-            : "w-full min-w-0 justify-between gap-2 px-2 py-2"
-        }
+        variant="ghost"
+        className="h-auto w-full min-w-0 justify-between gap-2 px-2 py-2"
         aria-label={`Menú de cuenta: ${user.name}`}
       >
         <span className="flex min-w-0 items-center gap-2">
-          <Avatar
-            initials={initials(user.name)}
-            size="md"
-            className="bg-primary text-primary-foreground shrink-0"
-          />
-          {collapsed ? null : (
-            <span className="min-w-0 text-left">
-              <span className="block truncate text-sm font-medium">
-                {user.name}
-              </span>
-              <span className="text-muted-foreground block truncate text-xs font-normal">
-                {user.email}
-              </span>
+          <Avatar size="sm" color="default" className="shrink-0 rounded-full">
+            <Avatar.Fallback>{initials(user.name)}</Avatar.Fallback>
+          </Avatar>
+          <span className="min-w-0 text-left">
+            <span className="block truncate text-sm font-medium">
+              {user.name}
             </span>
-          )}
-        </span>
-        {collapsed ? null : (
-          <ChevronDownIcon aria-hidden="true" className="size-4 shrink-0" />
-        )}
-      </Button>
-      <Menu placement="top right" className="min-w-64">
-        <MenuSection>
-          <MenuHeader separator>
-            <span className="block">{user.name}</span>
-            <span className="text-muted-foreground block font-normal">
+            <span className="text-muted block truncate text-xs font-normal">
               {user.email}
             </span>
-            <div className="pt-2 font-normal">
-              <SystemStatus />
-            </div>
-          </MenuHeader>
-        </MenuSection>
-        <MenuSeparator />
-        <MenuItem
-          intent="danger"
-          textValue="Cerrar sesión"
-          onAction={() => {
-            void handleSignOut();
+          </span>
+        </span>
+        <ChevronDownIcon aria-hidden="true" className="size-4 shrink-0" />
+      </Button>
+      <Dropdown.Popover placement="top end" className="min-w-64">
+        <Dropdown.Menu
+          onAction={(key) => {
+            if (key === "sign-out") {
+              void handleSignOut();
+            }
           }}
         >
-          <ArrowRightEndOnRectangleIcon aria-hidden="true" />
-          Cerrar sesión
-        </MenuItem>
-      </Menu>
-    </MenuTrigger>
+          <Dropdown.Section>
+            <Header className="flex flex-col items-start gap-0.5 whitespace-normal">
+              <span className="block font-medium">{user.name}</span>
+              <span className="text-muted block font-normal">{user.email}</span>
+              <div className="pt-2 font-normal">
+                <SystemStatus />
+              </div>
+            </Header>
+          </Dropdown.Section>
+          <Separator />
+          <Dropdown.Item
+            id="sign-out"
+            textValue="Cerrar sesión"
+            variant="danger"
+          >
+            <ArrowRightEndOnRectangleIcon
+              aria-hidden="true"
+              className="size-4 shrink-0"
+            />
+            <span>Cerrar sesión</span>
+          </Dropdown.Item>
+        </Dropdown.Menu>
+      </Dropdown.Popover>
+    </Dropdown>
   );
 };

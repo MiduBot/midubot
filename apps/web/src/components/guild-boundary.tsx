@@ -1,7 +1,7 @@
+import { Alert, Button, EmptyState, Typography } from "@heroui/react";
 import type { ReactNode } from "react";
 
 import { useGuild } from "@/components/guild-context";
-import { EmptyState, ErrorState } from "@/components/state-views";
 
 export const GuildQueryBoundary = ({
   loadingFallback,
@@ -28,22 +28,39 @@ export const GuildQueryBoundary = ({
 
   if (guild.isError) {
     return (
-      <ErrorState
-        title="No se pudieron cargar los servidores"
-        message="Comprueba la conexión con la base de datos y vuelve a intentarlo."
-        onRetry={() => {
-          guild.refetch();
-        }}
-      />
+      <Alert status="danger" role="alert">
+        <Alert.Indicator />
+        <Alert.Content>
+          <Alert.Title>No se pudieron cargar los servidores</Alert.Title>
+          <Alert.Description>
+            Comprueba la conexión con la base de datos y vuelve a intentarlo.
+          </Alert.Description>
+          <Button
+            size="sm"
+            variant="outline"
+            className="mt-2 w-fit"
+            onPress={() => {
+              guild.refetch();
+            }}
+          >
+            Reintentar
+          </Button>
+        </Alert.Content>
+      </Alert>
     );
   }
 
   if (!guild.guildId) {
     return (
-      <EmptyState
-        title="Sin servidores disponibles"
-        description="La base de datos todavía no contiene registros asociados a ningún servidor."
-      />
+      <EmptyState className="border-border flex flex-col items-center gap-2 rounded-lg border border-dashed p-8 text-center">
+        <Typography.Heading level={2} className="text-base">
+          Sin servidores disponibles
+        </Typography.Heading>
+        <Typography type="body-sm" color="muted">
+          La base de datos todavía no contiene registros asociados a ningún
+          servidor.
+        </Typography>
+      </EmptyState>
     );
   }
 
@@ -53,7 +70,24 @@ export const GuildQueryBoundary = ({
 
   if (isError) {
     return (
-      <ErrorState title={errorTitle} message={errorMessage} onRetry={onRetry} />
+      <Alert status="danger" role="alert">
+        <Alert.Indicator />
+        <Alert.Content>
+          <Alert.Title>{errorTitle}</Alert.Title>
+          <Alert.Description>
+            {errorMessage ??
+              "Comprueba la conexión con la base de datos y vuelve a intentarlo."}
+          </Alert.Description>
+          <Button
+            size="sm"
+            variant="outline"
+            className="mt-2 w-fit"
+            onPress={onRetry}
+          >
+            Reintentar
+          </Button>
+        </Alert.Content>
+      </Alert>
     );
   }
 

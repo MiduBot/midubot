@@ -19,11 +19,25 @@ export const ACTION_TYPE_LABELS: Record<string, string> = {
 export const actionTypeLabel = (type: string): string =>
   ACTION_TYPE_LABELS[type] ?? type;
 
+export type ChipColor = "default" | "accent" | "success" | "warning" | "danger";
+
+const TONE_COLORS: Record<Tone, ChipColor> = {
+  neutral: "default",
+  ink: "accent",
+  flame: "warning",
+  danger: "danger",
+  success: "success",
+  warning: "warning",
+  info: "accent",
+};
+
+export const toneColor = (tone: Tone): ChipColor => TONE_COLORS[tone];
+
 const actionStyles: Record<string, { tone: Tone; bar: string }> = {
-  image_duplicate: { tone: "ink", bar: "bg-primary" },
+  image_duplicate: { tone: "ink", bar: "bg-accent" },
   link_newcomer: { tone: "success", bar: "bg-success" },
-  puff: { tone: "flame", bar: "bg-accent" },
-  report_quorum: { tone: "info", bar: "bg-info" },
+  puff: { tone: "flame", bar: "bg-warning" },
+  report_quorum: { tone: "info", bar: "bg-accent-soft-foreground" },
   link_cooldown: { tone: "warning", bar: "bg-warning" },
   line_filter: { tone: "danger", bar: "bg-danger" },
 };
@@ -32,7 +46,7 @@ export const actionTypeTone = (type: string): Tone =>
   actionStyles[type]?.tone ?? "neutral";
 
 export const actionTypeBarClass = (type: string): string =>
-  actionStyles[type]?.bar ?? "bg-muted-foreground";
+  actionStyles[type]?.bar ?? "bg-muted";
 
 export const CASE_LABELS: Record<string, { label: string; tone: Tone }> = {
   malicious: { label: "Malicioso", tone: "danger" },

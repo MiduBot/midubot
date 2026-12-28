@@ -1,12 +1,8 @@
-import { Badge } from "@midubot/ui/components/ui/badge";
-import {
-  DescriptionDetails,
-  DescriptionList,
-  DescriptionTerm,
-} from "@midubot/ui/components/ui/description-list";
+import { Chip } from "@heroui/react";
+import { cn } from "@midubot/ui/lib/utils";
 import type { ReactNode } from "react";
 
-import { CopyButton } from "@/components/search-field";
+import { CopyButton } from "@/components/copy-button";
 
 export const IdValue = ({ value, label }: { value: string; label: string }) => (
   <span className="inline-flex max-w-full items-center gap-1">
@@ -18,15 +14,16 @@ export const IdValue = ({ value, label }: { value: string; label: string }) => (
 );
 
 export const IdChip = ({ value, label }: { value: string; label?: string }) => (
-  <Badge
-    intent="secondary"
-    isCircle={false}
+  <Chip
+    color="default"
+    variant="secondary"
+    size="sm"
     translate="no"
     className="max-w-full rounded-md px-2 py-1 font-mono text-xs break-all"
     title={label ? `${label}: ${value}` : value}
   >
     {value}
-  </Badge>
+  </Chip>
 );
 
 export const IdList = ({
@@ -37,7 +34,7 @@ export const IdList = ({
   emptyLabel?: string;
 }) => {
   if (values.length === 0) {
-    return <span className="text-muted-foreground">{emptyLabel}</span>;
+    return <span className="text-muted">{emptyLabel}</span>;
   }
   return (
     <div className="flex flex-wrap gap-2">
@@ -58,22 +55,23 @@ export const TypedIdList = ({
   emptyLabel?: string;
 }) => {
   if (values.length === 0) {
-    return <span className="text-muted-foreground">{emptyLabel}</span>;
+    return <span className="text-muted">{emptyLabel}</span>;
   }
   return (
     <div className="flex flex-wrap gap-2">
       {values.map((item) => (
-        <Badge
+        <Chip
           key={`${item.targetType}-${item.targetId}`}
-          intent="secondary"
-          isCircle={false}
+          color="default"
+          variant="secondary"
+          size="sm"
           className="max-w-full gap-2 rounded-md px-2 py-1 font-mono text-xs break-all"
         >
-          <span className="text-muted-foreground">
+          <span className="text-muted">
             {typeLabels[item.targetType] ?? item.targetType}
           </span>
           <span translate="no">{item.targetId}</span>
-        </Badge>
+        </Chip>
       ))}
     </div>
   );
@@ -94,7 +92,7 @@ export const BoolLabel = ({
       className={
         value
           ? "bg-success size-2 rounded-full"
-          : "bg-muted-foreground/50 size-2 rounded-full"
+          : "bg-muted/50 size-2 rounded-full"
       }
     />
     <span className="text-foreground">{value ? on : off}</span>
@@ -108,14 +106,17 @@ export const DefinitionList = ({
   items: { label: string; value: ReactNode }[];
   className?: string;
 }) => (
-  <DescriptionList className={className}>
+  <dl
+    className={cn(
+      "grid gap-x-4 gap-y-3 text-sm sm:grid-cols-[minmax(7rem,10rem)_minmax(0,1fr)]",
+      className
+    )}
+  >
     {items.map((item, index) => (
       <div key={`${item.label}-${index}`} className="contents">
-        <DescriptionTerm>{item.label}</DescriptionTerm>
-        <DescriptionDetails className="min-w-0 wrap-anywhere">
-          {item.value}
-        </DescriptionDetails>
+        <dt className="text-muted">{item.label}</dt>
+        <dd className="min-w-0 wrap-anywhere">{item.value}</dd>
       </div>
     ))}
-  </DescriptionList>
+  </dl>
 );

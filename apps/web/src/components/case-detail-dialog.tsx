@@ -1,15 +1,7 @@
-import { Button } from "@midubot/ui/components/ui/button";
-import {
-  Dialog,
-  DialogBody,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-} from "@midubot/ui/components/ui/dialog";
+import { Button, Chip, Modal, Typography } from "@heroui/react";
 import type { ReactNode } from "react";
 
 import { DefinitionList, IdValue } from "@/components/definition-list";
-import { ToneBadge } from "@/components/tone-badge";
 import { formatDateTime, formatPercent, shortId } from "@/lib/format";
 import { platformLabel } from "@/lib/hash";
 import {
@@ -18,6 +10,7 @@ import {
   RESOLUTION_LABELS,
   resolutionInfo,
   SOURCE_LABELS,
+  toneColor,
 } from "@/lib/labels";
 import type { CaseItem } from "@/lib/types";
 
@@ -36,7 +29,7 @@ const caseFeedbackText = (action: string | null): string | null => {
 
 const resolutionValue = (item: CaseItem): ReactNode => {
   if (!item.resolved) {
-    return <span className="text-muted-foreground">Pendiente de revisión</span>;
+    return <span className="text-muted">Pendiente de revisión</span>;
   }
   const actionLabel = item.resolvedAction
     ? (RESOLUTION_LABELS[item.resolvedAction] ?? item.resolvedAction)
@@ -54,7 +47,7 @@ const resolutionValue = (item: CaseItem): ReactNode => {
         </>
       ) : null}
       {item.resolvedAt ? (
-        <span className="text-muted-foreground block text-xs">
+        <span className="text-muted block text-xs">
           {formatDateTime(item.resolvedAt)}
         </span>
       ) : null}
@@ -105,11 +98,11 @@ const buildDetailItems = (item: CaseItem) => {
     items.push({
       label: "Prompt de aprendizaje",
       value: item.promptPending ? (
-        <ToneBadge tone="warning">Pendiente</ToneBadge>
+        <Chip color="warning" size="sm">
+          Pendiente
+        </Chip>
       ) : (
-        <span className="text-danger-subtle-foreground">
-          {item.promptError}
-        </span>
+        <span className="text-danger-soft-foreground">{item.promptError}</span>
       ),
     });
   }
@@ -128,71 +121,76 @@ export const CaseDetailDialog = ({
   const resolution = item ? resolutionInfo(item) : null;
 
   return (
-    <Dialog
+    <Modal.Backdrop
       isOpen={item !== null}
       onOpenChange={(isOpen) => {
         if (!isOpen) {
           onClose();
         }
       }}
-      size="2xl"
     >
-      {item && labelInfo && resolution ? (
-        <>
-          <DialogHeader>
-            <DialogTitle>
-              Caso #{item.id} · {SOURCE_LABELS[item.source] ?? item.source}
-            </DialogTitle>
-            <DialogDescription>
-              Registrado el {formatDateTime(item.createdAt)}
-            </DialogDescription>
-          </DialogHeader>
+      <Modal.Container size="lg">
+        <Modal.Dialog className="sm:max-w-4xl">
+          <Modal.CloseTrigger />
+          {item && labelInfo && resolution ? (
+            <>
+              <Modal.Header>
+                <Modal.Heading>
+                  Caso #{item.id} · {SOURCE_LABELS[item.source] ?? item.source}
+                </Modal.Heading>
+                <Typography type="body-sm" color="muted">
+                  Registrado el {formatDateTime(item.createdAt)}
+                </Typography>
+              </Modal.Header>
 
-          <DialogBody className="space-y-4">
-            <div className="flex flex-wrap items-center gap-2">
-              <ToneBadge tone={labelInfo.tone}>{labelInfo.label}</ToneBadge>
-              <ToneBadge tone={resolution.tone}>{resolution.label}</ToneBadge>
-              <span className="text-muted-foreground text-sm tabular-nums">
-                Confianza {formatPercent(item.confidence)}
-              </span>
-              {item.promptPending ? (
-                <ToneBadge tone="warning">Prompt pendiente</ToneBadge>
-              ) : null}
-            </div>
+              <Modal.Body className="space-y-4">
+                <div className="flex flex-wrap items-center gap-2">
+                  <Chip color={toneColor(labelInfo.tone)} size="sm">
+                    {labelInfo.label}
+                  </Chip>
+                  <Chip color={toneColor(resolution.tone)} size="sm">
+                    {resolution.label}
+                  </Chip>
+                  <span className="text-muted text-sm tabular-nums">
+                    Confianza {formatPercent(item.confidence)}
+                  </span>
+                  {item.promptPending ? (
+                    <Chip color="warning" size="sm">
+                      Prompt pendiente
+                    </Chip>
+                  ) : null}
+                </div>
 
-            <div>
-              <p className="text-muted-foreground text-sm font-semibold">
-                Contenido del mensaje
-              </p>
-              <pre className="bg-muted mt-2 max-h-64 overflow-auto rounded-lg p-4 font-sans text-sm break-words whitespace-pre-wrap">
-                {item.content}
-              </pre>
-            </div>
+                <div>
+                  <p className="text-muted text-sm font-semibold">
+                    Contenido del mensaje
+                  </p>
+                  <pre className="bg-default mt-2 max-h-64 overflow-auto rounded-lg p-4 font-sans text-sm break-words whitespace-pre-wrap">
+                    {item.content}
+                  </pre>
+                </div>
 
-            <div>
-              <p className="text-muted-foreground text-sm font-semibold">
-                Motivo
-              </p>
-              <p className="mt-2 text-sm text-pretty">
-                {item.reason ?? "Sin motivo registrado"}
-              </p>
-            </div>
+                <div>
+                  <p className="text-muted text-sm font-semibold">Motivo</p>
+                  <p className="mt-2 text-sm text-pretty">
+                    {item.reason ?? "Sin motivo registrado"}
+                  </p>
+                </div>
 
-            <div>
-              <p className="text-muted-foreground text-sm font-semibold">
-                Detalles
-              </p>
-              <DefinitionList items={buildDetailItems(item)} />
-            </div>
-
-            <div className="flex justify-end">
-              <Button intent="outline" size="sm" onPress={onClose}>
-                Cerrar
-              </Button>
-            </div>
-          </DialogBody>
-        </>
-      ) : null}
-    </Dialog>
+                <div>
+                  <p className="text-muted text-sm font-semibold">Detalles</p>
+                  <DefinitionList items={buildDetailItems(item)} />
+                </div>
+              </Modal.Body>
+            </>
+          ) : null}
+          <Modal.Footer>
+            <Button slot="close" variant="outline" size="sm">
+              Cerrar
+            </Button>
+          </Modal.Footer>
+        </Modal.Dialog>
+      </Modal.Container>
+    </Modal.Backdrop>
   );
 };

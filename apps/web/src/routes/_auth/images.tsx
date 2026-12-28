@@ -1,9 +1,15 @@
 import { PhotoIcon } from "@heroicons/react/24/outline";
-import { Badge } from "@midubot/ui/components/ui/badge";
-import { Button } from "@midubot/ui/components/ui/button";
-import { Card } from "@midubot/ui/components/ui/card";
-import { Skeleton } from "@midubot/ui/components/ui/skeleton";
-import { useQuery, keepPreviousData } from "@tanstack/react-query";
+import {
+  Button,
+  Card,
+  Chip,
+  EmptyState,
+  Pagination,
+  SearchField,
+  Skeleton,
+  Typography,
+} from "@heroui/react";
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
 import { useCallback, useState } from "react";
 import { z } from "zod";
@@ -12,12 +18,10 @@ import { ImagePreview } from "@/components/fingerprint";
 import { GuildQueryBoundary } from "@/components/guild-boundary";
 import { useGuild } from "@/components/guild-context";
 import { ImageDetailDialog } from "@/components/image-detail-dialog";
-import { PageHeader } from "@/components/page-header";
-import { SearchField } from "@/components/search-field";
-import { EmptyState, Pagination } from "@/components/state-views";
 import { useUrlSearch } from "@/hooks/use-url-search";
 import { useValidPage } from "@/hooks/use-valid-page";
 import { formatDimensions, formatNumber } from "@/lib/format";
+import { getPaginationState } from "@/lib/pagination";
 import type { ImageRecord } from "@/lib/types";
 import { orpc } from "@/utils/orpc";
 
@@ -35,9 +39,9 @@ const ImagesSkeleton = () => (
     >
       {Array.from({ length: 10 }, (_item, index) => (
         <div key={index}>
-          <Skeleton className="bg-secondary aspect-[4/3] w-full animate-pulse rounded-lg" />
-          <Skeleton className="bg-secondary mt-3 h-4 w-24 animate-pulse rounded-lg" />
-          <Skeleton className="bg-secondary mt-2 h-3 w-16 animate-pulse rounded-lg" />
+          <Skeleton className="aspect-[4/3] w-full rounded-lg" />
+          <Skeleton className="mt-3 h-4 w-24 rounded-lg" />
+          <Skeleton className="mt-2 h-3 w-16 rounded-lg" />
         </div>
       ))}
     </div>
@@ -71,24 +75,43 @@ const ImagesEmpty = ({
   const icon = <PhotoIcon aria-hidden="true" className="size-5" />;
   if (search) {
     return (
-      <EmptyState
-        icon={icon}
-        title={`Ninguna imagen coincide con «${search}»`}
-        description="Prueba con otro nombre o limpia la búsqueda."
-        action={
-          <Button intent="outline" size="sm" onPress={onClear}>
-            Limpiar búsqueda
-          </Button>
-        }
-      />
+      <EmptyState className="border-border flex flex-col items-center justify-center gap-3 rounded-lg border border-dashed px-4 py-10 text-center wrap-anywhere">
+        <span className="text-accent">{icon}</span>
+        <div>
+          <Typography type="body-sm" className="font-medium">
+            Ninguna imagen coincide con «{search}»
+          </Typography>
+          <Typography
+            type="body-sm"
+            color="muted"
+            className="mx-auto mt-1 max-w-[64ch] text-pretty"
+          >
+            Prueba con otro nombre o limpia la búsqueda.
+          </Typography>
+        </div>
+        <Button variant="outline" size="sm" onPress={onClear}>
+          Limpiar búsqueda
+        </Button>
+      </EmptyState>
     );
   }
   return (
-    <EmptyState
-      icon={icon}
-      title="No hay imágenes registradas en este servidor"
-      description="Las imágenes añadidas con el comando images add de Discord aparecerán aquí junto con su huella visual."
-    />
+    <EmptyState className="border-border flex flex-col items-center justify-center gap-3 rounded-lg border border-dashed px-4 py-10 text-center wrap-anywhere">
+      <span className="text-accent">{icon}</span>
+      <div>
+        <Typography type="body-sm" className="font-medium">
+          No hay imágenes registradas en este servidor
+        </Typography>
+        <Typography
+          type="body-sm"
+          color="muted"
+          className="mx-auto mt-1 max-w-[64ch] text-pretty"
+        >
+          Las imágenes añadidas con el comando images add de Discord aparecerán
+          aquí junto con su huella visual.
+        </Typography>
+      </div>
+    </EmptyState>
   );
 };
 
@@ -115,13 +138,13 @@ const ImagesGrid = ({
         const complete = image.phash && image.ahash && image.colorSig;
         return (
           <li key={image.id} className="min-w-0">
-            <Card className="[--card-spacing:--spacing(4)]">
-              <button
-                type="button"
-                onClick={() => onSelect(image)}
-                className="group block w-full text-left outline-hidden"
+            <Card>
+              <Button
+                variant="ghost"
+                className="group block h-auto w-full flex-col items-stretch justify-start gap-0 p-0 text-left font-normal"
+                onPress={() => onSelect(image)}
               >
-                <div className="ring-border group-hover:ring-primary group-focus-visible:ring-primary aspect-[4/3] overflow-hidden rounded-lg ring transition-shadow">
+                <div className="ring-border group-hover:ring-accent aspect-[4/3] w-full overflow-hidden rounded-lg ring transition-shadow">
                   <ImagePreview
                     url={image.url}
                     colorSig={image.colorSig}
@@ -132,25 +155,26 @@ const ImagesGrid = ({
                   <span
                     translate="no"
                     title={image.name}
-                    className="group-hover:text-primary min-w-0 truncate font-semibold"
+                    className="group-hover:text-accent min-w-0 truncate font-semibold"
                   >
                     {image.name}
                   </span>
-                  <span className="text-muted-foreground shrink-0 text-xs tabular-nums">
+                  <span className="text-muted shrink-0 text-xs tabular-nums">
                     #{image.id}
                   </span>
                 </div>
-                <div className="text-muted-foreground mt-1 flex flex-wrap items-center justify-between gap-x-2 text-xs tabular-nums">
+                <div className="text-muted mt-1 flex flex-wrap items-center justify-between gap-x-2 text-xs tabular-nums">
                   <span>{formatDimensions(image.width, image.height)}</span>
                   <span>{image.createdAt?.slice(0, 10) ?? "—"}</span>
                 </div>
-                <Badge
-                  intent={complete ? "success" : "warning"}
-                  className="mt-2"
+                <Chip
+                  color={complete ? "success" : "warning"}
+                  size="sm"
+                  className="mt-2 self-start"
                 >
                   {complete ? "Huella completa" : "Huella parcial"}
-                </Badge>
-              </button>
+                </Chip>
+              </Button>
             </Card>
           </li>
         );
@@ -158,6 +182,57 @@ const ImagesGrid = ({
     </ul>
   </div>
 );
+
+const ImagesPagination = ({
+  page,
+  pageSize,
+  total,
+  onPageChange,
+}: {
+  page: number;
+  pageSize: number;
+  total: number;
+  onPageChange: (page: number) => void;
+}) => {
+  const { totalPages, start, end } = getPaginationState(page, pageSize, total);
+  return (
+    <Pagination
+      size="sm"
+      className="flex flex-wrap items-center justify-between gap-3"
+    >
+      <Pagination.Summary className="text-muted text-sm tabular-nums">
+        {total === 0
+          ? "0 resultados"
+          : `${formatNumber(start)}–${formatNumber(end)} de ${formatNumber(total)}`}
+      </Pagination.Summary>
+      <Pagination.Content>
+        <Pagination.Item>
+          <Pagination.Previous
+            isDisabled={page <= 1}
+            onPress={() => onPageChange(page - 1)}
+          >
+            <Pagination.PreviousIcon />
+            Anterior
+          </Pagination.Previous>
+        </Pagination.Item>
+        <Pagination.Item>
+          <Pagination.Link isActive aria-current="page">
+            {formatNumber(page)} / {formatNumber(totalPages)}
+          </Pagination.Link>
+        </Pagination.Item>
+        <Pagination.Item>
+          <Pagination.Next
+            isDisabled={page >= totalPages}
+            onPress={() => onPageChange(page + 1)}
+          >
+            Siguiente
+            <Pagination.NextIcon />
+          </Pagination.Next>
+        </Pagination.Item>
+      </Pagination.Content>
+    </Pagination>
+  );
+};
 
 const ImagesPage = () => {
   const guild = useGuild();
@@ -217,20 +292,44 @@ const ImagesPage = () => {
 
   return (
     <>
-      <PageHeader
-        title="Imágenes"
-        description="Compara las huellas visuales que usa el bot para detectar duplicados."
-        meta={buildCoverageMeta(data?.coverage)}
-        actions={
+      <header className="mb-6 flex flex-wrap items-center justify-between gap-x-6 gap-y-4">
+        <div className="min-w-0">
+          <Typography.Heading level={1}>Imágenes</Typography.Heading>
+          <Typography.Paragraph
+            color="muted"
+            className="mt-1 max-w-[67ch] text-pretty"
+          >
+            Compara las huellas visuales que usa el bot para detectar
+            duplicados.
+          </Typography.Paragraph>
+          {buildCoverageMeta(data?.coverage) ? (
+            <div className="text-muted mt-1.5 text-sm wrap-anywhere tabular-nums">
+              {buildCoverageMeta(data?.coverage)}
+            </div>
+          ) : null}
+        </div>
+        <div className="flex max-w-full items-center gap-2 has-[input]:w-full sm:has-[input]:w-auto">
           <SearchField
-            id="images-search"
-            label="Buscar imágenes por nombre"
+            aria-label="Buscar imágenes por nombre"
+            fullWidth
             value={inputValue}
             onChange={setInputValue}
-            placeholder="Buscar por nombre"
-          />
-        }
-      />
+            className="w-full sm:w-76 sm:max-w-full"
+          >
+            <SearchField.Group>
+              <SearchField.SearchIcon />
+              <SearchField.Input
+                id="images-search"
+                className="w-full"
+                placeholder="Buscar por nombre"
+                autoComplete="off"
+                spellCheck={false}
+              />
+              <SearchField.ClearButton />
+            </SearchField.Group>
+          </SearchField>
+        </div>
+      </header>
 
       <GuildQueryBoundary
         loadingFallback={<ImagesSkeleton />}
@@ -259,7 +358,7 @@ const ImagesPage = () => {
 
                 {data.total > 0 ? (
                   <div className="mt-4">
-                    <Pagination
+                    <ImagesPagination
                       page={data.page}
                       pageSize={data.pageSize}
                       total={data.total}

@@ -5,17 +5,20 @@ import {
   EyeSlashIcon,
   LockClosedIcon,
 } from "@heroicons/react/24/outline";
-import { Button } from "@midubot/ui/components/ui/button";
-import { FieldError, Label } from "@midubot/ui/components/ui/field";
-import { Input, InputGroup } from "@midubot/ui/components/ui/input";
-import { Loader } from "@midubot/ui/components/ui/loader";
-import { Note } from "@midubot/ui/components/ui/note";
-import { TextField } from "@midubot/ui/components/ui/text-field";
+import {
+  Alert,
+  Button,
+  FieldError,
+  InputGroup,
+  Label,
+  Spinner,
+  TextField,
+  toast,
+} from "@heroui/react";
 import { useForm } from "@tanstack/react-form";
 import { useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { useRef, useState } from "react";
-import { toast } from "sonner";
 
 import { authClient } from "@/lib/auth-client";
 import { loginSchema } from "@/lib/login-schema";
@@ -78,6 +81,7 @@ export const SignInForm = () => {
           const invalid = Boolean(message);
           return (
             <TextField
+              fullWidth
               name={field.name}
               value={field.state.value}
               onChange={field.handleChange}
@@ -85,9 +89,14 @@ export const SignInForm = () => {
               isInvalid={invalid}
             >
               <Label htmlFor="email">Correo electrónico</Label>
-              <InputGroup>
-                <EnvelopeIcon aria-hidden="true" />
-                <Input
+              <InputGroup fullWidth>
+                <InputGroup.Prefix>
+                  <EnvelopeIcon
+                    aria-hidden="true"
+                    className="text-muted size-4"
+                  />
+                </InputGroup.Prefix>
+                <InputGroup.Input
                   id="email"
                   type="email"
                   autoComplete="username"
@@ -108,6 +117,7 @@ export const SignInForm = () => {
           const invalid = Boolean(message);
           return (
             <TextField
+              fullWidth
               name={field.name}
               value={field.state.value}
               onChange={field.handleChange}
@@ -115,29 +125,37 @@ export const SignInForm = () => {
               isInvalid={invalid}
             >
               <Label htmlFor="password">Contraseña</Label>
-              <InputGroup className="[--input-gutter-end:--spacing(12)]">
-                <LockClosedIcon aria-hidden="true" />
-                <Input
+              <InputGroup fullWidth>
+                <InputGroup.Prefix>
+                  <LockClosedIcon
+                    aria-hidden="true"
+                    className="text-muted size-4"
+                  />
+                </InputGroup.Prefix>
+                <InputGroup.Input
                   id="password"
                   type={showPassword ? "text" : "password"}
                   autoComplete="current-password"
                   placeholder="••••••••"
                 />
-                <Button
-                  type="button"
-                  intent="plain"
-                  size="sq-sm"
-                  aria-label={
-                    showPassword ? "Ocultar contraseña" : "Mostrar contraseña"
-                  }
-                  onPress={() => setShowPassword((visible) => !visible)}
-                >
-                  {showPassword ? (
-                    <EyeSlashIcon aria-hidden="true" />
-                  ) : (
-                    <EyeIcon aria-hidden="true" />
-                  )}
-                </Button>
+                <InputGroup.Suffix className="pe-1">
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    isIconOnly
+                    aria-label={
+                      showPassword ? "Ocultar contraseña" : "Mostrar contraseña"
+                    }
+                    onPress={() => setShowPassword((visible) => !visible)}
+                  >
+                    {showPassword ? (
+                      <EyeSlashIcon aria-hidden="true" className="size-4" />
+                    ) : (
+                      <EyeIcon aria-hidden="true" className="size-4" />
+                    )}
+                  </Button>
+                </InputGroup.Suffix>
               </InputGroup>
               <FieldError>{message}</FieldError>
             </TextField>
@@ -146,9 +164,12 @@ export const SignInForm = () => {
       </form.Field>
 
       {authError ? (
-        <Note intent="danger" role="alert">
-          {authError}
-        </Note>
+        <Alert status="danger" role="alert">
+          <Alert.Indicator />
+          <Alert.Content>
+            <Alert.Title>{authError}</Alert.Title>
+          </Alert.Content>
+        </Alert>
       ) : null}
 
       <form.Subscribe
@@ -157,17 +178,21 @@ export const SignInForm = () => {
         {({ isSubmitting }) => (
           <Button
             type="submit"
-            intent="primary"
             size="lg"
-            className="mt-2 w-full"
-            isDisabled={isSubmitting}
+            fullWidth
+            className="mt-2"
+            isPending={isSubmitting}
             aria-busy={isSubmitting}
           >
-            {isSubmitting ? "Iniciando sesión…" : "Iniciar sesión"}
-            {isSubmitting ? (
-              <Loader aria-label="Iniciando sesión" data-slot="loader" />
-            ) : (
-              <ArrowRightIcon aria-hidden="true" />
+            {({ isPending }) => (
+              <>
+                {isPending ? "Iniciando sesión…" : "Iniciar sesión"}
+                {isPending ? (
+                  <Spinner color="current" size="sm" />
+                ) : (
+                  <ArrowRightIcon aria-hidden="true" className="size-4" />
+                )}
+              </>
             )}
           </Button>
         )}

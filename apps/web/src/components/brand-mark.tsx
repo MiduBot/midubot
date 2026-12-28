@@ -50,7 +50,7 @@ export const BrandMark = ({
           y={y}
           width={end - start + 1}
           height={1}
-          fill="var(--color-primary)"
+          fill="var(--color-accent)"
         />
       ))}
       {coreRows.map(([y, start, end]) => (
@@ -60,7 +60,7 @@ export const BrandMark = ({
           y={y}
           width={end - start + 1}
           height={1}
-          fill="var(--color-primary-foreground)"
+          fill="var(--color-accent-foreground)"
         />
       ))}
     </svg>

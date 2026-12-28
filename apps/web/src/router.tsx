@@ -1,7 +1,4 @@
-import { buttonStyles } from "@midubot/ui/components/ui/button";
-import { Card, CardContent, CardHeader } from "@midubot/ui/components/ui/card";
-import { Heading } from "@midubot/ui/components/ui/heading";
-import { Text } from "@midubot/ui/components/ui/text";
+import { buttonVariants, Card, Typography } from "@heroui/react";
 import {
   Link,
   createRouter as createTanStackRouter,
@@ -15,20 +12,24 @@ import { createQueryClient, orpc } from "./utils/orpc";
 
 const NotFound = () => (
   <main className="bg-background grid min-h-svh place-items-center px-4">
-    <Card className="max-w-sm text-center">
-      <CardHeader className="items-center">
-        <Heading level={1}>404 · Página no encontrada</Heading>
-      </CardHeader>
-      <CardContent className="flex flex-col items-center gap-3">
+    <Card className="w-full max-w-sm text-center">
+      <Card.Header className="items-center">
+        <Typography.Heading level={1}>
+          404 · Página no encontrada
+        </Typography.Heading>
+      </Card.Header>
+      <Card.Content className="flex flex-col items-center gap-3">
         <BrandMark size={32} />
-        <Text>La página que buscas no existe o cambió de lugar.</Text>
+        <Typography.Paragraph size="sm">
+          La página que buscas no existe o cambió de lugar.
+        </Typography.Paragraph>
         <Link
           to="/"
-          className={buttonStyles({ intent: "outline", size: "sm" })}
+          className={buttonVariants({ variant: "outline", size: "sm" })}
         >
           Volver al resumen
         </Link>
-      </CardContent>
+      </Card.Content>
     </Card>
   </main>
 );

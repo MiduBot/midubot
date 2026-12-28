@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
 
-import { getPaginationState } from "./state-views";
+import { getPaginationState } from "./pagination";
 
 test("página vacía reporta 0 resultados y una sola página", () => {
   expect(getPaginationState(1, 15, 0)).toEqual({

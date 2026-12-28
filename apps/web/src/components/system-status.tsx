@@ -17,12 +17,12 @@ export const SystemStatus = () => {
       ? "Instancia no disponible"
       : "Sin instancia registrada";
     return (
-      <span className="text-muted-foreground inline-flex items-center gap-2 text-xs">
+      <span className="text-muted inline-flex items-center gap-2 text-xs">
         <span
           aria-hidden="true"
           className={cn(
             "size-2 rounded-full",
-            query.isPending ? "bg-muted-foreground/60" : "bg-muted-foreground"
+            query.isPending ? "bg-muted/60" : "bg-muted"
           )}
         />
         {query.isPending ? "Consultando instancia…" : unavailable}
@@ -32,7 +32,7 @@ export const SystemStatus = () => {
 
   return (
     <span
-      className="text-muted-foreground inline-flex items-center gap-2 text-xs"
+      className="text-muted inline-flex items-center gap-2 text-xs"
       title={`Último reclamo de instancia: ${formatDateTime(instance.claimedAt)}`}
     >
       <span aria-hidden="true" className="bg-success size-2 rounded-full" />

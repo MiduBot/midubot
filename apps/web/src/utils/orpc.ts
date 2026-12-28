@@ -1,3 +1,4 @@
+import { toast } from "@heroui/react";
 import { appRouter } from "@midubot/api/routers/index";
 import { createORPCClient } from "@orpc/client";
 import { RPCLink } from "@orpc/client/fetch";
@@ -7,7 +8,6 @@ import { createTanstackQueryUtils } from "@orpc/tanstack-query";
 import { QueryCache, QueryClient } from "@tanstack/react-query";
 import { createIsomorphicFn } from "@tanstack/react-start";
 import { getRequest } from "@tanstack/react-start/server";
-import { toast } from "sonner";
 
 import { createContext } from "../context";
 
@@ -18,10 +18,10 @@ export const createQueryClient = () =>
         if (typeof window === "undefined" || query.state.data === undefined) {
           return;
         }
-        toast.error(`No se pudieron actualizar los datos: ${error.message}`, {
-          action: {
-            label: "Reintentar",
-            onClick: () => {
+        toast.danger(`No se pudieron actualizar los datos: ${error.message}`, {
+          actionProps: {
+            children: "Reintentar",
+            onPress: () => {
               void query.invalidate();
             },
           },

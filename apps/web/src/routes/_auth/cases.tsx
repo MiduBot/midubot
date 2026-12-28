@@ -2,9 +2,19 @@ import {
   ChevronRightIcon,
   ShieldExclamationIcon,
 } from "@heroicons/react/24/outline";
-import { Button } from "@midubot/ui/components/ui/button";
-import { Card, CardContent } from "@midubot/ui/components/ui/card";
-import { useQuery, keepPreviousData } from "@tanstack/react-query";
+import {
+  Button,
+  Card,
+  Chip,
+  EmptyState,
+  Pagination,
+  SearchField,
+  Skeleton,
+  ToggleButton,
+  ToggleButtonGroup,
+  Typography,
+} from "@heroui/react";
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
 import { useCallback, useState } from "react";
 import { z } from "zod";
@@ -12,24 +22,22 @@ import { z } from "zod";
 import { CaseDetailDialog } from "@/components/case-detail-dialog";
 import { GuildQueryBoundary } from "@/components/guild-boundary";
 import { useGuild } from "@/components/guild-context";
-import { PageHeader } from "@/components/page-header";
-import { SearchField } from "@/components/search-field";
-import { SegmentControl } from "@/components/segment-control";
-import {
-  EmptyState,
-  Pagination,
-  TableSkeleton,
-} from "@/components/state-views";
-import { ToneBadge } from "@/components/tone-badge";
 import { useUrlSearch } from "@/hooks/use-url-search";
 import { useValidPage } from "@/hooks/use-valid-page";
-import { formatDateTime, formatPercent, shortId } from "@/lib/format";
+import {
+  formatDateTime,
+  formatNumber,
+  formatPercent,
+  shortId,
+} from "@/lib/format";
 import {
   caseActionText,
   caseLabel,
   resolutionInfo,
   SOURCE_LABELS,
+  toneColor,
 } from "@/lib/labels";
+import { getPaginationState } from "@/lib/pagination";
 import type { CaseItem } from "@/lib/types";
 import { orpc } from "@/utils/orpc";
 
@@ -45,6 +53,19 @@ const casesSearchSchema = z.object({
 
 type CaseSource = "ai-mod" | "job-guard";
 type CaseStatus = "pending" | "resolved" | "all";
+
+const TableSkeleton = ({ rows = 6 }: { rows?: number }) => (
+  <div className="space-y-2" aria-hidden="true">
+    <Skeleton className="h-8 w-full rounded-lg" />
+    {Array.from({ length: rows }, (_item, index) => (
+      <Skeleton
+        key={index}
+        className="h-10 w-full rounded-lg"
+        style={{ opacity: 1 - index * 0.08 }}
+      />
+    ))}
+  </div>
+);
 
 const emptyCopy = (
   search: string,
@@ -87,44 +108,134 @@ const CasesControls = ({
   jobTotal?: number;
   currentStats?: { pending: number; resolved: number; total: number };
 }) => (
-  <div className="mb-5 flex flex-wrap items-center justify-between gap-2">
-    <SegmentControl
-      label="Fuente de los casos"
-      value={source}
-      onChange={onSourceChange}
-      options={[
+  <div className="flex flex-wrap items-center gap-2">
+    <ToggleButtonGroup
+      aria-label="Fuente de los casos"
+      selectionMode="single"
+      disallowEmptySelection
+      size="sm"
+      selectedKeys={new Set([source])}
+      onSelectionChange={(keys) => {
+        const [next] = [...keys];
+        if (typeof next === "string") {
+          onSourceChange(next as CaseSource);
+        }
+      }}
+    >
+      {[
         {
-          value: "ai-mod",
+          value: "ai-mod" as const,
           label: SOURCE_LABELS["ai-mod"] ?? "Moderación IA",
           count: aiTotal,
         },
         {
-          value: "job-guard",
+          value: "job-guard" as const,
           label: SOURCE_LABELS["job-guard"] ?? "Job guard",
           count: jobTotal,
         },
-      ]}
-    />
-    <SegmentControl
-      label="Estado de los casos"
-      value={status}
-      onChange={onStatusChange}
-      options={[
+      ].map((option, index) => (
+        <ToggleButton key={option.value} id={option.value} className="gap-1.5">
+          {index > 0 ? <ToggleButtonGroup.Separator /> : null}
+          <span>{option.label}</span>
+          {option.count === undefined ? null : (
+            <span className="text-xs tabular-nums opacity-80">
+              {formatNumber(option.count)}
+            </span>
+          )}
+        </ToggleButton>
+      ))}
+    </ToggleButtonGroup>
+
+    <ToggleButtonGroup
+      aria-label="Estado de los casos"
+      selectionMode="single"
+      disallowEmptySelection
+      size="sm"
+      selectedKeys={new Set([status])}
+      onSelectionChange={(keys) => {
+        const [next] = [...keys];
+        if (typeof next === "string") {
+          onStatusChange(next as CaseStatus);
+        }
+      }}
+    >
+      {[
         {
-          value: "pending",
+          value: "pending" as const,
           label: "Pendientes",
           count: currentStats?.pending,
         },
         {
-          value: "resolved",
+          value: "resolved" as const,
           label: "Resueltos",
           count: currentStats?.resolved,
         },
-        { value: "all", label: "Todos", count: currentStats?.total },
-      ]}
-    />
+        { value: "all" as const, label: "Todos", count: currentStats?.total },
+      ].map((option, index) => (
+        <ToggleButton key={option.value} id={option.value} className="gap-1.5">
+          {index > 0 ? <ToggleButtonGroup.Separator /> : null}
+          <span>{option.label}</span>
+          {option.count === undefined ? null : (
+            <span className="text-xs tabular-nums opacity-80">
+              {formatNumber(option.count)}
+            </span>
+          )}
+        </ToggleButton>
+      ))}
+    </ToggleButtonGroup>
   </div>
 );
+
+const CasePagination = ({
+  page,
+  pageSize,
+  total,
+  onPageChange,
+}: {
+  page: number;
+  pageSize: number;
+  total: number;
+  onPageChange: (page: number) => void;
+}) => {
+  const { totalPages, start, end } = getPaginationState(page, pageSize, total);
+  return (
+    <Pagination
+      size="sm"
+      className="flex flex-wrap items-center justify-between gap-3"
+    >
+      <Pagination.Summary className="text-muted text-sm tabular-nums">
+        {total === 0
+          ? "0 resultados"
+          : `${formatNumber(start)}–${formatNumber(end)} de ${formatNumber(total)}`}
+      </Pagination.Summary>
+      <Pagination.Content>
+        <Pagination.Item>
+          <Pagination.Previous
+            isDisabled={page <= 1}
+            onPress={() => onPageChange(page - 1)}
+          >
+            <Pagination.PreviousIcon />
+            Anterior
+          </Pagination.Previous>
+        </Pagination.Item>
+        <Pagination.Item>
+          <Pagination.Link isActive aria-current="page">
+            {formatNumber(page)} / {formatNumber(totalPages)}
+          </Pagination.Link>
+        </Pagination.Item>
+        <Pagination.Item>
+          <Pagination.Next
+            isDisabled={page >= totalPages}
+            onPress={() => onPageChange(page + 1)}
+          >
+            Siguiente
+            <Pagination.NextIcon />
+          </Pagination.Next>
+        </Pagination.Item>
+      </Pagination.Content>
+    </Pagination>
+  );
+};
 
 const CaseList = ({
   items,
@@ -150,11 +261,13 @@ const CaseList = ({
         const resolution = resolutionInfo(item);
         return (
           <li key={`${item.source}-${item.id}`}>
-            <Card className="hover:border-primary/40 transition-colors [--card-spacing:--spacing(4)]">
-              <CardContent className="grid items-center gap-3 md:grid-cols-[10rem_minmax(0,1fr)_11rem] md:gap-6">
+            <Card className="hover:border-accent/40 border border-transparent transition-colors">
+              <Card.Content className="grid items-center gap-3 md:grid-cols-[10rem_minmax(0,1fr)_11rem] md:gap-6">
                 <div className="flex flex-wrap items-center gap-2 md:flex-col md:items-start">
-                  <ToneBadge tone={labelInfo.tone}>{labelInfo.label}</ToneBadge>
-                  <span className="text-muted-foreground text-xs tabular-nums">
+                  <Chip color={toneColor(labelInfo.tone)} size="sm">
+                    {labelInfo.label}
+                  </Chip>
+                  <span className="text-muted text-xs tabular-nums">
                     {formatPercent(item.confidence)} de confianza
                   </span>
                 </div>
@@ -162,7 +275,7 @@ const CaseList = ({
                   <p className="line-clamp-2 font-medium wrap-anywhere">
                     {item.content}
                   </p>
-                  <p className="text-muted-foreground mt-1.5 flex flex-wrap gap-x-3 gap-y-1 text-xs tabular-nums">
+                  <p className="text-muted mt-1.5 flex flex-wrap gap-x-3 gap-y-1 text-xs tabular-nums">
                     <span translate="no" title={item.authorId}>
                       {shortId(item.authorId)}
                     </span>
@@ -174,25 +287,25 @@ const CaseList = ({
                 </div>
                 <div className="flex flex-wrap items-center justify-between gap-1 md:flex-col md:items-start">
                   <div>
-                    <ToneBadge tone={resolution.tone}>
+                    <Chip color={toneColor(resolution.tone)} size="sm">
                       {resolution.label}
-                    </ToneBadge>
+                    </Chip>
                     {item.promptPending ? (
-                      <span className="text-warning-subtle-foreground mt-1 block text-xs">
+                      <span className="text-warning-soft-foreground mt-1 block text-xs">
                         Prompt pendiente
                       </span>
                     ) : null}
                   </div>
                   <Button
-                    intent="plain"
+                    variant="ghost"
                     size="sm"
                     onPress={() => onSelect(item)}
                   >
                     Ver caso #{item.id}
-                    <ChevronRightIcon aria-hidden="true" />
+                    <ChevronRightIcon aria-hidden="true" className="size-4" />
                   </Button>
                 </div>
-              </CardContent>
+              </Card.Content>
             </Card>
           </li>
         );
@@ -200,7 +313,7 @@ const CaseList = ({
     </ul>
 
     <div className="mt-4">
-      <Pagination
+      <CasePagination
         page={page}
         pageSize={pageSize}
         total={total}
@@ -241,18 +354,28 @@ const CasesResults = ({
   }
   if (data.items.length === 0) {
     return (
-      <EmptyState
-        icon={<ShieldExclamationIcon aria-hidden="true" className="size-5" />}
-        title={empty.title}
-        description={empty.description}
-        action={
-          search ? (
-            <Button intent="outline" size="sm" onPress={onClearSearch}>
-              Limpiar búsqueda
-            </Button>
-          ) : undefined
-        }
-      />
+      <EmptyState className="border-border flex flex-col items-center justify-center gap-3 rounded-lg border border-dashed px-4 py-10 text-center wrap-anywhere">
+        <span className="text-accent">
+          <ShieldExclamationIcon aria-hidden="true" className="size-5" />
+        </span>
+        <div>
+          <Typography type="body-sm" className="font-medium">
+            {empty.title}
+          </Typography>
+          <Typography
+            type="body-sm"
+            color="muted"
+            className="mx-auto mt-1 max-w-[64ch] text-pretty"
+          >
+            {empty.description}
+          </Typography>
+        </div>
+        {search ? (
+          <Button variant="outline" size="sm" onPress={onClearSearch}>
+            Limpiar búsqueda
+          </Button>
+        ) : null}
+      </EmptyState>
     );
   }
   return (
@@ -343,29 +466,46 @@ const CasesPage = () => {
 
   return (
     <>
-      <PageHeader
-        title="Casos IA"
-        description="Revisa los mensajes y las decisiones de cada filtro."
-        actions={
-          <SearchField
-            id="cases-search"
-            label="Buscar casos por contenido o ID de usuario"
-            value={inputValue}
-            onChange={setInputValue}
-            placeholder="Contenido o ID de usuario"
-          />
-        }
-      />
+      <header className="mb-6 min-w-0">
+        <Typography.Heading level={1}>Casos IA</Typography.Heading>
+        <Typography.Paragraph
+          color="muted"
+          className="mt-1 max-w-[67ch] text-pretty"
+        >
+          Revisa los mensajes y las decisiones de cada filtro.
+        </Typography.Paragraph>
+      </header>
 
-      <CasesControls
-        source={source}
-        status={status}
-        onSourceChange={setSource}
-        onStatusChange={setStatus}
-        aiTotal={aiStats?.total}
-        jobTotal={jobStats?.total}
-        currentStats={currentStats}
-      />
+      <div className="mb-5 flex flex-col gap-3 xl:flex-row xl:items-center xl:justify-between">
+        <CasesControls
+          source={source}
+          status={status}
+          onSourceChange={setSource}
+          onStatusChange={setStatus}
+          aiTotal={aiStats?.total}
+          jobTotal={jobStats?.total}
+          currentStats={currentStats}
+        />
+        <SearchField
+          aria-label="Buscar casos por contenido o ID de usuario"
+          fullWidth
+          value={inputValue}
+          onChange={setInputValue}
+          className="w-full xl:w-76 xl:max-w-full"
+        >
+          <SearchField.Group>
+            <SearchField.SearchIcon />
+            <SearchField.Input
+              id="cases-search"
+              className="w-full"
+              placeholder="Contenido o ID de usuario"
+              autoComplete="off"
+              spellCheck={false}
+            />
+            <SearchField.ClearButton />
+          </SearchField.Group>
+        </SearchField>
+      </div>
 
       <GuildQueryBoundary
         loadingFallback={<TableSkeleton />}

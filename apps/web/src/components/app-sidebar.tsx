@@ -1,13 +1,3 @@
-import {
-  Sidebar,
-  SidebarContent,
-  SidebarFooter,
-  SidebarHeader,
-  SidebarLabel,
-  SidebarRail,
-  SidebarSection,
-  SidebarSectionGroup,
-} from "@midubot/ui/components/ui/sidebar";
 import { Link } from "@tanstack/react-router";
 
 import { AppNav } from "./app-nav";
@@ -16,33 +6,28 @@ import { UserMenu } from "./user-menu";
 
 export const AppSidebar = ({
   user,
+  onNavigate,
 }: {
   user: { name: string; email: string };
+  onNavigate?: () => void;
 }) => (
-  <Sidebar collapsible="dock">
-    <SidebarHeader>
-      <Link
-        to="/"
-        aria-label="midubot"
-        translate="no"
-        className="text-sidebar-foreground focus-visible:inset-ring-sidebar-ring flex items-center gap-2 rounded-lg px-2 py-1 font-sans text-base font-semibold tracking-tight outline-hidden focus-visible:inset-ring"
-      >
-        <BrandMark size={24} />
-        <SidebarLabel className="font-sans text-base font-semibold tracking-tight">
-          midubot
-        </SidebarLabel>
-      </Link>
-    </SidebarHeader>
-    <SidebarContent>
-      <SidebarSectionGroup>
-        <SidebarSection label="Consola">
-          <AppNav />
-        </SidebarSection>
-      </SidebarSectionGroup>
-    </SidebarContent>
-    <SidebarFooter>
+  <div className="bg-sidebar flex h-full flex-col gap-4 p-3">
+    <Link
+      to="/"
+      onClick={onNavigate}
+      aria-label="midubot"
+      translate="no"
+      className="focus-visible:ring-focus flex w-fit items-center gap-2 rounded-lg px-2 py-1.5 font-sans text-lg font-semibold tracking-tight outline-none focus-visible:ring-2"
+    >
+      <BrandMark size={24} />
+      <span>midubot</span>
+    </Link>
+    <div className="flex-1 overflow-y-auto">
+      <p className="text-muted px-2 pb-2 text-xs font-semibold">Consola</p>
+      <AppNav onNavigate={onNavigate} />
+    </div>
+    <div className="border-sidebar-border border-t pt-3">
       <UserMenu user={user} />
-    </SidebarFooter>
-    <SidebarRail />
-  </Sidebar>
+    </div>
+  </div>
 );

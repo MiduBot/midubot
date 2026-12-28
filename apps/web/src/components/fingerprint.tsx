@@ -16,9 +16,7 @@ export const BitGrid = ({
 
   if (!bits) {
     return (
-      <div className="text-muted-foreground font-mono text-xs">
-        {label}: sin datos
-      </div>
+      <div className="text-muted font-mono text-xs">{label}: sin datos</div>
     );
   }
 
@@ -28,19 +26,16 @@ export const BitGrid = ({
     <figure className={className}>
       <div
         aria-hidden="true"
-        className="bg-secondary grid grid-cols-8 gap-px overflow-hidden rounded-md"
+        className="bg-default grid grid-cols-8 gap-px overflow-hidden rounded-md"
       >
         {bits.map((bit, index) => (
           <span
             key={index}
-            className={cn(
-              "aspect-square",
-              bit ? "bg-primary" : "bg-background"
-            )}
+            className={cn("aspect-square", bit ? "bg-accent" : "bg-background")}
           />
         ))}
       </div>
-      <figcaption className="text-muted-foreground mt-2 flex flex-wrap items-center justify-between gap-x-1 text-xs">
+      <figcaption className="text-muted mt-2 flex flex-wrap items-center justify-between gap-x-1 text-xs">
         <span>{label}</span>
         <span className="tabular-nums">{active}/64</span>
       </figcaption>
@@ -63,7 +58,7 @@ export const ColorSignature = ({
     return (
       <div
         className={cn(
-          "bg-secondary text-muted-foreground grid aspect-[4/3] place-items-center font-mono text-xs",
+          "bg-default text-muted grid aspect-[4/3] place-items-center font-mono text-xs",
           className
         )}
       >
@@ -158,10 +153,7 @@ export const ImagePreview = ({
   return (
     <div
       aria-hidden="true"
-      className={cn(
-        "bg-secondary relative size-full overflow-hidden",
-        className
-      )}
+      className={cn("bg-default relative size-full overflow-hidden", className)}
     >
       {showImage ? (
         <img
@@ -184,11 +176,11 @@ export const ImagePreview = ({
       {showImage ? null : fallback}
 
       {showImage && !loaded ? (
-        <div className="bg-secondary absolute inset-0" />
+        <div className="bg-default absolute inset-0" />
       ) : null}
 
       {showImage ? null : (
-        <span className="bg-background text-muted-foreground absolute bottom-2 left-2 max-w-[calc(100%-1rem)] rounded-md px-2 py-1 text-xs">
+        <span className="bg-background text-muted absolute bottom-2 left-2 max-w-[calc(100%-1rem)] rounded-md px-2 py-1 text-xs">
           {fallbackLabel}
         </span>
       )}
