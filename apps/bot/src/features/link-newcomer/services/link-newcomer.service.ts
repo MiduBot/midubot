@@ -1,7 +1,7 @@
 import { db } from "@/db/connection";
-import { guildConfigsTable } from "@midubot/db/schema";
+import { guildConfigsTable, modActionsTable } from "@midubot/db/schema";
 import { appCache } from "@/core/cache";
-import { eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 
 const CACHE_PREFIX = "linknewcomer:";
 const CACHE_TTL_MS = 5 * 60 * 1000;
@@ -66,6 +66,29 @@ export class LinkNewcomerService {
       });
 
     this.invalidate(guildId);
+  }
+
+  static async isUnlocked(guildId: string, userId: string, joinedAt: number, unlockAt: number) {
+    const key = `link-unlock:${guildId}:${userId}:${joinedAt}:${unlockAt}`;
+    if (appCache.has(key)) return true;
+    const row = await db.query.modActionsTable.findFirst({
+      columns: { id: true },
+      where: and(
+        eq(modActionsTable.guildId, guildId),
+        eq(modActionsTable.targetUserId, userId),
+        eq(modActionsTable.actionType, "link_newcomer_unlock"),
+        eq(modActionsTable.detail, JSON.stringify({ joinedAt, unlockAt })),
+      ),
+    });
+    if (row) appCache.set(key, true, unlockAt - Date.now());
+    return !!row;
+  }
+
+  static async unlock(guildId: string, userId: string, joinedAt: number, unlockAt: number, executorId: string) {
+    await db.insert(modActionsTable).values({
+      guildId, targetUserId: userId, executorId, actionType: "link_newcomer_unlock",
+      detail: JSON.stringify({ joinedAt, unlockAt }),
+    });
   }
 
   static invalidate(guildId: string): void {

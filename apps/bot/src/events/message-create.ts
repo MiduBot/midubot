@@ -1,3 +1,4 @@
+import { moderateImageMatches } from "@/features/images/services/image-match.service";
 import { Message } from "discord.js";
 import { env } from "@/config/env";
 import { getCommand } from "@/commands/registry";
@@ -33,6 +34,7 @@ export async function handleMessageCreate(
   if (message.author.bot) return;
   if (await enforceFileFilter(message)) return;
 
+  if (await moderateImageMatches(message)) return;
   if (message.content.startsWith(env.DISCORD_PREFIX)) {
     const args = message.content
       .slice(env.DISCORD_PREFIX.length)

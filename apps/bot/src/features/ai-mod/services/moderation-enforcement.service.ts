@@ -1,3 +1,4 @@
+import { imageControls } from "@/features/images/services/image-controls";
 import {
   ChannelType,
   type GuildMember,
@@ -128,6 +129,7 @@ async function sendRichReviewAlert(input: {
     const lang = await LanguageService.getLanguage(guild.id);
     const t = getTranslation(lang);
     const attachments = attachmentsForMessage(input.target.message);
+    const controls = imageControls(input.files, t.monitor);
     const { embed, components } = buildReviewCard(
       {
         targetId: input.target.targetId,
@@ -136,6 +138,7 @@ async function sendRichReviewAlert(input: {
         content: input.target.message.content || "(image)",
         reportContent: input.report.id === input.target.message.id ? null : input.report.content || null,
         attachments,
+        imageNumbers: new Map(input.files.map((file, index) => [file.sourceUrl ?? "", index + 1])),
         primary: input.evaluations.primary,
         judge: input.evaluations.judge,
         actionLabel: [
@@ -158,7 +161,7 @@ async function sendRichReviewAlert(input: {
       components,
     };
     try {
-      await input.channel.send({ ...payload, files: input.files });
+      await input.channel.send({ ...payload, files: controls.files, components: [...components, ...controls.rows] });
     } catch (error) {
       if (!input.files.length) throw error;
       await input.channel.send(payload);
@@ -193,7 +196,7 @@ export async function enforceAiModDecision(input: AiModEnforcementInput): Promis
   if (!channel || channel.type !== ChannelType.GuildText) return;
   if (guild.members.me && !channel.permissionsFor(guild.members.me)?.has(["ViewChannel", "SendMessages", "EmbedLinks"])) return;
 
-  const durationMs = input.adjudication.kind === "temporary_action" ? ONE_HOUR_MS : ONE_DAY_MS;
+  const defaultDuration = input.adjudication.kind === "temporary_action" ? ONE_HOUR_MS : ONE_DAY_MS;
   const activeTargets: ActiveTarget[] = [];
   for (const adjudicatedTarget of input.adjudication.targets) {
     const message = input.messagesByIndex.get(adjudicatedTarget.candidateIndex);
@@ -223,7 +226,7 @@ export async function enforceAiModDecision(input: AiModEnforcementInput): Promis
     try {
       evidenceFiles.set(
         target.targetId,
-        await prepareEvidenceFiles(attachmentsForMessage(target.message)),
+        await prepareEvidenceFiles(attachmentsForMessage(target.message), fetch, 10),
       );
     } catch (error) {
       logger.warn(`ai-mod: failed to prepare evidence files: ${error}`);
@@ -233,15 +236,28 @@ export async function enforceAiModDecision(input: AiModEnforcementInput): Promis
 
   const bannedTargets = new Set<number>();
   const timeoutResults = new Map<number, number>();
+  const highConfidenceAuthors = new Set<string>();
   const timeoutTargets = new Map<string, ActiveTarget>();
   for (const target of activeTargets) {
+    const confirmed = [input.evaluations.primary, input.evaluations.judge].every(attempt =>
+      attempt.status === "ok" && attempt.evaluation.outcome === "violation" &&
+      attempt.evaluation.confidence >= 0.95 && attempt.evaluation.targets.some(item =>
+        item.candidateIndex === target.candidateIndex && item.label === target.label
+      )
+    );
+    if (confirmed) highConfidenceAuthors.add(target.message.author.id);
     timeoutTargets.set(target.message.author.id, timeoutTargets.get(target.message.author.id) ?? target);
   }
   await Promise.all(
     [...timeoutTargets].map(async ([authorId, target]) => {
       const member = await findMember(input.report, target.message);
-      if (!member || member.isCommunicationDisabled()) return;
-      if (input.banRepeatOffender && member.bannable && target.label === "malicious" &&
+      if (!member) return;
+      const confirmed = highConfidenceAuthors.has(authorId);
+      const durationMs = confirmed ? ONE_DAY_MS : defaultDuration;
+      const active = member.isCommunicationDisabled();
+      if (active && (!confirmed || !member.communicationDisabledUntilTimestamp ||
+          member.communicationDisabledUntilTimestamp >= Date.now() + durationMs)) return;
+      if (!active && input.banRepeatOffender && member.bannable && target.label === "malicious" &&
           input.adjudication.kind === "auto_violation") {
         const ban = await ModerationActionCoordinator.ban({
           runId: input.runId, targetId: target.targetId, guildId: guild.id, messageId: target.message.id,
@@ -303,7 +319,7 @@ export async function enforceAiModDecision(input: AiModEnforcementInput): Promis
         deleted,
         banned,
         timeoutUntil,
-        durationMs,
+        durationMs: highConfidenceAuthors.has(target.message.author.id) ? ONE_DAY_MS : defaultDuration,
         caseId,
         files: evidenceFiles.get(target.targetId) ?? [],
       });

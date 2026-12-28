@@ -1,3 +1,4 @@
+import { moderateImageMatches } from "@/features/images/services/image-match.service";
 import type { Message, PartialMessage } from "discord.js";
 import { containsImageUrl } from "@/core/discord/moderation";
 import { monitorImages } from "@/features/images";
@@ -12,12 +13,14 @@ export async function handleMessageUpdate(
   if (
     !previous.partial &&
     previous.content === current.content &&
+    previous.embeds?.length === current.embeds?.length &&
     previous.attachments.size === current.attachments.size &&
     current.attachments.every((file) => previous.attachments.has(file.id))
   ) return;
 
-  if (!current.attachments.size && !containsImageUrl(current.content ?? "")) return;
+  if (!current.attachments.size && !current.embeds?.length && !containsImageUrl(current.content ?? "")) return;
   const message = current.partial ? await current.fetch() : current;
   if (message.author.bot || await enforceFileFilter(message, previous)) return;
+  if (await moderateImageMatches(message)) return;
   await monitorImages(message);
 }

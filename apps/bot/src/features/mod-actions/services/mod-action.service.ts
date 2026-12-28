@@ -9,6 +9,7 @@ export type ActionType =
   | "image_duplicate"
   | "link_cooldown"
   | "link_newcomer"
+  | "link_newcomer_unlock"
   | "line_filter";
 
 export class ModActionService {

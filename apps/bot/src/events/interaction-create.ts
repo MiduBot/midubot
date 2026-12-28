@@ -1,3 +1,6 @@
+import { unlockNewcomerLinks } from "@/features/link-newcomer/handlers/unlock.handler";
+import { saveAlertImage } from "@/features/images/handlers/save-alert-image";
+import { undoImageTimeout } from "@/features/images/services/image-alert";
 import { MessageFlags, Interaction, StringSelectMenuInteraction, CacheType } from "discord.js";
 import { handleReportContextMenu } from "@/features/reports";
 import { handlePuffContextMenu } from "@/features/puff";
@@ -51,6 +54,18 @@ export async function handleInteractionCreate(
     }
 
     if (interaction.isButton()) {
+      if (interaction.customId.startsWith("linkunlock:")) {
+        await unlockNewcomerLinks(interaction);
+        return;
+      }
+      if (interaction.customId.startsWith("saveimage:")) {
+        await saveAlertImage(interaction);
+        return;
+      }
+      if (interaction.customId.startsWith("imageundo:")) {
+        await undoImageTimeout(interaction);
+        return;
+      }
       if (interaction.customId.startsWith("modreview_")) {
         await handleModerationReviewButton(interaction);
         return;

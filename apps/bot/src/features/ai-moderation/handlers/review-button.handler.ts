@@ -124,6 +124,6 @@ export async function handleModerationReviewButton(
     return;
   }
 
-  await interaction.message.edit({ components: [] });
+  await interaction.message.edit({ components: interaction.message.components?.slice(1).map(row => row.toJSON()) ?? [] });
   await interaction.reply({ content: t.aiMod.review_confirmed, flags: MessageFlags.Ephemeral });
 }

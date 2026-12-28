@@ -18,6 +18,7 @@ export interface ReviewCardInput {
   content: string;
   reportContent: string | null;
   attachments: ModerationCandidate["attachments"];
+  imageNumbers?: ReadonlyMap<string, number>;
   primary: EvaluationAttempt;
   judge: EvaluationAttempt;
   actionLabel: string;
@@ -43,39 +44,47 @@ function percent(value: number): string {
   return `${Math.round(value * 100)}%`;
 }
 
-function evaluationField(attempt: EvaluationAttempt): string {
+function evaluationField(attempt: EvaluationAttempt, t: Translations): string {
   if (attempt.status !== "ok") {
-    return `${attempt.status}: ${neutralizeMentions(attempt.error ?? "no details")}`;
+    return neutralizeMentions([attempt.status, attempt.error].filter(Boolean).join(" · "));
   }
-
-  const evaluation = attempt.evaluation;
-  const targets = evaluation.targets.length === 0
-    ? "allow"
-    : evaluation.targets.map((target) => {
-        const evidence = target.evidence.length === 0
-          ? "no evidence"
-          : target.evidence
-              .map((item) => `"${neutralizeMentions(item.quote)}" [${neutralizeMentions(item.policyTag)}]`)
-              .join("; ");
-        return `${neutralizeMentions(target.label)}: ${evidence}`;
-      }).join("\n");
-
-  return [
-    `Outcome: ${neutralizeMentions(evaluation.outcome)}`,
-    `Confidence: ${percent(evaluation.confidence)}`,
-    `Evidence: ${targets}`,
-    `Reason: ${neutralizeMentions(evaluation.reason || "—")}`,
-  ].join("\n");
+  const { outcome, confidence, targets, reason } = attempt.evaluation;
+  const verdict = {
+    violation: t.aiMod.review_violation,
+    allow: t.aiMod.review_allow,
+    abstain: t.aiMod.review_abstain,
+  }[outcome];
+  const summary = verdict + " · " + t.aiMod.field_confidence + " **" + percent(confidence) + "**";
+  if (outcome === "violation" && targets.length && targets.every(target =>
+    target.label === "malicious" && target.evidence.length &&
+    target.evidence.every(item => item.policyTag === "spam_cross_channel_image" && item.quote === "(image)")
+  )) {
+    return summary + "\n" + t.aiMod.review_spam_images;
+  }
+  const details = targets.map(target => [
+    target.label,
+    ...target.evidence.map(item => item.quote === "(image)" ? item.policyTag : "“" + item.quote + "” [" + item.policyTag + "]"),
+  ].join(" · "));
+  return neutralizeMentions([summary, ...details, reason].filter(Boolean).join("\n"));
 }
 
-function attachmentField(
-  attachments: ModerationCandidate["attachments"],
-): string {
-  if (attachments.length === 0) return "—";
-  return attachments
-    .map((attachment) => `${neutralizeMentions(attachment.name)} - ${neutralizeMentions(attachment.url)}`)
-    .join("\n")
-    .slice(0, 1_024);
+function attachmentField({ attachments, imageNumbers }: ReviewCardInput, label: string): string {
+  let imageIndex = 0;
+  let result = "";
+  for (const [index, attachment] of attachments.entries()) {
+    const name = neutralizeMentions(attachment.name).replace(/[\[\]\\\r\n]/g, "_").slice(0, 80) || String(index + 1);
+    const url = attachment.url.replaceAll(")", "%29").replaceAll("(", "%28");
+    const link = "[" + name + "](" + url + ")";
+    const line = /^https?:\/\//i.test(url) && result.length + link.length < 1000 ? link : name;
+    const number = attachment.contentType?.startsWith("image/")
+      ? (imageNumbers ? imageNumbers.get(attachment.url) : ++imageIndex)
+      : undefined;
+    const prefix = number ? "(" + label + " " + number + ") " : "";
+    const item = (result ? "\n- " : "- ") + prefix + line;
+    if (result.length + item.length > 1010) return result + "\n- +" + (attachments.length - index);
+    result += item;
+  }
+  return result;
 }
 
 export function buildReviewCard(
@@ -88,51 +97,45 @@ export function buildReviewCard(
   const firstImage = input.attachments.find((attachment) =>
     attachment.contentType?.startsWith("image/"),
   );
-  const fields = [
-    {
-      name: t.aiMod.field_report,
-      value: neutralizeMentions(input.reportContent || "(no report)").slice(0, 512),
-      inline: false,
-    },
-    {
-      name: t.aiMod.review_classifier,
-      value: evaluationField(input.primary).slice(0, 1_024),
-      inline: false,
-    },
-    {
-      name: t.aiMod.review_judge,
-      value: evaluationField(input.judge).slice(0, 1_024),
-      inline: false,
-    },
-    {
-      name: t.aiMod.field_action,
-      value: neutralizeMentions(input.actionLabel || "—"),
-      inline: false,
-    },
-    {
-      name: t.aiMod.review_attachments,
-      value: attachmentField(input.attachments),
-      inline: false,
-    },
-  ];
-
+  const fields: { name: string; value: string; inline: boolean }[] = [];
+  function add(name: string, value: string, inline = false) {
+    fields.push({ name, value: value.slice(0, 1024), inline });
+  }
+  const enforcement = input.enforcement;
+  const expires = enforcement && enforcement.timeoutUntil > Date.now()
+    ? " · <t:" + Math.floor(enforcement.timeoutUntil / 1000) + ":R>" : "";
+  add(t.aiMod.field_action, neutralizeMentions(input.actionLabel || "—") + expires);
+  if (enforcement) {
+    add(t.aiMod.field_author, "<@" + enforcement.authorId + ">", true);
+    add(t.aiMod.field_channel, "<#" + enforcement.channelId + ">", true);
+  }
   if (input.imageMatch) {
-    fields.splice(0, 3, {
-      name: t.monitor.matched_image,
-      value: neutralizeMentions(input.imageMatch).slice(0, 1024),
-      inline: false,
-    });
+    add(t.monitor.matched_image, neutralizeMentions(input.imageMatch));
+  } else {
+    const primary = evaluationField(input.primary, t);
+    const judge = evaluationField(input.judge, t);
+    if (primary === judge) {
+      add(t.aiMod.review_classifier + " · " + t.aiMod.review_judge, primary);
+    } else {
+      add(t.aiMod.review_classifier, primary.slice(0, 850));
+      add(t.aiMod.review_judge, judge.slice(0, 850));
+    }
+    const report = input.reportContent?.trim();
+    if (report) add(t.aiMod.field_report, /^<@&\d+>$/.test(report)
+      ? t.aiMod.review_role_report : neutralizeMentions(report).slice(0, 400));
+  }
+  if (input.attachments.length) {
+    add(t.aiMod.review_attachments + " (" + input.attachments.length + ")", attachmentField(input, t.monitor.image_label));
   }
   const embed = new EmbedBuilder()
     .setColor(input.pending ? 0xffaa00 : 0x5865f2)
     .setTitle(input.imageMatch ? t.monitor.duplicate_title : input.enforcement ? t.aiMod.auto_title : `${input.feature}: ${t.aiMod.review_title}`)
-    .setDescription(`**${t.aiMod.field_message}**\n${truncateContent(input.content)}`)
     .addFields(fields)
     .setFooter({ text: neutralizeMentions(input.caseRef) })
     .setTimestamp();
 
-  if (input.enforcement) {
-    embed.addFields({ name: t.aiMod.field_author, value: `<@${input.enforcement.authorId}> · <#${input.enforcement.channelId}>` });
+  if (input.content.trim() && !(input.content === "(image)" && firstImage)) {
+    embed.setDescription("**" + t.aiMod.field_message + "**\n" + truncateContent(input.content));
   }
   if (firstImage) embed.setImage(firstImage.url);
 

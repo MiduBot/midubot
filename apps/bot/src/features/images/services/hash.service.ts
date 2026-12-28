@@ -58,52 +58,55 @@ export class ImageHashService {
       }
 
       const buffer = Buffer.from(await response.arrayBuffer());
-      const metadata = await sharp(buffer).metadata();
-      const width = metadata.width ?? 0;
-      const height = metadata.height ?? 0;
-
-      const [dhashPixels, phashPixels, ahashPixels, colorPixels] =
-        await Promise.all([
-          sharp(buffer)
-            .resize(9, 8, { fit: "fill" })
-            .grayscale()
-            .toColourspace("b-w")
-            .raw()
-            .toBuffer(),
-          sharp(buffer)
-            .resize(32, 32, { fit: "fill" })
-            .grayscale()
-            .toColourspace("b-w")
-            .raw()
-            .toBuffer(),
-          sharp(buffer)
-            .resize(8, 8, { fit: "fill" })
-            .grayscale()
-            .toColourspace("b-w")
-            .raw()
-            .toBuffer(),
-          sharp(buffer)
-            .resize(4, 4, { fit: "fill" })
-            .removeAlpha()
-            .toColourspace("srgb")
-            .raw()
-            .toBuffer(),
-        ]);
-
-      return {
-        sha256: createHash("sha256").update(buffer).digest("hex"),
-        dhash: this.computeDHash(dhashPixels),
-        phash: this.computePHash(phashPixels),
-        ahash: this.computeAHash(ahashPixels),
-        colorSig: colorPixels.toString("hex"),
-        width,
-        height,
-      };
-    } catch (error: unknown) {
-      const msg = error instanceof Error ? error.message : String(error);
-      logger.warn(`Failed to process image at ${url}: ${msg}`);
+      return await this.fingerprint(buffer);
+    } catch (error) {
+      logger.warn(`Failed to process image at ${url}: ${error}`);
       return null;
     }
+  }
+
+  static async fingerprint(buffer: Buffer): Promise<ImageFingerprint> {
+    const metadata = await sharp(buffer).metadata();
+    const width = metadata.width ?? 0;
+    const height = metadata.height ?? 0;
+
+    const [dhashPixels, phashPixels, ahashPixels, colorPixels] =
+      await Promise.all([
+        sharp(buffer)
+          .resize(9, 8, { fit: "fill" })
+          .grayscale()
+          .toColourspace("b-w")
+          .raw()
+          .toBuffer(),
+        sharp(buffer)
+          .resize(32, 32, { fit: "fill" })
+          .grayscale()
+          .toColourspace("b-w")
+          .raw()
+          .toBuffer(),
+        sharp(buffer)
+          .resize(8, 8, { fit: "fill" })
+          .grayscale()
+          .toColourspace("b-w")
+          .raw()
+          .toBuffer(),
+        sharp(buffer)
+          .resize(4, 4, { fit: "fill" })
+          .removeAlpha()
+          .toColourspace("srgb")
+          .raw()
+          .toBuffer(),
+      ]);
+
+    return {
+      sha256: createHash("sha256").update(buffer).digest("hex"),
+      dhash: this.computeDHash(dhashPixels),
+      phash: this.computePHash(phashPixels),
+      ahash: this.computeAHash(ahashPixels),
+      colorSig: colorPixels.toString("hex"),
+      width,
+      height,
+    };
   }
 
   static async downloadAndHash(url: string): Promise<string> {

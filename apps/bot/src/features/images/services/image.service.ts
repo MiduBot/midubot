@@ -28,6 +28,8 @@ export interface SimilarImageMatch extends StoredImage {
   distance: number;
 }
 
+export class DuplicateImageError extends Error {}
+
 export class ImageService {
   static async addImage(
     guildId: string,
@@ -51,7 +53,7 @@ export class ImageService {
       });
 
       if (existing) {
-        throw new Error(
+        throw new DuplicateImageError(
           `Image with hash ${fingerprint.dhash} already exists in this server`,
         );
       }
@@ -71,6 +73,7 @@ export class ImageService {
       appCache.deleteByPrefix(`${CACHE_PREFIX}${guildId}:`);
       logger.info(`Image added successfully: ${name} in guild ${guildId}`);
     } catch (error) {
+      if (error instanceof DuplicateImageError) throw error;
       logger.error(`Failed to add image ${name} in guild ${guildId}`, error);
       throw error;
     }
