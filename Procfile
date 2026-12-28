@@ -1,2 +1,2 @@
-release: bun db:push
-worker: bun start
+release: bun run db:push
+worker: bun run start

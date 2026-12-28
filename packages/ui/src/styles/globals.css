@@ -1,0 +1,152 @@
+@import "tailwindcss";
+@import "@heroui/styles";
+
+@source "../../../../apps/web/src/**/*.{ts,tsx}";
+@source "../../src/**/*.{ts,tsx}";
+
+@theme inline {
+    --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji";
+    --font-mono: "Geist Mono", 'ui-monospace', 'SFMono-Regular', 'Menlo', 'Monaco', 'Consolas', '"Liberation Mono"', '"Courier New"', 'monospace';
+    --font-sans--font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+    --font-mono--font-feature-settings: "ss02", "zero";
+
+    --color-sidebar: var(--sidebar);
+    --color-sidebar-border: var(--sidebar-border);
+    --color-hero: var(--hero);
+    --color-hero-border: var(--hero-border);
+    --color-hero-raised: var(--hero-raised);
+    --color-hero-raised-border: var(--hero-raised-border);
+    --color-hero-raised-hover: var(--hero-raised-hover);
+    --color-control-border: var(--control-border);
+}
+
+:root,
+.dark,
+[data-theme="dark"] {
+    color-scheme: dark;
+
+    /* Ink & ember palette — HeroUI semantic tokens */
+    --background: oklch(15.93% 0.0066 270.98);
+    --foreground: oklch(96.1% 0.0083 91.48);
+
+    --surface: oklch(20.14% 0.0101 276.52);
+    --surface-foreground: var(--foreground);
+    --surface-secondary: oklch(22.32% 0.0098 276.61);
+    --surface-secondary-foreground: var(--foreground);
+    --surface-tertiary: oklch(24.4% 0.0118 270.9);
+    --surface-tertiary-foreground: var(--foreground);
+    --surface-hover: oklch(23.13% 0.012 270.86);
+
+    --overlay: oklch(21.02% 0.01 276.56);
+    --overlay-foreground: var(--foreground);
+
+    --muted: oklch(68.58% 0.0103 93.62);
+
+    --default: oklch(24.4% 0.0118 270.9);
+    --default-foreground: oklch(91.65% 0.0128 86.83);
+    --default-soft: color-mix(in oklab, var(--default) 80%, transparent);
+    --default-soft-foreground: var(--default-foreground);
+    --default-soft-hover: color-mix(in oklab, var(--default) 92%, transparent);
+
+    --border: oklch(27.46% 0.013 279.07);
+    --separator: oklch(26.23% 0.0131 279.02);
+    --focus: oklch(96.1% 0.0083 91.48);
+    --link: oklch(78.8% 0.1336 47.82);
+
+    --field-background: oklch(20.14% 0.0101 276.52);
+    --field-foreground: var(--foreground);
+    --field-placeholder: var(--muted);
+
+    --accent: oklch(72.58% 0.1782 43.19);
+    --accent-foreground: oklch(16.96% 0.0322 53.56);
+    --accent-hover: oklch(76.44% 0.1494 45.48);
+    --accent-soft: color-mix(in oklab, var(--accent) 16%, transparent);
+    --accent-soft-foreground: oklch(79.18% 0.1309 47.93);
+    --accent-soft-hover: color-mix(in oklab, var(--accent) 22%, transparent);
+
+    --success: oklch(73.83% 0.1416 159.47);
+    --success-foreground: oklch(20.12% 0.0264 159.49);
+    --success-soft: color-mix(in oklab, var(--success) 16%, transparent);
+    --success-soft-foreground: oklch(82.53% 0.1319 159.93);
+    --success-soft-hover: color-mix(in oklab, var(--success) 22%, transparent);
+
+    --warning: oklch(80.9% 0.1379 85.2);
+    --warning-foreground: oklch(22.48% 0.0379 84.03);
+    --warning-soft: color-mix(in oklab, var(--warning) 16%, transparent);
+    --warning-soft-foreground: oklch(84.88% 0.1216 86.63);
+    --warning-soft-hover: color-mix(in oklab, var(--warning) 22%, transparent);
+
+    --danger: oklch(69.59% 0.1645 22.29);
+    --danger-foreground: oklch(18.4% 0.0482 23.07);
+    --danger-soft: color-mix(in oklab, var(--danger) 16%, transparent);
+    --danger-soft-foreground: oklch(77.03% 0.1356 20.68);
+    --danger-soft-hover: color-mix(in oklab, var(--danger) 22%, transparent);
+
+    --backdrop: rgb(5 4 3 / 0.6);
+
+    /* Border-led depth: no theatrical shadows */
+    --surface-shadow: 0 0 0 1px var(--border);
+    --overlay-shadow: 0 0 0 1px var(--control-border);
+    --field-shadow: 0 0 0 1px var(--control-border);
+
+    /* Bento surfaces and chart series */
+    --sidebar: oklch(17.84% 0.0084 274.41);
+    --sidebar-border: oklch(25.81% 0.0132 279.01);
+    --hero: oklch(19.94% 0.0088 59.12);
+    --hero-border: oklch(30.53% 0.0238 53.18);
+    --hero-raised: oklch(23.08% 0.0109 60.9);
+    --hero-raised-border: oklch(28.99% 0.0194 56.84);
+    --hero-raised-hover: oklch(25.94% 0.0153 53.86);
+    --control-border: oklch(35.78% 0.0158 275.65);
+
+    --chart-image: oklch(72.58% 0.1782 43.19);
+    --chart-newcomer: oklch(73.83% 0.1416 159.47);
+    --chart-puff: oklch(80.9% 0.1379 85.2);
+    --chart-report: oklch(81.84% 0.0191 86.16);
+    --chart-cooldown: oklch(74.21% 0.0782 242.01);
+    --chart-line: oklch(69.59% 0.1645 22.29);
+}
+
+@layer base {
+  body {
+    background-color: var(--background);
+    color: var(--foreground);
+    }
+}
+
+/* Bento component language: 8px controls, 6px chips, 12px surfaces */
+.button,
+.button--icon-only {
+  border-radius: var(--radius-lg);
+}
+
+.button--outline {
+  border-color: var(--control-border);
+}
+
+.chip {
+  border-radius: var(--radius-md);
+}
+
+.card,
+.alert,
+.popover,
+.modal,
+.alert-dialog,
+.toast,
+.accordion--surface,
+.dropdown__popover,
+.select__popover {
+  border-radius: var(--radius-xl);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

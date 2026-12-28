@@ -1,0 +1,34 @@
+{
+  "name": "@midubot/db",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./schema": "./src/schema/index.ts",
+    "./*": "./src/*.ts"
+  },
+  "scripts": {
+    "build": "tsc -b",
+    "check-types": "tsc -b",
+    "db:generate": "varlock run -- drizzle-kit generate",
+    "db:migrate": "varlock run -- drizzle-kit migrate",
+    "db:push": "varlock run -- drizzle-kit push",
+    "db:studio": "varlock run -- drizzle-kit studio",
+    "lint": "ultracite check"
+  },
+  "dependencies": {
+    "@libsql/client": "catalog:",
+    "drizzle-orm": "catalog:",
+    "zod": "catalog:"
+  },
+  "devDependencies": {
+    "@midubot/config": "workspace:*",
+    "@types/node": "25.9.1",
+    "drizzle-kit": "0.31.11",
+    "typescript": "catalog:"
+  },
+  "varlock": {
+    "loadPath": "../../"
+  }
+}

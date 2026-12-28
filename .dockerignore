@@ -1,0 +1,12 @@
+.git
+node_modules
+**/node_modules
+dist
+**/dist
+.turbo
+.superpowers
+.worktrees
+.env
+.env.*
+*.log
+apps/web/src/routeTree.gen.ts

@@ -1,0 +1,63 @@
+{
+  "name": "web",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "tsc -b ../../packages/api && vite build",
+    "serve": "vite preview",
+    "dev": "vite dev",
+    "test": "bun test --isolate",
+    "check-types": "tsc -b ../../packages/api && vite build && tsc --noEmit",
+    "lint": "ultracite check",
+    "auth:seed": "varlock run -- bun scripts/seed-admin.ts"
+  },
+  "dependencies": {
+    "@fontsource/geist-mono": "^6.0.1",
+    "@fontsource/inter": "^6.0.1",
+    "@heroicons/react": "^2.2.0",
+    "@heroui/react": "3.2.9",
+    "@heroui/styles": "3.2.9",
+    "@internationalized/date": "^3.12.4",
+    "@libsql/client": "catalog:",
+    "@midubot/api": "workspace:*",
+    "@midubot/auth": "workspace:*",
+    "@midubot/db": "workspace:*",
+    "@midubot/ui": "workspace:*",
+    "@orpc/client": "catalog:",
+    "@orpc/openapi": "catalog:",
+    "@orpc/server": "catalog:",
+    "@orpc/tanstack-query": "^1.17.3",
+    "@orpc/zod": "catalog:",
+    "@tailwindcss/vite": "^4.3.5",
+    "@tanstack/react-form": "^1.33.6",
+    "@tanstack/react-query": "^5.108.7",
+    "@tanstack/react-router": "^1.171.0",
+    "@tanstack/react-router-ssr-query": "^1.167.3",
+    "@tanstack/react-start": "^1.170.1",
+    "better-auth": "catalog:",
+    "libsql": "catalog:",
+    "react": "catalog:",
+    "react-aria": "^3.54.0",
+    "react-aria-components": "^1.23.0",
+    "react-dom": "catalog:",
+    "recharts": "^3.11.3",
+    "tailwindcss": "catalog:",
+    "zod": "catalog:",
+    "zustand": "^5.1.1"
+  },
+  "devDependencies": {
+    "@midubot/config": "workspace:*",
+    "@testing-library/dom": "^10.4.2",
+    "@testing-library/react": "^16.3.3",
+    "@types/react": "catalog:",
+    "@types/react-dom": "catalog:",
+    "@vitejs/plugin-react": "^6.3.1",
+    "jsdom": "^31.3.0",
+    "typescript": "catalog:",
+    "vite": "^8.4.4",
+    "web-vitals": "^6.2.3"
+  },
+  "varlock": {
+    "loadPath": "../../"
+  }
+}
