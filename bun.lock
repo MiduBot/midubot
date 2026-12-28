@@ -19,7 +19,7 @@
     },
     "apps/bot": {
       "name": "midubot",
-      "version": "4.3.0",
+      "version": "4.4.0",
       "dependencies": {
         "@ai-sdk/openai-compatible": "3.0.110",
         "@libsql/client": "catalog:",
