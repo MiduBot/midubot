@@ -84,6 +84,34 @@ describe("buildReviewCard", () => {
     const data = result.embed.toJSON();
 
     expect(data.image?.url).toBe("https://cdn.test/0.png");
-    expect(JSON.stringify(data.fields)).toContain("2.png");
+    expect(data.fields?.at(-1)?.value).toBe(attachments.map((file, index) =>
+      "- (Imagen " + (index + 1) + ") [" + file.name + "](" + file.url + ")"
+    ).join("\n"));
   });
+});
+
+it("summarizes matching image spam decisions without repeating placeholders or filenames", () => {
+  const evaluation = ok("malicious");
+  if (evaluation.status !== "ok") throw new Error();
+  evaluation.evaluation.targets[0].evidence = [{ quote: "(image)", policyTag: "spam_cross_channel_image" }];
+  const { embed } = buildReviewCard(makeInput({
+    content: "(image)", reportContent: "<@&123>", primary: evaluation, judge: evaluation,
+    enforcement: { authorId: "123", channelId: "456", timeoutUntil: 0 },
+  }), es);
+  const data = embed.toJSON();
+  expect(data.description).toBeUndefined();
+  expect(data.fields?.[0].name).toBe(es.aiMod.field_action);
+  const text = data.fields?.map(field => field.value).join("\n") ?? "";
+  expect(text).toContain(es.aiMod.review_spam_images);
+  expect(text.match(/95%/g)).toHaveLength(1);
+  expect(text).not.toContain("(image)");
+  expect(text).not.toContain("<@&");
+  expect(text).toContain("- (Imagen 1) [first.png](https://cdn.test/first.png)\n- [manual.pdf](https://cdn.test/manual.pdf)");
+});
+
+it("keeps differing decisions separate", () => {
+  const { embed } = buildReviewCard(makeInput({ judge: ok("selfpromo") }), es);
+  const names = embed.toJSON().fields?.map(field => field.name);
+  expect(names).toContain(es.aiMod.review_classifier);
+  expect(names).toContain(es.aiMod.review_judge);
 });

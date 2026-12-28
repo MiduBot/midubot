@@ -222,6 +222,32 @@ describe("enforceAiModDecision", () => {
     expect(target1.delete).toHaveBeenCalledTimes(1);
   });
 
+  it.each([[0.95, 1, 1], [0.94, 1, 0], [0.95, 48, 0]])(
+    "checks confidence %f and existing timeout of %i hours before extending",
+    async (confidence, hours, calls) => {
+      const { report, target1 } = setup();
+      const member = createMockMember({ id: "author-1", moderatable: true });
+      Object.assign(member, {
+        isCommunicationDisabled: () => true,
+        communicationDisabledUntilTimestamp: Date.now() + hours * 3600000,
+      });
+      report.guild!.members.fetch = mock(async () => member);
+      const targets = [{ candidateIndex: 0, label: "malicious" as const, evidence: [] }];
+      const attempt = { status: "ok" as const, evaluation: {
+        ...evaluations.primary.evaluation, confidence, targets,
+      }};
+      await enforceAiModDecision({
+        report, runId: 11,
+        targetIdsByCandidate: new Map([[0, 101]]),
+        messagesByIndex: new Map([[0, target1]]),
+        adjudication: { kind: "temporary_action", targets, reason: "temporary_agreement" },
+        evaluations: { ...evaluations, primary: attempt, judge: attempt },
+      });
+      expect(safeTimeoutMock).toHaveBeenCalledTimes(calls);
+      if (calls) expect(safeTimeoutMock.mock.calls[0]?.[1]).toBe(86400000);
+    },
+  );
+
   it("uses one-hour timeout for temporary actions", async () => {
     const { report, target1 } = setup();
 
