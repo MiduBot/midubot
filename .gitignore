@@ -50,6 +50,11 @@ report.[0-9]_.[0-9]_.[0-9]_.[0-9]_.json
 .kilo/
 .openlogs/
 ai-test.ts
+.agents/
+.claude/
+.codex/
+.cursor/
+.devin/
 # git worktrees
 .worktrees/
 .superpowers/
