@@ -6,7 +6,8 @@ dist
 .turbo
 .superpowers
 .worktrees
-.env
-.env.*
+**/.env
+**/.env.*
+!.env.schema
 *.log
 apps/web/src/routeTree.gen.ts
