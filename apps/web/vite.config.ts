@@ -4,6 +4,9 @@ import { varlockVitePlugin } from "@varlock/vite-integration";
 import viteReact from "@vitejs/plugin-react";
 import { defineConfig } from "vite";
 
+const skipEnvValidation =
+  process.env.CI === "true" || process.env.SKIP_ENV_VALIDATION === "1";
+
 export default defineConfig({
   server: {
     host: "::",
@@ -12,5 +15,10 @@ export default defineConfig({
   resolve: {
     tsconfigPaths: true,
   },
-  plugins: [varlockVitePlugin(), tailwindcss(), tanstackStart(), viteReact()],
+  plugins: [
+    ...(skipEnvValidation ? [] : [varlockVitePlugin()]),
+    tailwindcss(),
+    tanstackStart(),
+    viteReact(),
+  ],
 });
