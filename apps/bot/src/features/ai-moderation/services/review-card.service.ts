@@ -72,7 +72,7 @@ function attachmentField({ attachments, imageNumbers }: ReviewCardInput, label: 
   let imageIndex = 0;
   let result = "";
   for (const [index, attachment] of attachments.entries()) {
-    const name = neutralizeMentions(attachment.name).replace(/[\[\]\\\r\n]/g, "_").slice(0, 80) || String(index + 1);
+    const name = neutralizeMentions(attachment.name).replace(/[[\]\\\r\n]/g, "_").slice(0, 80) || String(index + 1);
     const url = attachment.url.replaceAll(")", "%29").replaceAll("(", "%28");
     const link = "[" + name + "](" + url + ")";
     const line = /^https?:\/\//i.test(url) && result.length + link.length < 1000 ? link : name;

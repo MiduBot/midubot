@@ -32,7 +32,7 @@ function spreadingLinks(message: Message, urls: string[], joinedAt: number, bloc
     try {
       const url = new URL(raw);
       url.hash = "";
-      for (const param of [...url.searchParams.keys()]) {
+      for (const param of new Set(url.searchParams.keys())) {
         if (/^(utm_|fbclid$|gclid$)/i.test(param)) url.searchParams.delete(param);
       }
       return url.href;
