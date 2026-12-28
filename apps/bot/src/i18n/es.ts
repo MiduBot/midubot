@@ -265,6 +265,8 @@ export const es = {
     user_not_found: "❌ Usuario no encontrado.",
     reset_done:
       "✅ Historial de {user} en {channel} eliminado ({n} registro(s)).",
+    blocked_warn_project: "<@{user}>, ya compartiste enlaces en este canal. Puedes volver a enviarlos a partir del {retry}.",
+    blocked_warn_count: "<@{user}>, puedes incluir hasta {max} enlaces por mensaje. Reduce el n?mero de enlaces y vuelve a enviarlo.",
     blocked_warn_same:
       "<@{user}>, ese enlace ya fue enviado en este canal. Podrás reenviarlo en {retry}.",
     blocked_warn_rate:

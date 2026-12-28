@@ -264,6 +264,8 @@ export const en = {
     user_not_found: "❌ User not found.",
     reset_done:
       "✅ History for {user} on {channel} cleared ({n} entry/entries).",
+    blocked_warn_project: "<@{user}>, you already shared links here. You can post them again on {retry}.",
+    blocked_warn_count: "<@{user}>, you can include up to {max} links per message. Remove the extra links and try again.",
     blocked_warn_same:
       "<@{user}>, that link was already sent in this channel. You can resend it in {retry}.",
     blocked_warn_rate:
