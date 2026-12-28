@@ -50,8 +50,10 @@ report.[0-9]_.[0-9]_.[0-9]_.[0-9]_.json
 .kilo/
 .openlogs/
 ai-test.ts
+.agent/
 .agents/
 .claude/
+.commandcode/
 .codex/
 .cursor/
 .devin/
