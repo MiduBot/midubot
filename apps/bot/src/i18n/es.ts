@@ -368,7 +368,7 @@ export const es = {
     mode: "Modo de moderación IA: {mode}",
     auto_title: "Moderación automática",
     auto_deleted: "Mensaje eliminado",
-    auto_kept: "Mensaje sin eliminar",
+    auto_kept: "Borrado sin confirmar · Revisar mensaje",
     auto_timeout: "Timeout aplicado",
     auto_no_timeout: "No se aplicó un nuevo timeout",
     undo: "Deshacer y marcar como permitido",

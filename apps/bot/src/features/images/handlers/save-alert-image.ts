@@ -3,6 +3,7 @@ import { LanguageService } from "@/features/language";
 import { getTranslation } from "@/i18n";
 import { DuplicateImageError, ImageService } from "../services/image.service";
 import { logger } from "@/core/logger";
+import { queueSavedImageSweep } from "../services/image-match.service";
 
 const saving = new Set<string>();
 
@@ -18,7 +19,7 @@ export async function saveAlertImage(interaction: ButtonInteraction) {
     await interaction.editReply(t.save_denied);
     return;
   }
-  const number = /^saveimage:([1-9]|10)$/.exec(customId)?.[1];
+  const [, number, authorId] = /^saveimage:([1-9]|10)(?::(\d+))?$/.exec(customId) ?? [];
   const file = number && message.attachments.find((item) => item.name.startsWith(number + "-"));
   if (!file || !file.contentType?.startsWith("image/") || saving.has(file.id)) {
     await interaction.editReply(t.save_failed);
@@ -29,6 +30,7 @@ export async function saveAlertImage(interaction: ButtonInteraction) {
     let label = t.image_saved;
     try {
       await ImageService.addImage(guild.id, file.name, file.url);
+      if (authorId) queueSavedImageSweep(guild, authorId, file.url);
     } catch (error) {
       if (!(error instanceof DuplicateImageError)) {
         await interaction.editReply(t.save_failed);

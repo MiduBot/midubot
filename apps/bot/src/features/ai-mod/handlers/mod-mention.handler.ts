@@ -188,10 +188,23 @@ async function prepareAdjudication(
   const history = await ContextBuilderService.buildContext(guildId);
   const context = [history.examples, history.prompts.slice(0, 3000), correctionContext].join("\n");
   const prompts = buildAiModPrompts(context);
+  const images = proactive?.images ?? [];
+  if (!proactive && env.AI_MOD_VISION_MODEL) {
+    const attachments = evidence.candidates.flatMap(candidate => candidate.attachments);
+    const files = attachments.length ? await prepareEvidenceFiles(attachments, fetch, 10) : [];
+    for (const candidate of evidence.candidates) {
+      for (const file of files) {
+        if (!candidate.attachments.some(item => item.url === file.sourceUrl)) continue;
+        const marker = createHash("sha256").update(file.attachment).digest("hex");
+        candidate.content = (candidate.content === "(image)" ? "" : candidate.content + "\n") + `[image:${marker}]`;
+        images.push(file.attachment);
+      }
+    }
+  }
   const userPrompt = buildAiModUserPrompt(evidence.reportContent, evidence.candidates);
   const repeats = proactive ? recentRepeats(message) : 0;
   const evaluation = await evaluateDual({
-    images: proactive?.images,
+    images: images.length ? images : undefined,
     correctionContext: context,
     candidates: evidence.candidates,
     policy: AI_MOD_POLICY,
@@ -208,6 +221,13 @@ async function prepareAdjudication(
   });
 
   // Don't retain ordinary conversations or sanction on weak or conflicting signals.
+  if (!proactive && (adjudication.kind === "auto_violation" || adjudication.kind === "temporary_action") &&
+      adjudication.targets.some(target => {
+        const candidate = evidence.candidates.find(item => item.index === target.candidateIndex);
+        return candidate?.content === "(image)" && candidate.attachments.length > 0;
+      })) {
+    adjudication.kind = "review";
+  }
   if (proactive && (adjudication.kind !== "auto_violation" || adjudication.targets.length !== 1)) return null;
 
   try {
@@ -301,7 +321,7 @@ async function sendRichReviewAlert(input: {
 
   let files: AttachmentPayload[] = [];
   try {
-    files = await prepareEvidenceFiles(input.candidate.attachments);
+    files = await prepareEvidenceFiles(input.candidate.attachments, fetch, 10);
   } catch (error) {
     logger.warn(`ai-mod: failed to prepare review evidence: ${error}`);
   }
@@ -363,7 +383,7 @@ async function scanContent(message: Message, guildId: string): Promise<void> {
     const candidate = toCandidate(message, 0, text);
     const eligible = candidate.attachments.filter((file) =>
       message.attachments.some((source) => source.url === file.url && source.size <= 8 * 1024 * 1024));
-    const files = hasImages ? await prepareEvidenceFiles(eligible) : [];
+    const files = hasImages ? await prepareEvidenceFiles(eligible, fetch, 10) : [];
     const images = files.map((file) => file.attachment);
     for (const image of images) {
       candidate.content += `${candidate.content ? "\n" : ""}[image:${createHash("sha256").update(image).digest("hex")}]`;

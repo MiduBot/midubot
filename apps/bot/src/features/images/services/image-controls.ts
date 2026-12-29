@@ -2,7 +2,7 @@
 import type { Translations } from "@/i18n";
 import type { AttachmentPayload } from "@/features/ai-moderation/services/evidence-files.service";
 
-export function imageControls(images: AttachmentPayload[], t: Translations["monitor"]) {
+export function imageControls(images: AttachmentPayload[], t: Translations["monitor"], authorId?: string) {
   const rows: ActionRowBuilder<ButtonBuilder>[] = [];
   const files = images.map((file, index) => {
     const number = index + 1;
@@ -11,7 +11,7 @@ export function imageControls(images: AttachmentPayload[], t: Translations["moni
       new ButtonBuilder()
         .setStyle(ButtonStyle.Primary)
         .setLabel(t.save_image + " " + number)
-        .setCustomId("saveimage:" + number),
+        .setCustomId("saveimage:" + number + (authorId ? ":" + authorId : "")),
     );
     return { attachment: file.attachment, name: number + "-" + file.name };
   });

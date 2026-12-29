@@ -1,14 +1,14 @@
 import { prepareEvidenceFiles } from "@/features/ai-moderation/services/evidence-files.service";
 import { alertImageMatch } from "./image-alert";
-import type { Message } from "discord.js";
+import type { Guild, Message } from "discord.js";
 import { logger } from "@/core/logger";
 import { isAiModerationExempt } from "@/features/ai-moderation/services/exemptions.service";
 import { ModActionService } from "@/features/mod-actions";
 import { ImageHashService } from "./hash.service";
 import { ImageService } from "./image.service";
 import { DAY, sweepHistory } from "./image-history";
+import { isBlockedImageMatch } from "./image-match-policy";
 
-const MIN_CONFIDENCE = 95;
 const reason = "High-confidence match with a blocked image";
 const sweeps = new Set<string>();
 function sources(message: Message) {
@@ -29,15 +29,56 @@ function sources(message: Message) {
   return urls;
 }
 
-async function matches(url: string, guildId: string) {
+async function matches(url: string, guildId: string, saved?: Set<string>) {
   const response = await fetch(url, { redirect: "error", signal: AbortSignal.timeout(15000) });
   if (!response.ok) throw new Error(`Image download HTTP ${response.status}`);
   const image = Buffer.from(await response.arrayBuffer());
   const fingerprint = await ImageHashService.fingerprint(image);
   const similar = await ImageService.findSimilarImagesByFingerprint(guildId, fingerprint);
   return similar.find(
-    ({ similarity }) => similarity.isSimilar && similarity.confidence >= MIN_CONFIDENCE,
+    (match) => (!saved || saved.has(match.url)) && isBlockedImageMatch(match),
   );
+}
+
+async function detected(candidate: Message, guildId: string, saved?: Set<string>) {
+  for (const url of sources(candidate)) {
+    try {
+      const match = await matches(url, guildId, saved);
+      if (match) return match;
+    } catch (error) {
+      logger.warn(`Image check failed for ${candidate.id}: ${error}`);
+    }
+  }
+  return false;
+}
+
+async function remove(target: Message) {
+  try {
+    await target.delete();
+    return true;
+  } catch (error) {
+    logger.warn(`Failed to delete ${target.id}: ${error}`);
+    return false;
+  }
+}
+
+// Group consecutive saves from a multi-attachment alert into one history scan.
+const pending = new Map<string, { urls: Set<string>; timer: ReturnType<typeof setTimeout> }>();
+
+export function queueSavedImageSweep(guild: Guild, authorId: string, url: string) {
+  const key = guild.id + ":" + authorId;
+  const previous = pending.get(key);
+  if (previous) clearTimeout(previous.timer);
+  const urls = previous?.urls ?? new Set<string>();
+  urls.add(url);
+  const timer = setTimeout(() => {
+    pending.delete(key);
+    void sweepHistory(guild, authorId, async (candidate) => {
+      if (!sources(candidate).size || await isAiModerationExempt(candidate)) return;
+      if (await detected(candidate, guild.id, urls)) await remove(candidate);
+    }).catch((error) => logger.warn(`Saved image sweep failed for ${key}: ${error}`));
+  }, 5000);
+  pending.set(key, { urls, timer });
 }
 
 export async function moderateImageMatches(message: Message): Promise<boolean> {
@@ -46,22 +87,9 @@ export async function moderateImageMatches(message: Message): Promise<boolean> {
   try {
     if (await isAiModerationExempt(message)) return false;
     if (!(await ImageService.listImages(guild.id)).length) return false;
-    const guildId = guild.id;
-    async function detected(candidate: Message) {
-      for (const url of sources(candidate)) {
-        try {
-          const match = await matches(url, guildId);
-          if (match) return match;
-        } catch (error) {
-          logger.warn(`Image check failed for ${candidate.id}: ${error}`);
-        }
-      }
-      return false;
-    }
-
     const edited = message.editedTimestamp;
     const attachments = [...message.attachments.keys()];
-    const match = await detected(message);
+    const match = await detected(message, guild.id);
     if (!match) return false;
     const current = await message.fetch(true);
     if (
@@ -70,15 +98,6 @@ export async function moderateImageMatches(message: Message): Promise<boolean> {
       attachments.some((id) => !current.attachments.has(id))
     )
       return false;
-    async function remove(target: Message) {
-      try {
-        await target.delete();
-        return true;
-      } catch (error) {
-        logger.warn(`Failed to delete ${target.id}: ${error}`);
-        return false;
-      }
-    }
     const files = await prepareEvidenceFiles(
       [...sources(current)].map((url, index) => {
         const file = [...current.attachments.values()].find((item) => item.url === url);
@@ -125,7 +144,7 @@ export async function moderateImageMatches(message: Message): Promise<boolean> {
     });
     void sweepHistory(guild, author.id, async (candidate) => {
       if (deleted && candidate.id === message.id) return;
-      if (await detected(candidate)) await remove(candidate);
+      if (await detected(candidate, guild.id)) await remove(candidate);
     })
       .catch((error) => logger.warn(`Image sweep failed: ${error}`))
       .finally(() => sweeps.delete(key));

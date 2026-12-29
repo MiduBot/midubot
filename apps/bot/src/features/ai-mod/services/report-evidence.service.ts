@@ -100,7 +100,7 @@ export async function collectReportEvidence(report: Message): Promise<ReportEvid
   }
 
   try {
-    const fetched = await report.channel.messages.fetch({ limit: CANDIDATE_LIMIT });
+    const fetched = await report.channel.messages.fetch({ before: report.id, limit: CANDIDATE_LIMIT });
     const messages: Message[] = [];
     const exemptions = new Map<string, boolean>();
     for (const [, message] of fetched) {

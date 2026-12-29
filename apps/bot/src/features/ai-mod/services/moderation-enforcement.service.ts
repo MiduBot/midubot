@@ -129,7 +129,7 @@ async function sendRichReviewAlert(input: {
     const lang = await LanguageService.getLanguage(guild.id);
     const t = getTranslation(lang);
     const attachments = attachmentsForMessage(input.target.message);
-    const controls = imageControls(input.files, t.monitor);
+    const controls = imageControls(input.files, t.monitor, input.target.message.author.id);
     const { embed, components } = buildReviewCard(
       {
         targetId: input.target.targetId,
@@ -181,6 +181,20 @@ async function sendRichReviewAlert(input: {
       flags: ["SuppressEmbeds"],
     }).catch((failure) => logger.error(`ai-mod: log delivery failed for target ${targetId}`, failure));
   }
+}
+
+async function deleteAndVerify(message: Message): Promise<boolean> {
+  if (!await safeDelete(message)) return false;
+  if (!message.attachments.size) return true;
+  try {
+    await message.fetch(true);
+    logger.warn(`ai-mod: message ${message.id} still visible after deletion`);
+  } catch (error) {
+    // Unknown Message is the only response that confirms absence.
+    if (error && typeof error === "object" && "code" in error && error.code === 10008) return true;
+    logger.warn(`ai-mod: cannot verify deletion of ${message.id}: ${error}`);
+  }
+  return false;
 }
 
 export async function enforceAiModDecision(input: AiModEnforcementInput): Promise<void> {
@@ -295,7 +309,7 @@ export async function enforceAiModDecision(input: AiModEnforcementInput): Promis
           guildId: input.report.guild!.id,
           messageId: target.message.id,
         },
-        () => safeDelete(target.message),
+        () => deleteAndVerify(target.message),
       );
       const deleted = deletion.executed && deletion.status === "succeeded";
       const timeoutUntil = timeoutResults.get(target.targetId) ?? 0;

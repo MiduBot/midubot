@@ -1,6 +1,7 @@
 import { ChannelType, type Message } from "discord.js";
 import { reviewKnownImage } from "@/features/ai-mod/services/known-image.service";
 import { ImageService } from "../services/image.service";
+import { isBlockedImageMatch } from "../services/image-match-policy";
 import { ImageHashService } from "../services/hash.service";
 import { LogChannelService } from "@/features/log-channel";
 import { LanguageService } from "@/features/language";
@@ -57,10 +58,11 @@ export async function monitorImages(message: Message): Promise<boolean> {
       const fingerprint = await ImageHashService.downloadFingerprint(imageUrl);
       if (!fingerprint) continue;
 
-      const similar = await ImageService.findSimilarImagesByFingerprint(
+      const matches = await ImageService.findSimilarImagesByFingerprint(
         guildId,
         fingerprint,
       );
+      const similar = matches.filter(isBlockedImageMatch);
 
       if (!similar.length) continue;
 

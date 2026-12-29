@@ -367,7 +367,7 @@ export const en = {
     mode: "AI moderation mode: {mode}",
     auto_title: "Automatic AI action",
     auto_deleted: "Message deleted",
-    auto_kept: "Message not deleted",
+    auto_kept: "Deletion unconfirmed · Check message",
     auto_timeout: "Timeout applied",
     auto_no_timeout: "No new timeout",
     undo: "Undo and mark as allowed",
