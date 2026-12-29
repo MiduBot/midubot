@@ -6,6 +6,7 @@ mock.module("@/features/file-filter/exemptions", () => ({
 import { createMockMessage, createMockGuild, createMockTextChannel } from "../../../mocks/discord";
 
 const envMock = {
+  AI_MOD_VISION_MODEL: "",
   AI_API_URL: "https://ai.test/v1/chat/completions",
   AI_API_KEY: "test-key",
   AI_MODEL: "deepseek-v4-flash",
@@ -121,6 +122,8 @@ mock.module("@/features/ai-moderation", () => ({
     timeout: coordinateTimeoutMock,
   },
   evaluateDual: evaluateDualMock,
+  prepareEvidenceFiles: async (items: { url: string }[]) =>
+    items.map(item => ({ sourceUrl: item.url, attachment: Buffer.from(item.url) })),
   adjudicate: adjudicateMock,
 }));
 
@@ -447,6 +450,38 @@ describe("handleModMention", () => {
     }) as never);
     await handleModMention(msg);
     expect(msg.delete).toHaveBeenCalledTimes(1);
+  });
+
+  for (const count of [2, 4]) it(`sends all ${count} reported images to both evaluators`, async () => {
+    getModeMock.mockResolvedValue("autonomous");
+    const attachments = Array.from({ length: count }, (_, i) => ({
+      url: "https://cdn.test/" + i, contentType: "image/png",
+    }));
+    const candidate = createMockMessage({ id: "cand1", content: "", attachments });
+    envMock.AI_MOD_VISION_MODEL = "vision";
+    try {
+      await handleModMention(makeReportMessage("r1", { channelMessages: [candidate] }));
+      expect(evaluateDualMock).toHaveBeenCalledWith(expect.objectContaining({
+        images: attachments.map(file => Buffer.from(file.url)),
+      }));
+    } finally {
+      envMock.AI_MOD_VISION_MODEL = "";
+    }
+  });
+
+  it("requires review when the models only saw an image placeholder", async () => {
+    getModeMock.mockResolvedValue("autonomous");
+    adjudicateMock.mockImplementationOnce(() => ({
+      kind: "auto_violation", reason: "agreement_violation",
+      targets: [{ candidateIndex: 0, label: "malicious" }],
+    }) as never);
+    const candidate = createMockMessage({
+      id: "cand1", content: "",
+      attachments: [{ url: "https://cdn.test/a", contentType: "image/png" }],
+    });
+    await handleModMention(makeReportMessage("r1", { channelMessages: [candidate] }));
+    expect(createRunMock.mock.calls[0]?.[0]).toMatchObject({ adjudication: { kind: "review" } });
+    expect(candidate.delete).not.toHaveBeenCalled();
   });
 
   it("uses persisted dual adjudication for autonomous mode", async () => {

@@ -136,6 +136,35 @@ beforeEach(() => {
 });
 
 describe("enforceAiModDecision", () => {
+  for (const count of [2, 4]) for (const code of [10008, 50013, 0]) {
+    it(`verifies one deletion for ${count} images (Discord code ${code})`, async () => {
+      const { report } = setup();
+      const target = createMockMessage({
+        id: "images", content: "", author: { id: "author-1" },
+        attachments: Array.from({ length: count }, (_, i) => ({
+          url: "https://cdn.test/" + i, contentType: "image/png",
+        })),
+      });
+      target.fetch = mock(async () => {
+        if (code) throw { code };
+        return target;
+      }) as typeof target.fetch;
+      await enforceAiModDecision({
+        report, runId: 11, evaluations,
+        targetIdsByCandidate: new Map([[0, 101]]),
+        messagesByIndex: new Map([[0, target]]),
+        adjudication: {
+          kind: "auto_violation", reason: "agreement_violation",
+          targets: [{ candidateIndex: 0, label: "malicious" }],
+        },
+      });
+      expect(target.delete).toHaveBeenCalledTimes(1);
+      expect(target.fetch).toHaveBeenCalledWith(true);
+      expect(JSON.stringify(logSendMock.mock.calls)).toContain(
+        code === 10008 ? "Mensaje eliminado" : "Borrado sin confirmar",
+      );
+    });
+  }
   it("deletes each target and times out each author once", async () => {
     const { report, target1, target2, messagesByIndex } = setup();
 

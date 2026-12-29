@@ -1,8 +1,10 @@
-﻿import { expect, test, mock } from "bun:test";
+import { expect, test, mock } from "bun:test";
 import { Collection, type ButtonInteraction } from "discord.js";
 import { es } from "@/i18n/es";
 import { imageControls } from "@/features/images/services/image-controls";
 
+const sweep = mock(() => {});
+mock.module("@/features/images/services/image-match.service", () => ({ queueSavedImageSweep: sweep }));
 const add = mock(async () => {});
 class Duplicate extends Error {}
 mock.module("@/features/language", () => ({ LanguageService: { getLanguage: async () => "es" } }));
@@ -19,6 +21,7 @@ test("each numbered button saves only its own attachment and leaves the rest ava
       attachment: Buffer.from("data"),
     })),
     es.monitor,
+    "1234",
   );
   expect(rows.map((row) => row.components.length)).toEqual([5, 5]);
   const edit = mock(async (_payload: any) => {});
@@ -50,7 +53,7 @@ test("each numbered button saves only its own attachment and leaves the rest ava
     client: { user: { id: "bot" } },
     message,
     memberPermissions: { has: () => permitted },
-    customId: "saveimage:7",
+    customId: rows[1].components[1].toJSON().custom_id,
     deferReply: async () => {},
     editReply: async () => {},
   } as unknown as ButtonInteraction;
@@ -60,11 +63,13 @@ test("each numbered button saves only its own attachment and leaves the rest ava
   await saveAlertImage(interaction);
   expect(add).toHaveBeenCalledTimes(1);
   expect(add).toHaveBeenCalledWith("guild", "7-same.png", "https://cdn.test/6");
+  expect(sweep).toHaveBeenCalledWith(interaction.guild, "1234", "https://cdn.test/6");
   const buttons = edit.mock.calls[0][0].components[1].components;
   expect(buttons[1].disabled).toBe(true);
   expect(buttons[0].disabled).not.toBe(true);
   add.mockRejectedValueOnce(new Duplicate());
   await saveAlertImage(interaction);
+  expect(sweep).toHaveBeenCalledTimes(1);
   expect(edit.mock.calls[1][0].components[1].components[1].label).toContain(
     es.monitor.image_exists,
   );
